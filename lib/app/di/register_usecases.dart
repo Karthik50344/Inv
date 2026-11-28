@@ -1,3 +1,7 @@
+import 'package:inventrix/features/credit/domain/repositories/credit_repository.dart';
+import 'package:inventrix/features/credit/domain/services/credit_limit_guard.dart';
+import 'package:inventrix/features/credit/domain/usecases/get_party_credit_summary.dart';
+import 'package:inventrix/features/credit/domain/usecases/set_credit_limit.dart';
 import 'package:get_it/get_it.dart';
 import 'package:inventrix/core/formatters/money_formatter.dart';
 import 'package:inventrix/core/services/clock.dart';
@@ -339,7 +343,9 @@ void registerUseCases(GetIt g) {
         ids: g<IdGenerator>(),
       ),
     )
-    ..registerLazySingleton(() => TaxLineService(repository: g<TaxRepository>()))
+    ..registerLazySingleton(
+      () => TaxLineService(repository: g<TaxRepository>()),
+    )
     ..registerLazySingleton(
       () => AddProductClassification(
         repository: g<ProductClassificationRepository>(),
@@ -509,6 +515,7 @@ void registerUseCases(GetIt g) {
       () => PostPurchase(
         purchases: g<PurchaseRepository>(),
         suppliers: g<SupplierRepository>(),
+        credit: g<CreditLimitGuard>(),
         products: g<ProductRepository>(),
         inventory: g<InventoryRepository>(),
         sequences: g<DocumentSequenceRepository>(),
@@ -577,6 +584,7 @@ void registerUseCases(GetIt g) {
       () => PostSale(
         sales: g<SalesRepository>(),
         customers: g<CustomerRepository>(),
+        credit: g<CreditLimitGuard>(),
         products: g<ProductRepository>(),
         inventory: g<InventoryRepository>(),
         sequences: g<DocumentSequenceRepository>(),
@@ -710,6 +718,35 @@ void registerUseCases(GetIt g) {
         payments: g<PaymentRepository>(),
         returns: g<InvoiceReturnLookup>(),
         settings: g<SettingsRepository>(),
+      ),
+    )
+    ..registerLazySingleton<CreditLimitGuard>(
+      () => DefaultCreditLimitGuard(
+        balances: g<GetPartyBalance>(),
+        credits: g<CreditRepository>(),
+        audit: g<AuditLogRepository>(),
+        ids: g<IdGenerator>(),
+        clock: g<Clock>(),
+      ),
+    )
+    ..registerLazySingleton(
+      () => SetCreditLimit(
+        credits: g<CreditRepository>(),
+        parties: g<PartyDirectory>(),
+        settings: g<SettingsRepository>(),
+        audit: g<AuditLogRepository>(),
+        transactions: g<TransactionRunner>(),
+        ids: g<IdGenerator>(),
+        clock: g<Clock>(),
+      ),
+    )
+    ..registerLazySingleton(
+      () => GetPartyCreditSummary(
+        balances: g<GetPartyBalance>(),
+        ledger: g<InvoiceLedger>(),
+        payments: g<PaymentRepository>(),
+        credits: g<CreditRepository>(),
+        clock: g<Clock>(),
       ),
     )
     ..registerLazySingleton(

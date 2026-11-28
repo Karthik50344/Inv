@@ -1,3 +1,5 @@
+import 'package:inventrix/features/credit/domain/services/credit_limit_guard.dart';
+import 'credit_fakes.dart';
 import 'payment_guard_fake.dart';
 
 import 'dart:typed_data';
@@ -250,7 +252,7 @@ class FakeInvoiceFileSharer implements InvoiceFileSharer {
 
 /// Wires the sale use cases on top of the inventory fixture.
 class SalesFixture extends InventoryFixture {
-  SalesFixture() {
+  SalesFixture({CreditLimitGuard credit = const AllowAllCreditGuard()}) {
     sales = FakeSalesRepository();
     sequences = FakeDocumentSequenceRepository();
     customers = FakeCustomerRepository();
@@ -283,6 +285,7 @@ class SalesFixture extends InventoryFixture {
     post = PostSale(
       sales: sales,
       customers: customers,
+      credit: credit,
       products: products,
       inventory: inventory,
       sequences: sequences,

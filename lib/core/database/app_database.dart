@@ -57,7 +57,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Current schema version. Increment with every schema change and add a
   /// migration step plus a migration test.
-  static const int currentSchemaVersion = 13;
+  static const int currentSchemaVersion = 14;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -80,6 +80,10 @@ class AppDatabase extends _$AppDatabase {
         ...kSchemaExtraStatementsV11,
         ...kSchemaExtraStatementsV12,
       ]) {
+        await customStatement(statement);
+      }
+      await _addCreditLimitColumns();
+      for (final statement in kSchemaExtraStatementsV14) {
         await customStatement(statement);
       }
       await _seedPaymentMethods();
@@ -204,6 +208,12 @@ class AppDatabase extends _$AppDatabase {
       if (from < 13) {
         await migrator.createTable(auditExportHistory);
       }
+      if (from < 14) {
+        await _addCreditLimitColumns();
+        for (final statement in kSchemaExtraStatementsV14) {
+          await customStatement(statement);
+        }
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -247,6 +257,19 @@ class AppDatabase extends _$AppDatabase {
     for (final column in columns) {
       if (!await _hasColumn(table, column.name)) {
         await migrator.addColumn(tableInfo, column);
+      }
+    }
+  }
+
+  /// 13 -> 14 (also run on fresh installs): adds the credit limit columns to
+  /// customers and suppliers if they are missing. Existing rows get `NULL`
+  /// (no limit), so nothing changes for existing data.
+  Future<void> _addCreditLimitColumns() async {
+    for (final (table, column, definition) in kCreditLimitColumnsV14) {
+      if (!await _hasColumn(table, column)) {
+        await customStatement(
+          'ALTER TABLE $table ADD COLUMN $column $definition',
+        );
       }
     }
   }

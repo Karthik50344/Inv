@@ -1,3 +1,4 @@
+import 'package:inventrix/features/credit/presentation/widgets/party_credit_card.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:inventrix/features/payments/domain/entities/party_type.dart';
 import 'package:inventrix/features/payments/presentation/widgets/party_balance_card.dart';
@@ -138,9 +139,7 @@ class _Details extends StatelessWidget {
             children: [
               for (var i = 0; i < facts.length; i++)
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: AppSpacing.s12,
-                  ),
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
                   decoration: BoxDecoration(
                     border: i == facts.length - 1
                         ? null
@@ -173,6 +172,8 @@ class _Details extends StatelessWidget {
         ),
         AppSpacing.gap12,
         PartyBalanceCard(type: PartyType.customer, partyId: item.id),
+        AppSpacing.gap12,
+        PartyCreditCard(type: PartyType.customer, partyId: item.id),
         if (item.notes != null) ...[
           AppSpacing.gap12,
           AppCard(

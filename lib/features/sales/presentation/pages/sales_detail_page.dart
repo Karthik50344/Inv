@@ -1,3 +1,5 @@
+import 'package:inventrix/features/credit/presentation/widgets/credit_dialogs.dart';
+import 'package:inventrix/features/credit/presentation/widgets/credit_status_banner.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:inventrix/features/payments/presentation/widgets/invoice_settlement_card.dart';
 import 'package:inventrix/features/returns/presentation/widgets/invoice_returns_card.dart';
@@ -29,51 +31,66 @@ class SalesDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<SalesDetailCubit, SalesDetailState>(
+    return BlocListener<SalesDetailCubit, SalesDetailState>(
       listenWhen: (previous, current) =>
-          current.message != null &&
-          current.status == DetailStatus.loaded &&
-          current.message != previous.message,
-      listener: (context, state) => showAppMessage(context, state.message!),
-      builder: (context, state) {
+          current.creditBlock != null &&
+          current.creditBlock != previous.creditBlock,
+      listener: (context, state) async {
         final cubit = context.read<SalesDetailCubit>();
-        final invoice = state.invoice;
-        return Scaffold(
-          appBar: AppAppBar(
-            title: invoice?.displayNumber ?? 'Sales',
-            actions: [
-              if (invoice != null && invoice.isEditable)
-                AppIconButton(
-                  key: const Key('edit_sale'),
-                  tooltip: 'Edit',
-                  icon: Icons.edit_outlined,
-                  onPressed: state.busy
-                      ? null
-                      : () async {
-                          await context.pushNamed(
-                            RouteNames.saleEdit,
-                            pathParameters: {'id': invoice.id},
-                          );
-                          await cubit.load(invoice.id);
-                        },
-                ),
-            ],
-          ),
-          body: switch (state.status) {
-            DetailStatus.loading => const LoadingIndicator(),
-            DetailStatus.notFound => const EmptyState(
-              icon: Icons.search_off,
-              title: 'Sales not found',
-              message: 'It may have been removed or the link is invalid.',
-            ),
-            DetailStatus.failure => ErrorState(
-              message: state.message ?? 'Could not load the sale.',
-              onRetry: () => cubit.load(saleId),
-            ),
-            DetailStatus.loaded => _Details(state: state),
-          },
+        final request = await showCreditOverrideDialog(
+          context,
+          state.creditBlock!,
         );
+        if (request != null) {
+          await cubit.post(creditOverride: request);
+        }
       },
+      child: BlocConsumer<SalesDetailCubit, SalesDetailState>(
+        listenWhen: (previous, current) =>
+            current.message != null &&
+            current.status == DetailStatus.loaded &&
+            current.message != previous.message,
+        listener: (context, state) => showAppMessage(context, state.message!),
+        builder: (context, state) {
+          final cubit = context.read<SalesDetailCubit>();
+          final invoice = state.invoice;
+          return Scaffold(
+            appBar: AppAppBar(
+              title: invoice?.displayNumber ?? 'Sales',
+              actions: [
+                if (invoice != null && invoice.isEditable)
+                  AppIconButton(
+                    key: const Key('edit_sale'),
+                    tooltip: 'Edit',
+                    icon: Icons.edit_outlined,
+                    onPressed: state.busy
+                        ? null
+                        : () async {
+                            await context.pushNamed(
+                              RouteNames.saleEdit,
+                              pathParameters: {'id': invoice.id},
+                            );
+                            await cubit.load(invoice.id);
+                          },
+                  ),
+              ],
+            ),
+            body: switch (state.status) {
+              DetailStatus.loading => const LoadingIndicator(),
+              DetailStatus.notFound => const EmptyState(
+                icon: Icons.search_off,
+                title: 'Sales not found',
+                message: 'It may have been removed or the link is invalid.',
+              ),
+              DetailStatus.failure => ErrorState(
+                message: state.message ?? 'Could not load the sale.',
+                onRetry: () => cubit.load(saleId),
+              ),
+              DetailStatus.loaded => _Details(state: state),
+            },
+          );
+        },
+      ),
     );
   }
 }
@@ -120,6 +137,7 @@ class _Details extends StatelessWidget {
               child: SalesStatusChip(status: invoice.status),
             ),
             AppSpacing.gap12,
+            CreditStatusBanner(check: state.credit),
             AppCard(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.s16,
@@ -135,9 +153,7 @@ class _Details extends StatelessWidget {
                       decoration: BoxDecoration(
                         border: i == facts.length - 1
                             ? null
-                            : Border(
-                                bottom: BorderSide(color: tokens.divider),
-                              ),
+                            : Border(bottom: BorderSide(color: tokens.divider)),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -358,9 +374,7 @@ class _Details extends StatelessWidget {
           ),
         ];
       case DocumentStatus.voided:
-        return [
-          outlined('share_invoice', 'Share invoice PDF', cubit.sharePdf),
-        ];
+        return [outlined('share_invoice', 'Share invoice PDF', cubit.sharePdf)];
       case DocumentStatus.cancelled:
         return const [];
     }
@@ -377,9 +391,7 @@ class _Details extends StatelessWidget {
           controller: controller,
           autofocus: true,
           maxLines: 2,
-          decoration: const InputDecoration(
-            labelText: 'Reason *',
-          ),
+          decoration: const InputDecoration(labelText: 'Reason *'),
         ),
         actions: [
           AppButton(

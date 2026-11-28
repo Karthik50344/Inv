@@ -81,6 +81,46 @@ final class BackupFailure extends Failure {
   const BackupFailure(super.message, {super.cause, super.stackTrace});
 }
 
+/// A sale or purchase would take a customer or supplier over the credit
+/// limit and no override was given. Carries the figures (minor units of
+/// [currencyCode]) so a screen can explain it and offer an override.
+final class CreditLimitExceededFailure extends Failure {
+  /// Creates the failure.
+  const CreditLimitExceededFailure(
+    super.message, {
+    required this.partyIsCustomer,
+    required this.partyName,
+    required this.currencyCode,
+    required this.decimalPlaces,
+    required this.limitMinor,
+    required this.balanceMinor,
+    required this.increaseMinor,
+    super.cause,
+    super.stackTrace,
+  });
+
+  /// `true` for a customer (receivable), `false` for a supplier (payable).
+  final bool partyIsCustomer;
+
+  /// Name of the customer or supplier.
+  final String partyName;
+
+  /// Currency of the figures.
+  final String currencyCode;
+
+  /// Decimal places of the currency (for showing the minor-unit figures).
+  final int decimalPlaces;
+
+  /// The configured limit.
+  final int limitMinor;
+
+  /// Balance before the document.
+  final int balanceMinor;
+
+  /// What the document adds.
+  final int increaseMinor;
+}
+
 /// A backup needs a recovery passphrase (or the one given was wrong).
 final class BackupPassphraseFailure extends Failure {
   /// Creates a [BackupPassphraseFailure]; [incorrect] is `true` when a

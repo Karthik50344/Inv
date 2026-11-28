@@ -1,3 +1,4 @@
+import 'credit_fakes.dart';
 import 'fakes.dart';
 import 'inventory_fakes.dart';
 
@@ -256,6 +257,7 @@ class ReturnFixture extends SalesFixture {
     );
     postPurchase = PostPurchase(
       purchases: purchases,
+      credit: const AllowAllCreditGuard(),
       suppliers: suppliers,
       products: products,
       inventory: inventory,

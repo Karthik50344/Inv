@@ -1,3 +1,5 @@
+import 'package:inventrix/features/credit/domain/repositories/credit_repository.dart';
+import 'credit_fakes.dart';
 import 'dart:io';
 
 import 'package:inventrix/features/backup/data/services/app_storage_locations.dart';
@@ -104,6 +106,7 @@ class TestWiring {
       ..registerSingleton<ReturnRepository>(returns)
       ..registerSingleton<InvoiceReturnLookup>(returns)
       ..registerSingleton<InvoiceReturnGuard>(returns)
+      ..registerSingleton<CreditRepository>(FakeCreditRepository())
       ..registerSingleton<TransactionRunner>(transactions);
     registerUseCases(locator);
     registerBlocs(locator);

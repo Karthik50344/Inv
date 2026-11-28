@@ -1,3 +1,4 @@
+import 'credit_fakes.dart';
 import 'payment_guard_fake.dart';
 
 import 'package:inventrix/core/errors/failure.dart';
@@ -279,6 +280,7 @@ class PurchaseFixture extends InventoryFixture {
     );
     post = PostPurchase(
       purchases: purchases,
+      credit: const AllowAllCreditGuard(),
       suppliers: suppliers,
       products: products,
       inventory: inventory,

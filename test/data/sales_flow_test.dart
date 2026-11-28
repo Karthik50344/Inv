@@ -1,3 +1,4 @@
+import '../support/credit_fakes.dart';
 import '../support/fakes.dart';
 import '../support/payment_guard_fake.dart';
 import 'data_test_support.dart';
@@ -152,6 +153,7 @@ void main() {
     post = PostSale(
       sales: sales,
       customers: customers,
+      credit: const AllowAllCreditGuard(),
       products: h.products,
       inventory: inventory,
       sequences: sequences,

@@ -1,3 +1,7 @@
+import 'package:inventrix/features/credit/domain/services/credit_limit_guard.dart';
+import 'package:inventrix/features/credit/domain/usecases/get_party_credit_summary.dart';
+import 'package:inventrix/features/credit/domain/usecases/set_credit_limit.dart';
+import 'package:inventrix/features/credit/presentation/bloc/party_credit_cubit.dart';
 import 'package:get_it/get_it.dart';
 import 'package:inventrix/features/audit/domain/repositories/audit_operator_repository.dart';
 import 'package:inventrix/features/audit/domain/usecases/save_audit_operator_name.dart';
@@ -301,6 +305,7 @@ void registerBlocs(GetIt g) {
         settings: g<SettingsRepository>(),
         transition: g<TransitionPurchase>(),
         post: g<PostPurchase>(),
+        credit: g<CreditLimitGuard>(),
         voidPurchase: g<VoidPurchase>(),
       ),
     )
@@ -328,6 +333,7 @@ void registerBlocs(GetIt g) {
         settings: g<SettingsRepository>(),
         transition: g<TransitionSale>(),
         post: g<PostSale>(),
+        credit: g<CreditLimitGuard>(),
         voidSale: g<VoidSale>(),
         shareInvoice: g<ShareInvoicePdf>(),
       ),
@@ -370,6 +376,12 @@ void registerBlocs(GetIt g) {
     )
     ..registerFactory(() => OutstandingCubit(getBalance: g<GetPartyBalance>()))
     ..registerFactory(() => PartyBalanceCubit(getBalance: g<GetPartyBalance>()))
+    ..registerFactory(
+      () => PartyCreditCubit(
+        getSummary: g<GetPartyCreditSummary>(),
+        setLimit: g<SetCreditLimit>(),
+      ),
+    )
     ..registerFactory(
       () => InvoiceSettlementCubit(openInvoices: g<GetOpenInvoices>()),
     )
@@ -482,9 +494,7 @@ void registerBlocs(GetIt g) {
         saveOperator: g<SaveAuditOperatorName>(),
       ),
     )
-    ..registerFactory(
-      () => AuditLogCubit(queries: g<AuditQueryRepository>()),
-    )
+    ..registerFactory(() => AuditLogCubit(queries: g<AuditQueryRepository>()))
     ..registerFactory(
       () => AuditEventCubit(
         queries: g<AuditQueryRepository>(),

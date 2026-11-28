@@ -457,3 +457,53 @@ const List<String> kSchemaExtraStatementsV12 = [
       'BEFORE DELETE ON audit_events '
       "BEGIN SELECT RAISE(ABORT, 'audit events cannot be deleted'); END",
 ];
+
+/// Columns added to `customers` and `suppliers` by schema version 14
+/// (credit limits). `ALTER TABLE ... ADD COLUMN` is not re-runnable, so the
+/// migration adds each one only if it is missing. A `NULL` limit means "no
+/// limit"; `0` means "no credit". The currency is stored with the limit so a
+/// later currency change cannot silently reinterpret the amount.
+const List<(String table, String column, String definition)>
+kCreditLimitColumnsV14 = [
+  (
+    'customers',
+    'credit_limit_minor',
+    'INTEGER CHECK (credit_limit_minor IS NULL OR credit_limit_minor >= 0)',
+  ),
+  ('customers', 'credit_limit_currency', 'TEXT'),
+  (
+    'suppliers',
+    'credit_limit_minor',
+    'INTEGER CHECK (credit_limit_minor IS NULL OR credit_limit_minor >= 0)',
+  ),
+  ('suppliers', 'credit_limit_currency', 'TEXT'),
+];
+
+/// Extra SQL introduced by schema version 14: the append-only record of
+/// credit-limit overrides. Re-runnable (`IF NOT EXISTS`).
+const List<String> kSchemaExtraStatementsV14 = [
+  'CREATE TABLE IF NOT EXISTS credit_overrides ('
+      'id TEXT NOT NULL PRIMARY KEY, '
+      "party_type TEXT NOT NULL CHECK (party_type IN ('customer', 'supplier')), "
+      'party_id TEXT NOT NULL, '
+      "document_type TEXT NOT NULL CHECK (document_type IN ('sales_invoice', 'purchase_invoice')), "
+      'document_id TEXT NOT NULL, '
+      'currency_code TEXT NOT NULL, '
+      'limit_minor INTEGER NOT NULL CHECK (limit_minor >= 0), '
+      'balance_minor INTEGER NOT NULL, '
+      'increase_minor INTEGER NOT NULL CHECK (increase_minor > 0), '
+      'projected_minor INTEGER NOT NULL, '
+      'reason TEXT NOT NULL CHECK (length(trim(reason)) >= 5), '
+      'created_at INTEGER NOT NULL)',
+  // One override per document: a document is posted once.
+  'CREATE UNIQUE INDEX IF NOT EXISTS uq_credit_overrides_document '
+      'ON credit_overrides (document_type, document_id)',
+  'CREATE INDEX IF NOT EXISTS idx_credit_overrides_party '
+      'ON credit_overrides (party_type, party_id, created_at)',
+  'CREATE TRIGGER IF NOT EXISTS trg_credit_overrides_no_update '
+      'BEFORE UPDATE ON credit_overrides '
+      "BEGIN SELECT RAISE(ABORT, 'credit_overrides is append-only'); END",
+  'CREATE TRIGGER IF NOT EXISTS trg_credit_overrides_no_delete '
+      'BEFORE DELETE ON credit_overrides '
+      "BEGIN SELECT RAISE(ABORT, 'credit_overrides is append-only'); END",
+]; 

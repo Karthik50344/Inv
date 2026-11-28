@@ -1,3 +1,4 @@
+import 'package:inventrix/features/credit/presentation/bloc/party_credit_cubit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
@@ -889,6 +890,11 @@ abstract final class AppRouter {
                                     di<PartyBalanceCubit>()
                                       ..load(PartyType.customer, id(state)),
                               ),
+                              BlocProvider(
+                                create: (_) =>
+                                    di<PartyCreditCubit>()
+                                      ..load(PartyType.customer, id(state)),
+                              ),
                             ],
                             child: CustomerDetailPage(customerId: id(state)),
                           ),
@@ -936,6 +942,11 @@ abstract final class AppRouter {
                               BlocProvider(
                                 create: (_) =>
                                     di<PartyBalanceCubit>()
+                                      ..load(PartyType.supplier, id(state)),
+                              ),
+                              BlocProvider(
+                                create: (_) =>
+                                    di<PartyCreditCubit>()
                                       ..load(PartyType.supplier, id(state)),
                               ),
                             ],

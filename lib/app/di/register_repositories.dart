@@ -1,3 +1,5 @@
+import 'package:inventrix/features/credit/data/repositories/drift_credit_repository.dart';
+import 'package:inventrix/features/credit/domain/repositories/credit_repository.dart';
 import 'package:get_it/get_it.dart';
 import 'package:inventrix/core/database/app_database.dart';
 import 'package:inventrix/core/services/clock.dart';
@@ -193,6 +195,12 @@ void registerRepositories(GetIt locator) {
     )
     ..registerLazySingleton<SalesRepository>(
       () => DriftSalesRepository(
+        locator<AppDatabase>(),
+        locator<SettingsRepository>(),
+      ),
+    )
+    ..registerLazySingleton<CreditRepository>(
+      () => DriftCreditRepository(
         locator<AppDatabase>(),
         locator<SettingsRepository>(),
       ),

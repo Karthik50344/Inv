@@ -1,0 +1,67 @@
+# Customer and supplier credit (hardening Issue 2)
+
+The ledger itself (invoices, payments, allocations, returns, refunds, advance
+credit) already existed and is unchanged; see `payments.md` and `returns.md`.
+Issue 2 adds credit **limits**, **enforcement**, **overrides** and **credit
+visibility** on top of the same figures. No second ledger and no stored
+balance exist: everything is computed from the posted documents.
+
+## Balance (unchanged)
+`balance = opening + invoiced - returns - payments + refunds + returnRefunds`
+(`GetPartyBalance`). Positive: the party owes. Negative: the party holds an
+**advance** (a payment not allocated to an invoice, or a return larger than the
+debt). An overpayment is therefore never lost: it stays as an explicit advance
+and counts against the next invoice. `test/data/credit_flow_test.dart` checks
+`balance == opening + sum(outstanding) - sum(invoice credit) - unallocated`
+after partial, over-, refunded and reversed payments, so nothing is counted
+twice.
+
+## Credit limit
+* One optional limit per customer and per supplier, stored with the currency.
+  **No limit** (empty) never blocks. **Zero** means no credit: anything that
+  would leave a positive balance is over the limit.
+* Rule (`CreditPolicy`): `projected = balance + document total`. Exceeded when
+  the document adds something and `projected > limit`. Exactly at the limit is
+  allowed. **Warning** from 80 % of the limit. Integer minor units only.
+* Checked when a **sale or purchase is posted**, inside the posting
+  transaction and before the document counts in the balance. Walk-in sales
+  have no customer and no limit. Payments, refunds, reversals and returns are
+  never blocked (they correct reality); a reversed payment can therefore take a
+  balance over a limit, which then blocks new credit only.
+* Lowering a limit below the current balance changes no existing invoice or
+  balance; new credit is blocked until the balance falls under it (the card
+  shows "over the credit limit by ...").
+* A limit stored in a different currency than the current one is never read as
+  "no limit": checks fail closed and the user is asked to set it again.
+
+### Supplier limit: payables, not receivables
+The supplier limit is the most **we** agree to owe that supplier (their credit
+line to us, or our own ceiling on exposure to them). A purchase that would
+take what we owe over it is blocked unless overridden. It is evaluated on the
+supplier payable (`GetPartyBalance` for a supplier), never mixed with customer
+receivables, and uses its own wording on screen.
+
+## Overrides
+A blocked posting can be repeated with an override: a mandatory reason (5-200
+characters). The override is stored in the append-only `credit_overrides` table
+(party, document type and id, limit, balance before, document amount, balance
+after, reason, time; one per document) and as an audit entry
+(`credit_limit_overridden`) in the same transaction as the posting, so either
+all of it happens or none. **Authorization:** Inventrix has no sign-in or roles,
+so "authorized" means an explicit confirmation with a reason; who did it is the
+operator label of the audit trail. If roles are added later, `enforce` is the
+single place to require one.
+
+## Credit visibility
+`PartyCreditCard` on the customer and supplier screens (from
+`GetPartyCreditSummary`): credit limit, available credit, total invoiced,
+total paid (net of refunds), outstanding, **overdue** (posted invoices past
+their due date; the opening balance has no due date and is not counted),
+advance held, outstanding invoices, payment history (reference, date, method)
+and overrides. Before posting, the sale/purchase screen shows a warning or an
+"over limit" banner from the same check.
+
+## Settlement
+Full, partial and multi-invoice settlement, allocation, payment date, method,
+receipt/reference, audit trail and reversal already exist in `RecordPayment`
+and the settlement screens. They feed the card through the same ledger.

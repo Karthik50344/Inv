@@ -315,6 +315,7 @@ void main() {
     await insertSalesInvoice(
       db,
       'i1',
+      customerId: 'c1',
       status: 'posted',
       number: 'INV-000001',
       postedAt: 2,
@@ -500,4 +501,74 @@ void main() {
     expect(file.existsSync(), isTrue);
     expect(file.uri.pathSegments.last, 'inventory_management.sqlite');
   });
+  test('upgrading 13 -> 14 adds credit limits and the override record', () async {
+    var db = AppDatabase(NativeDatabase(file));
+    await db.initialize();
+    await insertCustomer(db, 'c1');
+    await insertSupplier(db, 's1');
+    await db.customStatement('DROP TABLE credit_overrides');
+    for (final table in ['customers', 'suppliers']) {
+      await db.customStatement(
+        'ALTER TABLE $table DROP COLUMN credit_limit_minor',
+      );
+      await db.customStatement(
+        'ALTER TABLE $table DROP COLUMN credit_limit_currency',
+      );
+    }
+    await db.customStatement('PRAGMA user_version = 13');
+    await db.close();
+
+    db = AppDatabase(NativeDatabase(file));
+    await db.initialize();
+    expect(await count(db, 'customers'), 1);
+    expect(await count(db, 'suppliers'), 1);
+    final row = await db
+        .customSelect(
+          'SELECT credit_limit_minor, credit_limit_currency FROM customers',
+        )
+        .getSingle();
+    expect(row.readNullable<int>('credit_limit_minor'), isNull); // no limit
+    expect(row.readNullable<String>('credit_limit_currency'), isNull);
+    await db.customStatement(
+      "UPDATE suppliers SET credit_limit_minor = 500, "
+      "credit_limit_currency = 'INR' WHERE id = 's1'",
+    );
+    final negative = await failureOf(
+      () => db.customStatement(
+        'UPDATE customers SET credit_limit_minor = -1 WHERE id = ?',
+        ['c1'],
+      ),
+    );
+    expect(negative, isA<ValidationFailure>()); // CHECK constraint
+    await db.customStatement(
+      'INSERT INTO credit_overrides (id, party_type, party_id, document_type, '
+      'document_id, currency_code, limit_minor, balance_minor, '
+      'increase_minor, projected_minor, reason, created_at) VALUES '
+      "('o1', 'customer', 'c1', 'sales_invoice', 'i1', 'INR', 100, 50, 80, "
+      "130, 'urgent order', 1)",
+    );
+    final edit = await failureOf(
+      () => db.customStatement("UPDATE credit_overrides SET reason = 'x'"),
+    );
+    expect(edit, isA<DatabaseFailure>());
+    final shortReason = await failureOf(
+      () => db.customStatement(
+        'INSERT INTO credit_overrides (id, party_type, party_id, '
+        'document_type, document_id, currency_code, limit_minor, '
+        'balance_minor, increase_minor, projected_minor, reason, created_at) '
+        "VALUES ('o2', 'customer', 'c1', 'sales_invoice', 'i2', 'INR', 1, 1, "
+        "1, 2, 'abc', 1)",
+      ),
+    );
+    expect(shortReason, isA<ValidationFailure>()); // CHECK constraint
+    expect(await db.integrityCheck(), ['ok']);
+    await db.close();
+
+    // Running the upgrade again (reopen) changes nothing.
+    db = AppDatabase(NativeDatabase(file));
+    await db.initialize();
+    expect(await count(db, 'credit_overrides'), 1);
+    await db.close();
+  });
+
 }

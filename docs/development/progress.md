@@ -488,3 +488,7 @@ Checkpoints A-D1 were compiled, analysed and tested by the project owner before 
 ### Issue 1 (hardening series): database and backup encryption - implemented, partly verified
 - SQLCipher 4 via the sqlite3 build hook, Keystore/Keychain key storage, safe plaintext-to-encrypted migration, authenticated encrypted backup container with device and passphrase key slots, key-aligned restore. See `docs/security/database_encryption.md`.
 - Verified outside Flutter against the real SQLCipher 4.20 binary and real Dart 3.14 (see the Issue 1 report); `flutter analyze`, the widget/BLoC tests and on-device Keystore/Keychain behaviour are **not yet run**.
+
+### Issue 2 (hardening series): customer and supplier credit - implemented, partly verified
+- Schema 14 credit limits, enforcement at posting, recorded overrides, credit summary card, pre-post warning. See `docs/workflows/credit.md`.
+- Domain, data and cubit logic verified against the real database outside Flutter; widgets, router wiring and the existing widget tests are **not yet run** (no Flutter SDK here).

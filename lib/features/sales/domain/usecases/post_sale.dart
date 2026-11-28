@@ -3,7 +3,10 @@ import 'package:inventrix/core/result/result.dart';
 import 'package:inventrix/core/services/clock.dart';
 import 'package:inventrix/core/services/id_generator.dart';
 import 'package:inventrix/core/services/transaction_runner.dart';
+import 'package:inventrix/features/credit/domain/entities/credit_override.dart';
+import 'package:inventrix/features/credit/domain/services/credit_limit_guard.dart';
 import 'package:inventrix/features/customers/domain/repositories/customer_repository.dart';
+import 'package:inventrix/features/payments/domain/entities/party_type.dart';
 import 'package:inventrix/features/inventory/domain/entities/stock_movement.dart';
 import 'package:inventrix/features/inventory/domain/entities/stock_movement_type.dart';
 import 'package:inventrix/features/inventory/domain/repositories/inventory_repository.dart';
@@ -37,6 +40,7 @@ final class PostSale {
   const PostSale({
     required SalesRepository sales,
     required CustomerRepository customers,
+    required CreditLimitGuard credit,
     required ProductRepository products,
     required InventoryRepository inventory,
     required DocumentSequenceRepository sequences,
@@ -47,6 +51,7 @@ final class PostSale {
     required Clock clock,
   }) : _sales = sales,
        _customers = customers,
+       _credit = credit,
        _products = products,
        _inventory = inventory,
        _sequences = sequences,
@@ -58,6 +63,7 @@ final class PostSale {
 
   final SalesRepository _sales;
   final CustomerRepository _customers;
+  final CreditLimitGuard _credit;
   final ProductRepository _products;
   final InventoryRepository _inventory;
   final DocumentSequenceRepository _sequences;
@@ -68,9 +74,15 @@ final class PostSale {
   final Clock _clock;
 
   /// Posts sale [id] and returns the posted invoice.
+  ///
+  /// A sale to a customer with a credit limit that would take their balance
+  /// over it fails with `CreditLimitExceededFailure` unless a
+  /// [creditOverride] with a reason is given (then the override is recorded
+  /// in the same transaction). Walk-in sales have no customer and no limit.
   Future<Result<SalesInvoice>> call(
-    String id,
-  ) => _transactions.runResult(() async {
+    String id, {
+    CreditOverrideRequest? creditOverride,
+  }) => _transactions.runResult(() async {
     // 1. Validate the document and its status.
     final invoice = (await _sales.getById(id)).getOrThrow();
     final approvalRequired = (await _settings.isSalesApprovalRequired())
@@ -102,6 +114,19 @@ final class PostSale {
           ),
         );
       }
+    }
+
+    // 2b. Credit limit (before the sale is posted: the balance only counts
+    // posted invoices, so this invoice is not yet in it).
+    if (customerId != null) {
+      await _credit.enforce(
+        type: PartyType.customer,
+        partyId: customerId,
+        increase: invoice.totals.total,
+        documentType: 'sales_invoice',
+        documentId: id,
+        override: creditOverride,
+      );
     }
 
     // 3. Number, status, stock, audit: all inside this transaction.
