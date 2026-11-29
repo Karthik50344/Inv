@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/route_names.dart';
@@ -12,6 +11,7 @@ import 'package:inventrix/features/returns/presentation/bloc/return_detail_cubit
 import 'package:inventrix/features/sales/presentation/widgets/date_text.dart';
 import 'package:inventrix/shared/domain/enums/invoice_kind.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A posted return: its lines, value, refund or credit, and a link to the
 /// original invoice. Returns are final, so there are no edit actions.

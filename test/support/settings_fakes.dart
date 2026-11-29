@@ -125,7 +125,7 @@ class FakeLogoStorage implements LogoStorage {
 
   @override
   Future<Result<String>> store(String sourcePath) async =>
-      Result.success('product_images/logo_stored.png');
+      const Result.success('product_images/logo_stored.png');
 
   @override
   Future<String> resolvePath(String relativePath) async =>

@@ -8,7 +8,6 @@ import 'package:inventrix/features/products/domain/entities/product.dart';
 import 'package:inventrix/features/products/domain/repositories/product_repository.dart';
 import 'package:inventrix/features/products/domain/usecases/set_product_tax_treatment.dart';
 import 'package:inventrix/features/taxation/domain/entities/tax_config.dart';
-import 'package:inventrix/features/taxation/domain/entities/tax_types.dart';
 import 'package:inventrix/features/taxation/domain/repositories/tax_repository.dart';
 import 'package:inventrix/features/taxation/domain/services/product_tax_classifier.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';

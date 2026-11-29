@@ -31,26 +31,26 @@ final class DriftAuditQueryRepository implements AuditQueryRepository {
         final search = f.search.trim();
         if (search.isNotEmpty) {
           where.add(
-            "(lower(event_type) LIKE ? ESCAPE '\\' OR lower(entity_id) LIKE ? "
-            "ESCAPE '\\' OR lower(COALESCE(reason, '')) LIKE ? ESCAPE '\\' "
-            "OR lower(actor_display_name) LIKE ? ESCAPE '\\' OR "
-            "lower(COALESCE(metadata, '')) LIKE ? ESCAPE '\\' OR "
-            "lower(COALESCE(new_values, '')) LIKE ? ESCAPE '\\' OR "
-            "lower(COALESCE(previous_values, '')) LIKE ? ESCAPE '\\')",
+            r"(lower(event_type) LIKE ? ESCAPE '\' OR lower(entity_id) LIKE ? "
+            r"ESCAPE '\' OR lower(COALESCE(reason, '')) LIKE ? ESCAPE '\' "
+            r"OR lower(actor_display_name) LIKE ? ESCAPE '\' OR "
+            r"lower(COALESCE(metadata, '')) LIKE ? ESCAPE '\' OR "
+            r"lower(COALESCE(new_values, '')) LIKE ? ESCAPE '\' OR "
+            r"lower(COALESCE(previous_values, '')) LIKE ? ESCAPE '\')",
           );
           vars.addAll(List.filled(7, Variable<String>(_like(search))));
         }
         final reference = f.reference.trim();
         if (reference.isNotEmpty) {
           where.add(
-            "(lower(entity_id) LIKE ? ESCAPE '\\' OR "
-            "lower(COALESCE(metadata, '')) LIKE ? ESCAPE '\\')",
+            r"(lower(entity_id) LIKE ? ESCAPE '\' OR "
+            r"lower(COALESCE(metadata, '')) LIKE ? ESCAPE '\')",
           );
           vars.addAll(List.filled(2, Variable<String>(_like(reference))));
         }
         final actor = f.actor.trim();
         if (actor.isNotEmpty) {
-          where.add("lower(actor_display_name) LIKE ? ESCAPE '\\'");
+          where.add(r"lower(actor_display_name) LIKE ? ESCAPE '\'");
           vars.add(Variable<String>(_like(actor)));
         }
         if (f.from != null) {
@@ -66,11 +66,11 @@ final class DriftAuditQueryRepository implements AuditQueryRepository {
         }
         if (f.eventType != null) {
           where.add('event_type = ?');
-          vars.add(Variable<String>(f.eventType!));
+          vars.add(Variable<String>(f.eventType));
         }
         if (f.entityType != null) {
           where.add('entity_type = ?');
-          vars.add(Variable<String>(f.entityType!));
+          vars.add(Variable<String>(f.entityType));
         }
         final rows = await _db
             .customSelect(
@@ -108,8 +108,8 @@ final class DriftAuditQueryRepository implements AuditQueryRepository {
           cancelledDocuments: await count("action IN ('voided', 'cancelled')"),
           reversedPayments: await count("action = 'reversed'"),
           taxConfigurationChanges: await count(
-            "(entity_type LIKE 'tax\\_%' ESCAPE '\\' OR "
-            "json_extract(metadata, '\$.taxTreatmentChanged') = 1)",
+            r"(entity_type LIKE 'tax\_%' ESCAPE '\' OR "
+            r"json_extract(metadata, '$.taxTreatmentChanged') = 1)",
           ),
           stockAdjustments: await count("entity_type = 'stock'"),
           dataExports: await count("event_type = 'data_export.created'"),

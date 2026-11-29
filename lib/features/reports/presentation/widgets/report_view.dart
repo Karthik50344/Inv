@@ -1,10 +1,10 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/app/theme/app_theme_extensions.dart';
 import 'package:inventrix/features/reports/domain/entities/report_document.dart';
 import 'package:inventrix/features/reports/presentation/widgets/report_formatters.dart';
 import 'package:inventrix/features/reports/presentation/widgets/trend_bar_chart.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Draws any [ReportDocument]: headline figures, charts, tables and the
 /// notes that explain how the figures were worked out.

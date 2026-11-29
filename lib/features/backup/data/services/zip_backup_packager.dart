@@ -422,8 +422,8 @@ final class ZipBackupPackager implements BackupPackager {
   String _resolveInside(String root, String archivePath) {
     final target = p.joinAll([root, ...archivePath.split('/')]);
     if (!p.isWithin(root, target)) {
-      throw _ArchiveProblem(
-        const RestoreFailure(
+      throw const _ArchiveProblem(
+        RestoreFailure(
           'This backup cannot be used: an entry tries to leave the backup '
           'folder.',
         ),

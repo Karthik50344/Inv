@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/app/theme/app_theme_extensions.dart';
@@ -6,6 +5,7 @@ import 'package:inventrix/core/formatters/money_formatter.dart';
 import 'package:inventrix/features/inventory/domain/entities/reconciliation.dart';
 import 'package:inventrix/features/inventory/presentation/bloc/reconciliation_cubit.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Compares every stock balance with the ledger and can repair differences.
 class ReconciliationPage extends StatelessWidget {

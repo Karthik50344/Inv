@@ -1,7 +1,7 @@
 import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/core/result/result.dart';
-import 'package:inventrix/shared/domain/value_objects/line_amounts.dart';
 import 'package:inventrix/shared/domain/value_objects/discount.dart';
+import 'package:inventrix/shared/domain/value_objects/line_amounts.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
 import 'package:inventrix/shared/domain/value_objects/quantity.dart';
 

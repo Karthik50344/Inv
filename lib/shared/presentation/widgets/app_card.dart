@@ -1,8 +1,8 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:inventrix/app/theme/app_radius.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/app/theme/app_theme_extensions.dart';
 import 'package:inventrix/shared/presentation/widgets/app_tone.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The standard card: tonal surface, hairline border, a faint shadow in light
 /// mode only. Pass [onTap] to make it tappable (with ripple and semantics).

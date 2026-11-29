@@ -1,8 +1,8 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:inventrix/app/theme/app_radius.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/app/theme/app_theme_extensions.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A titled card that holds a stack of settings rows separated by dividers.
 class SettingsGroup extends StatelessWidget {

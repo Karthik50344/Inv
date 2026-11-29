@@ -1,3 +1,5 @@
+import 'package:inventrix/features/customers/data/repositories/drift_walk_in_credit_policy.dart';
+import 'package:inventrix/features/customers/domain/repositories/walk_in_credit_policy.dart';
 import 'package:inventrix/features/credit/data/repositories/drift_credit_repository.dart';
 import 'package:inventrix/features/credit/domain/repositories/credit_repository.dart';
 import 'package:get_it/get_it.dart';
@@ -133,6 +135,9 @@ void registerRepositories(GetIt locator) {
         locator<AppDatabase>(),
         locator<SettingsRepository>(),
       ),
+    )
+    ..registerLazySingleton<WalkInCreditPolicy>(
+      () => DriftWalkInCreditPolicy(locator<AppDatabase>()),
     )
     ..registerLazySingleton<CustomerRepository>(
       () => DriftCustomerRepository(

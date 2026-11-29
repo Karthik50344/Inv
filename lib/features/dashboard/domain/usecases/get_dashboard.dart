@@ -2,12 +2,11 @@ import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/core/result/result.dart';
 import 'package:inventrix/core/services/clock.dart';
 import 'package:inventrix/features/dashboard/domain/entities/dashboard_snapshot.dart';
+import 'package:inventrix/features/dashboard/domain/usecases/get_party_dues.dart';
 import 'package:inventrix/features/expenses/domain/entities/expense_report.dart';
 import 'package:inventrix/features/expenses/domain/repositories/expense_repository.dart';
 import 'package:inventrix/features/inventory/domain/repositories/inventory_repository.dart';
-import 'package:inventrix/features/payments/domain/entities/party_balance.dart';
 import 'package:inventrix/features/payments/domain/entities/party_type.dart';
-import 'package:inventrix/features/payments/domain/usecases/get_party_balance.dart';
 import 'package:inventrix/features/reports/domain/entities/report_document.dart';
 import 'package:inventrix/features/reports/domain/entities/report_filter.dart';
 import 'package:inventrix/features/reports/domain/repositories/report_repository.dart';
@@ -15,7 +14,6 @@ import 'package:inventrix/features/reports/domain/services/time_buckets.dart';
 import 'package:inventrix/features/reports/domain/usecases/get_profit_figures.dart';
 import 'package:inventrix/features/settings/domain/repositories/settings_repository.dart';
 import 'package:inventrix/shared/domain/value_objects/date_range.dart';
-import 'package:inventrix/shared/domain/value_objects/money.dart';
 
 /// Reads every figure of the dashboard from the local database.
 final class GetDashboard {
@@ -24,14 +22,14 @@ final class GetDashboard {
     required ReportRepository reports,
     required ExpenseRepository expenses,
     required InventoryRepository inventory,
-    required GetPartyBalance balances,
+    required GetPartyDues dues,
     required GetProfitFigures profit,
     required SettingsRepository settings,
     required Clock clock,
   }) : _reports = reports,
        _expenses = expenses,
        _inventory = inventory,
-       _balances = balances,
+       _dues = dues,
        _profit = profit,
        _settings = settings,
        _clock = clock;
@@ -45,7 +43,7 @@ final class GetDashboard {
   final ReportRepository _reports;
   final ExpenseRepository _expenses;
   final InventoryRepository _inventory;
-  final GetPartyBalance _balances;
+  final GetPartyDues _dues;
   final GetProfitFigures _profit;
   final SettingsRepository _settings;
   final Clock _clock;
@@ -63,10 +61,9 @@ final class GetDashboard {
       final profit = (await _profit(filter)).getOrThrow();
       final cash = (await _reports.cashFigures(filter)).getOrThrow();
       final inventory = (await _inventory.valuation()).getOrThrow();
-      final customers = (await _balances.outstanding(PartyType.customer))
-          .getOrThrow();
-      final suppliers = (await _balances.outstanding(PartyType.supplier))
-          .getOrThrow();
+      final customerDues = (await _dues(PartyType.customer)).getOrThrow();
+      final supplierDues = (await _dues(PartyType.supplier)).getOrThrow();
+      final pending = (await _reports.pendingDocuments()).getOrThrow();
       final recentSales = (await _reports.recentSales(recentCount))
           .getOrThrow();
       final recentPurchases = (await _reports.recentPurchases(recentCount))
@@ -92,8 +89,9 @@ final class GetDashboard {
           profit: profit,
           cash: cash,
           inventory: inventory,
-          receivable: _owed(customers, currency.zero()),
-          payable: _owed(suppliers, currency.zero()),
+          customerDues: customerDues,
+          supplierDues: supplierDues,
+          pending: pending,
           recentSales: recentSales,
           recentPurchases: recentPurchases,
           chart: ReportChart(
@@ -127,17 +125,5 @@ final class GetDashboard {
     } on FailureException catch (error) {
       return Result.failure(error.failure);
     }
-  }
-
-  /// Sum of the positive balances: what is actually owed. Credit balances
-  /// are not netted against other parties' debts.
-  static Money _owed(List<PartyBalance> balances, Money zero) {
-    var total = zero;
-    for (final b in balances) {
-      if (b.balance.isPositive) {
-        total += b.balance;
-      }
-    }
-    return total;
   }
 }

@@ -1,16 +1,16 @@
-import 'package:inventrix/features/credit/presentation/widgets/party_credit_card.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:inventrix/features/payments/domain/entities/party_type.dart';
-import 'package:inventrix/features/payments/presentation/widgets/party_balance_card.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/route_names.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/app/theme/app_theme_extensions.dart';
 import 'package:inventrix/core/formatters/money_formatter.dart';
-import 'package:inventrix/features/suppliers/presentation/bloc/supplier_detail_cubit.dart';
+import 'package:inventrix/features/credit/presentation/widgets/party_credit_card.dart';
+import 'package:inventrix/features/payments/domain/entities/party_type.dart';
+import 'package:inventrix/features/payments/presentation/widgets/party_balance_card.dart';
 import 'package:inventrix/features/products/presentation/bloc/product_detail_cubit.dart';
+import 'package:inventrix/features/suppliers/presentation/bloc/supplier_detail_cubit.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Read-only supplier details with edit and archive actions.
 class SupplierDetailPage extends StatelessWidget {

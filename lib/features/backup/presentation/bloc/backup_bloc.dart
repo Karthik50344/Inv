@@ -1,10 +1,8 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:inventrix/core/errors/failure.dart';
-import 'package:inventrix/core/result/result.dart';
 import 'package:inventrix/features/backup/domain/entities/backup_kind.dart';
 import 'package:inventrix/features/backup/domain/entities/backup_record.dart';
-import 'package:inventrix/features/backup/domain/entities/restore_journal.dart';
 import 'package:inventrix/features/backup/domain/entities/staged_backup.dart';
 import 'package:inventrix/features/backup/domain/repositories/backup_locations.dart';
 import 'package:inventrix/features/backup/domain/usecases/create_backup.dart';
@@ -343,7 +341,7 @@ class BackupBloc extends Bloc<BackupEvent, BackupState> {
       return;
     }
     emit(state.copyWith(activity: BackupActivity.restoring, preview: preview));
-    final Result<RestoreOutcome> result = await _restore(
+    final result = await _restore(
       staged: preview.staged,
       confirmed: true,
     );

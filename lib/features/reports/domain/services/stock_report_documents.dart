@@ -57,7 +57,7 @@ abstract final class StockReportDocuments {
           decimals: decimals,
           unit: unit?.symbol ?? '',
         ),
-        average == null ? const EmptyCell() : MoneyCell(average),
+        if (average == null) const EmptyCell() else MoneyCell(average),
         MoneyCell(item.balance.inventoryValue),
         TextCell(_statusLabel(status)),
       ]);
@@ -197,7 +197,7 @@ abstract final class StockReportDocuments {
                   unit: r.unitSymbol,
                 ),
                 MoneyCell(r.value),
-                r.reason == null ? const EmptyCell() : TextCell(r.reason!),
+                if (r.reason == null) const EmptyCell() else TextCell(r.reason!),
               ],
           ],
           totalRowCount: data.totalCount,

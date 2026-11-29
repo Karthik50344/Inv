@@ -64,7 +64,7 @@ final class DriftProductRepository implements ProductRepository {
   Future<Result<bool>> skuExists(String sku, {String? excludeId}) =>
       guardDatabase(() async {
         final products = _db.products;
-        Expression<bool> predicate = products.sku.equals(sku);
+        var predicate = products.sku.equals(sku);
         if (excludeId != null) {
           predicate = predicate & products.id.equals(excludeId).not();
         }
@@ -75,7 +75,7 @@ final class DriftProductRepository implements ProductRepository {
   Future<Result<bool>> barcodeExists(String barcode, {String? excludeId}) =>
       guardDatabase(() async {
         final products = _db.products;
-        Expression<bool> predicate = products.barcode.equals(barcode);
+        var predicate = products.barcode.equals(barcode);
         if (excludeId != null) {
           predicate = predicate & products.id.equals(excludeId).not();
         }

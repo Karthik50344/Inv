@@ -1,8 +1,8 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventrix/app/theme/app_theme.dart';
 import 'package:inventrix/features/settings/presentation/widgets/theme_mode_selector.dart';
 import 'package:inventrix/shared/domain/value_objects/display_formats.dart';
+import 'package:material_ui/material_ui.dart';
 
 Widget _host(ThemeData theme, ThemePreference value, ValueChanged<ThemePreference> onChanged) =>
     MaterialApp(

@@ -1,6 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:inventrix/app/router/route_names.dart';
 import 'package:inventrix/app/router/route_paths.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Section of the More screen an entry belongs to.
 enum MoreGroup {

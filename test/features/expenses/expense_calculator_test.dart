@@ -108,16 +108,16 @@ void main() {
 
     test('this month', () {
       final r = ExpensePeriod.thisMonth.rangeFor(today)!;
-      expect(r.from, DateTime.utc(2026, 3, 1));
+      expect(r.from, DateTime.utc(2026, 3));
       expect(r.to, today);
     });
 
     test('last month, including across a year boundary', () {
       final r = ExpensePeriod.lastMonth.rangeFor(today)!;
-      expect(r.from, DateTime.utc(2026, 2, 1));
+      expect(r.from, DateTime.utc(2026, 2));
       expect(r.to, DateTime.utc(2026, 2, 28));
       final jan = ExpensePeriod.lastMonth.rangeFor(DateTime.utc(2026, 1, 5))!;
-      expect(jan.from, DateTime.utc(2025, 12, 1));
+      expect(jan.from, DateTime.utc(2025, 12));
       expect(jan.to, DateTime.utc(2025, 12, 31));
     });
 

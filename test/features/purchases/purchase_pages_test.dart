@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventrix/features/products/domain/entities/product_draft.dart';
 import 'package:inventrix/features/products/domain/usecases/create_product.dart';
@@ -12,8 +11,8 @@ import 'package:inventrix/features/suppliers/domain/usecases/create_supplier.dar
 import 'package:inventrix/shared/domain/enums/document_status.dart';
 import 'package:inventrix/shared/domain/services/party_validation.dart';
 import 'package:inventrix/shared/domain/value_objects/quantity.dart';
-
 import 'package:inventrix/shared/presentation/widgets/app_button.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/test_locator.dart';
 import '../../support/widget_helpers.dart';
@@ -27,7 +26,7 @@ void main() {
 
   setUp(() async {
     wiring = TestWiring();
-    wiring.addUnit(id: 'u1');
+    wiring.addUnit();
     supplierId = (await wiring.locator<CreateSupplier>()(
       const PartyDraft(name: 'Asha Traders'),
     )).valueOrNull!.id;
@@ -121,7 +120,7 @@ void main() {
   });
 
   testWidgets('detail shows lines and posts the purchase', (tester) async {
-    final id = await seedDraft(qty: '3', price: '10');
+    final id = await seedDraft();
     await pumpInventrix(tester, wiring, location: '$base/$id');
     expect(find.byType(PurchaseDetailPage), findsOneWidget);
     expect(find.byKey(const Key('detail_line_1')), findsOneWidget);

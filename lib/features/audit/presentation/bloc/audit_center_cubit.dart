@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:inventrix/features/audit/domain/entities/audit_query.dart';
 import 'package:inventrix/core/errors/failure.dart';
+import 'package:inventrix/features/audit/domain/entities/audit_query.dart';
 import 'package:inventrix/features/audit/domain/repositories/audit_operator_repository.dart';
 import 'package:inventrix/features/audit/domain/repositories/audit_query_repository.dart';
 import 'package:inventrix/features/audit/domain/usecases/save_audit_operator_name.dart';

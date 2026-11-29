@@ -86,19 +86,19 @@ const List<String> kSchemaExtraStatementsV4 = [
   // Lines can only be written while the invoice is a draft.
   'CREATE TRIGGER IF NOT EXISTS trg_purchase_items_insert_draft_only '
       'BEFORE INSERT ON purchase_invoice_items '
-      "WHEN (SELECT status FROM purchase_invoices WHERE id = NEW.invoice_id) "
+      'WHEN (SELECT status FROM purchase_invoices WHERE id = NEW.invoice_id) '
       "<> 'draft' "
       "BEGIN SELECT RAISE(ABORT, 'posted purchase invoices are immutable'); "
       'END',
   'CREATE TRIGGER IF NOT EXISTS trg_purchase_items_update_draft_only '
       'BEFORE UPDATE ON purchase_invoice_items '
-      "WHEN (SELECT status FROM purchase_invoices WHERE id = OLD.invoice_id) "
+      'WHEN (SELECT status FROM purchase_invoices WHERE id = OLD.invoice_id) '
       "<> 'draft' "
       "BEGIN SELECT RAISE(ABORT, 'posted purchase invoices are immutable'); "
       'END',
   'CREATE TRIGGER IF NOT EXISTS trg_purchase_items_delete_draft_only '
       'BEFORE DELETE ON purchase_invoice_items '
-      "WHEN (SELECT status FROM purchase_invoices WHERE id = OLD.invoice_id) "
+      'WHEN (SELECT status FROM purchase_invoices WHERE id = OLD.invoice_id) '
       "<> 'draft' "
       "BEGIN SELECT RAISE(ABORT, 'posted purchase invoices are immutable'); "
       'END',
@@ -145,19 +145,19 @@ const List<String> kSchemaExtraStatementsV5 = [
   // Lines can only be written while the invoice is a draft.
   'CREATE TRIGGER IF NOT EXISTS trg_sales_items_insert_draft_only '
       'BEFORE INSERT ON sales_invoice_items '
-      "WHEN (SELECT status FROM sales_invoices WHERE id = NEW.invoice_id) "
+      'WHEN (SELECT status FROM sales_invoices WHERE id = NEW.invoice_id) '
       "<> 'draft' "
       "BEGIN SELECT RAISE(ABORT, 'posted sales invoices are immutable'); "
       'END',
   'CREATE TRIGGER IF NOT EXISTS trg_sales_items_update_draft_only '
       'BEFORE UPDATE ON sales_invoice_items '
-      "WHEN (SELECT status FROM sales_invoices WHERE id = OLD.invoice_id) "
+      'WHEN (SELECT status FROM sales_invoices WHERE id = OLD.invoice_id) '
       "<> 'draft' "
       "BEGIN SELECT RAISE(ABORT, 'posted sales invoices are immutable'); "
       'END',
   'CREATE TRIGGER IF NOT EXISTS trg_sales_items_delete_draft_only '
       'BEFORE DELETE ON sales_invoice_items '
-      "WHEN (SELECT status FROM sales_invoices WHERE id = OLD.invoice_id) "
+      'WHEN (SELECT status FROM sales_invoices WHERE id = OLD.invoice_id) '
       "<> 'draft' "
       "BEGIN SELECT RAISE(ABORT, 'posted sales invoices are immutable'); "
       'END',
@@ -300,7 +300,7 @@ List<String> _returnStatements({
     // A return needs a posted invoice.
     'CREATE TRIGGER IF NOT EXISTS trg_${table}_posted_invoice '
         'BEFORE INSERT ON $table '
-        "WHEN (SELECT status FROM $invoices WHERE id = NEW.invoice_id) "
+        'WHEN (SELECT status FROM $invoices WHERE id = NEW.invoice_id) '
         "<> 'posted' "
         "BEGIN SELECT RAISE(ABORT, 'only posted invoices can be returned'); "
         'END',
@@ -387,13 +387,13 @@ const List<String> kSchemaExtraStatementsV8 = [
   'CREATE TRIGGER IF NOT EXISTS trg_attachments_insert_open '
       'BEFORE INSERT ON attachments '
       "WHEN NEW.owner_type = 'expense' AND COALESCE("
-      '(SELECT status FROM expenses WHERE id = NEW.owner_id), \'\') '
+      "(SELECT status FROM expenses WHERE id = NEW.owner_id), '') "
       "NOT IN ('draft','posted') "
       "BEGIN SELECT RAISE(ABORT, 'expense is not open for attachments'); END",
   'CREATE TRIGGER IF NOT EXISTS trg_attachments_delete_draft_only '
       'BEFORE DELETE ON attachments '
       "WHEN OLD.owner_type = 'expense' AND COALESCE("
-      '(SELECT status FROM expenses WHERE id = OLD.owner_id), \'\') '
+      "(SELECT status FROM expenses WHERE id = OLD.owner_id), '') "
       "<> 'draft' "
       "BEGIN SELECT RAISE(ABORT, 'attachments of posted expenses are kept'); "
       'END',
@@ -432,16 +432,16 @@ const List<String> kSchemaExtraStatementsV11 = [
   'CREATE UNIQUE INDEX IF NOT EXISTS uq_product_classifications_primary '
       'ON product_classifications (product_id) WHERE is_primary = 1',
   // Snapshot rows follow the same draft-only rule as the invoice lines.
-  "CREATE TRIGGER IF NOT EXISTS trg_item_tax_components_insert_draft_only "
-      "BEFORE INSERT ON invoice_item_tax_components "
+  'CREATE TRIGGER IF NOT EXISTS trg_item_tax_components_insert_draft_only '
+      'BEFORE INSERT ON invoice_item_tax_components '
       "WHEN (CASE NEW.document_type WHEN 'sales' THEN (SELECT i.status FROM sales_invoice_items li JOIN sales_invoices i ON i.id = li.invoice_id WHERE li.id = NEW.item_id) ELSE (SELECT i.status FROM purchase_invoice_items li JOIN purchase_invoices i ON i.id = li.invoice_id WHERE li.id = NEW.item_id) END) IS NOT 'draft' "
       "BEGIN SELECT RAISE(ABORT, 'posted invoices are immutable'); END",
-  "CREATE TRIGGER IF NOT EXISTS trg_item_tax_components_update_draft_only "
-      "BEFORE UPDATE ON invoice_item_tax_components "
+  'CREATE TRIGGER IF NOT EXISTS trg_item_tax_components_update_draft_only '
+      'BEFORE UPDATE ON invoice_item_tax_components '
       "WHEN (CASE OLD.document_type WHEN 'sales' THEN (SELECT i.status FROM sales_invoice_items li JOIN sales_invoices i ON i.id = li.invoice_id WHERE li.id = OLD.item_id) ELSE (SELECT i.status FROM purchase_invoice_items li JOIN purchase_invoices i ON i.id = li.invoice_id WHERE li.id = OLD.item_id) END) IS NOT 'draft' "
       "BEGIN SELECT RAISE(ABORT, 'posted invoices are immutable'); END",
-  "CREATE TRIGGER IF NOT EXISTS trg_item_tax_components_delete_draft_only "
-      "BEFORE DELETE ON invoice_item_tax_components "
+  'CREATE TRIGGER IF NOT EXISTS trg_item_tax_components_delete_draft_only '
+      'BEFORE DELETE ON invoice_item_tax_components '
       "WHEN (CASE OLD.document_type WHEN 'sales' THEN (SELECT i.status FROM sales_invoice_items li JOIN sales_invoices i ON i.id = li.invoice_id WHERE li.id = OLD.item_id) ELSE (SELECT i.status FROM purchase_invoice_items li JOIN purchase_invoices i ON i.id = li.invoice_id WHERE li.id = OLD.item_id) END) IS NOT 'draft' "
       "BEGIN SELECT RAISE(ABORT, 'posted invoices are immutable'); END",
 ];
@@ -507,3 +507,28 @@ const List<String> kSchemaExtraStatementsV14 = [
       'BEFORE DELETE ON credit_overrides '
       "BEGIN SELECT RAISE(ABORT, 'credit_overrides is append-only'); END",
 ]; 
+
+/// Extra SQL introduced by schema version 15: protection of the built-in
+/// walk-in customer (id `sys-walk-in`). The row itself is created on demand
+/// by the app (never by a migration, so existing data is untouched). The
+/// triggers only fire for that id and are re-runnable.
+const List<String> kSchemaExtraStatementsV15 = [
+  'CREATE TRIGGER IF NOT EXISTS trg_customers_walk_in_no_delete '
+      'BEFORE DELETE ON customers '
+      "WHEN OLD.id = 'sys-walk-in' "
+      "BEGIN SELECT RAISE(ABORT, 'the walk-in customer cannot be deleted'); END",
+  // Everything except the credit limit and the update time is fixed.
+  'CREATE TRIGGER IF NOT EXISTS trg_customers_walk_in_protect '
+      'BEFORE UPDATE ON customers '
+      "WHEN OLD.id = 'sys-walk-in' AND ("
+      'NEW.id IS NOT OLD.id OR NEW.name IS NOT OLD.name '
+      'OR NEW.phone IS NOT OLD.phone OR NEW.email IS NOT OLD.email '
+      'OR NEW.address IS NOT OLD.address OR NEW.city IS NOT OLD.city '
+      'OR NEW.state IS NOT OLD.state '
+      'OR NEW.postal_code IS NOT OLD.postal_code '
+      'OR NEW.tax_id IS NOT OLD.tax_id OR NEW.notes IS NOT OLD.notes '
+      'OR NEW.opening_balance_minor IS NOT OLD.opening_balance_minor '
+      'OR NEW.archived_at IS NOT OLD.archived_at '
+      'OR NEW.created_at IS NOT OLD.created_at) '
+      "BEGIN SELECT RAISE(ABORT, 'the walk-in customer cannot be changed'); END",
+];

@@ -1,8 +1,8 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:inventrix/app/theme/app_radius.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/core/constants/app_constants.dart';
 import 'package:inventrix/shared/presentation/widgets/app_tone.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Reminder that data lives only on this device and should be backed up.
 class LocalDataWarningBanner extends StatelessWidget {

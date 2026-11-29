@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/route_names.dart';
@@ -10,6 +9,7 @@ import 'package:inventrix/features/customers/presentation/bloc/customer_event.da
 import 'package:inventrix/features/customers/presentation/bloc/customer_state.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Customer list with search and archive toggle.
 class CustomersPage extends StatelessWidget {
@@ -165,7 +165,9 @@ class CustomersPage extends StatelessWidget {
                       ),
                     ),
                     AppSpacing.hGap8,
-                    if (item.isArchived)
+                    if (item.isWalkIn)
+                      const AppBadge(label: 'Built-in')
+                    else if (item.isArchived)
                       const AppBadge(label: 'Archived')
                     else if (item.openingBalance.isZero)
                       Icon(Icons.chevron_right, color: tokens.textDisabled)

@@ -1,12 +1,12 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:inventrix/core/errors/failure.dart';
+import 'package:inventrix/features/products/presentation/bloc/product_form_state.dart';
+import 'package:inventrix/features/settings/domain/repositories/settings_repository.dart';
 import 'package:inventrix/features/suppliers/domain/entities/supplier.dart';
 import 'package:inventrix/features/suppliers/domain/repositories/supplier_repository.dart';
 import 'package:inventrix/features/suppliers/domain/usecases/create_supplier.dart';
 import 'package:inventrix/features/suppliers/domain/usecases/update_supplier.dart';
-import 'package:inventrix/features/products/presentation/bloc/product_form_state.dart';
-import 'package:inventrix/features/settings/domain/repositories/settings_repository.dart';
 import 'package:inventrix/shared/domain/services/party_validation.dart';
 import 'package:inventrix/shared/domain/value_objects/currency_config.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';

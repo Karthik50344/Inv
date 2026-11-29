@@ -46,6 +46,13 @@ final class Customer extends Equatable {
     archivedAt: archivedAt,
   );
 
+  /// Id of the built-in walk-in customer. It is the same on every
+  /// installation, so there is never more than one.
+  static const String walkInId = 'sys-walk-in';
+
+  /// Name of the built-in walk-in customer.
+  static const String walkInName = 'Walk-in Customer';
+
   /// Unique id.
   final String id;
 
@@ -90,6 +97,11 @@ final class Customer extends Equatable {
 
   /// Whether the customer is archived.
   bool get isArchived => archivedAt != null;
+
+  /// Whether this is the built-in walk-in customer: the account of counter
+  /// sales to people who are not registered. It cannot be edited, archived
+  /// or deleted.
+  bool get isWalkIn => id == walkInId;
 
   /// Archived copy.
   Customer archived(DateTime at) => _copy(updatedAt: at, archivedAt: at);

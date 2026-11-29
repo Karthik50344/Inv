@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/route_names.dart';
@@ -10,6 +9,7 @@ import 'package:inventrix/features/payments/presentation/bloc/payment_detail_cub
 import 'package:inventrix/features/products/presentation/bloc/product_detail_cubit.dart';
 import 'package:inventrix/features/purchases/presentation/widgets/date_text.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// One payment or refund with its allocations, and the actions that are
 /// allowed on it: reverse, refund, apply credit.
@@ -31,14 +31,14 @@ class PaymentDetailPage extends StatelessWidget {
         final payment = state.payment;
         switch (state.status) {
           case DetailStatus.loading:
-            return Scaffold(
-              appBar: const AppAppBar(title: 'Payment'),
-              body: const LoadingIndicator(),
+            return const Scaffold(
+              appBar: AppAppBar(title: 'Payment'),
+              body: LoadingIndicator(),
             );
           case DetailStatus.notFound:
-            return Scaffold(
-              appBar: const AppAppBar(title: 'Payment'),
-              body: const EmptyState(
+            return const Scaffold(
+              appBar: AppAppBar(title: 'Payment'),
+              body: EmptyState(
                 icon: Icons.search_off,
                 title: 'Payment not found',
                 message: 'This payment no longer exists.',

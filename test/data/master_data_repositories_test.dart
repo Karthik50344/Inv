@@ -80,7 +80,7 @@ void main() {
       await h.categories.update(category().archived(t0));
       expect((await h.categories.nameExists('tools')).valueOrNull, isFalse);
       expect(
-        (await h.categories.create(category(id: 'c3', name: 'Tools')))
+        (await h.categories.create(category(id: 'c3')))
             .isSuccess,
         isTrue,
       );
@@ -127,7 +127,7 @@ void main() {
   group('units', () {
     test('create, search by name or symbol, update', () async {
       await h.units.create(unit(symbol: 'kg', places: 3));
-      await h.units.create(unit(id: 'u2', symbol: 'pcs'));
+      await h.units.create(unit(id: 'u2'));
       expect((await h.units.search(query: 'kg')).valueOrNull!.single.id, 'u1');
       expect(
         (await h.units.search(query: 'Unit pcs')).valueOrNull!.single.id,

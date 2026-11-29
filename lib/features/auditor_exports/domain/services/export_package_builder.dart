@@ -108,8 +108,11 @@ final class ExportPackageBuilder {
       files: List.unmodifiable(entries),
       audit: audit,
       notes: List.unmodifiable([
-        'Amounts are in minor currency units (for example paise or cents); '
-            'see the decimal_places column of each document.',
+        'Amounts are decimal amounts in the currency of their row, with the '
+            'number of decimal places of that currency (columns currency_code '
+            'and decimal_places where present). Columns named *_milli hold '
+            'thousandths of a unit and *_bp hold basis points (hundredths of '
+            'a percent).',
         'Dates are UTC. Master data, tax configuration and inventory '
             'balances are exported as they were at the export time; only '
             'datasets marked periodApplied are filtered by the period.',

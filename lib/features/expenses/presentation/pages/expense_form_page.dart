@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/theme/app_dimensions.dart';
@@ -7,9 +6,9 @@ import 'package:inventrix/app/theme/app_theme_extensions.dart';
 import 'package:inventrix/core/formatters/money_formatter.dart';
 import 'package:inventrix/features/expenses/presentation/bloc/expense_form_cubit.dart';
 import 'package:inventrix/features/products/presentation/bloc/product_form_state.dart';
-import 'package:inventrix/shared/presentation/snackbar.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Create or edit an expense draft, optionally posting it right away. Pops
 /// with `true` after saving.

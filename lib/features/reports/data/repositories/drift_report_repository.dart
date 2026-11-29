@@ -387,6 +387,15 @@ final class DriftReportRepository implements ReportRepository {
     return [for (final row in rows) _documentRow(row, c)];
   });
 
+  @override
+  Future<Result<PendingFigures>> pendingDocuments() => guardDatabase(() async {
+    final row = await _db.customSelect(pendingDocumentsSql).getSingle();
+    return PendingFigures(
+      sales: row.read<int>('sales_cnt'),
+      purchases: row.read<int>('purchase_cnt'),
+    );
+  });
+
   Future<Result<List<DocumentRow>>> _recent(String sql, int limit) =>
       guardDatabase(() async {
         final c = await _currency();

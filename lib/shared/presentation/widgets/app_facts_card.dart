@@ -1,7 +1,7 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/app/theme/app_theme_extensions.dart';
 import 'package:inventrix/shared/presentation/widgets/app_card.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// One label/value line of an [AppFactsCard].
 class AppFact {

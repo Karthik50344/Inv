@@ -1,8 +1,8 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:inventrix/app/theme/app_theme_extensions.dart';
 import 'package:inventrix/core/formatters/money_formatter.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
 import 'package:inventrix/shared/presentation/widgets/app_tone.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Size of an [AppCurrencyText].
 enum AppCurrencySize {

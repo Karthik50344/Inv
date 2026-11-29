@@ -38,7 +38,7 @@ abstract final class DocumentNumber {
       return 'Use only letters, digits and - _ / .';
     }
     if (RegExp(r'[0-9]$').hasMatch(prefix)) {
-      return 'The prefix must not end with a digit (try ${prefix}-).';
+      return 'The prefix must not end with a digit (try $prefix-).';
     }
     return null;
   }

@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/app/theme/app_theme_extensions.dart';
@@ -13,6 +12,7 @@ import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_button.dart';
 import 'package:inventrix/shared/presentation/widgets/app_card.dart';
 import 'package:inventrix/shared/presentation/widgets/app_tone.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Credit limit, available credit, outstanding, overdue and advance of a
 /// customer or supplier, with the open invoices, the payment history and

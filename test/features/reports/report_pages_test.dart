@@ -1,7 +1,7 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventrix/features/reports/domain/entities/report_figures.dart';
 import 'package:inventrix/features/reports/domain/entities/report_kind.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/report_fakes.dart';
 import '../../support/test_locator.dart';

@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/app.dart';
@@ -10,6 +9,7 @@ import 'package:inventrix/features/dashboard/presentation/pages/dashboard_page.d
 import 'package:inventrix/features/inventory/presentation/pages/inventory_page.dart';
 import 'package:inventrix/features/products/presentation/pages/products_page.dart';
 import 'package:inventrix/features/sales/presentation/pages/sales_page.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/test_locator.dart';
 

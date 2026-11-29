@@ -1,8 +1,8 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/core/result/result.dart';
 import 'package:inventrix/features/expenses/domain/entities/expense_category.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Create/edit dialog for an expense category.
 ///

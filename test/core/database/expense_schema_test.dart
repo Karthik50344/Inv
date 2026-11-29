@@ -91,7 +91,7 @@ void main() {
       isA<ValidationFailure>(),
     );
     expect(
-      await failureOf(() => expense('b', net: 5000, tax: 100, total: 10000)),
+      await failureOf(() => expense('b', net: 5000, tax: 100)),
       isA<ValidationFailure>(),
     );
     expect(

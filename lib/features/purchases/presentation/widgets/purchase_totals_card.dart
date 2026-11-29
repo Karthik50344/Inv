@@ -1,9 +1,9 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/app/theme/app_theme_extensions.dart';
 import 'package:inventrix/core/formatters/money_formatter.dart';
 import 'package:inventrix/features/purchases/domain/entities/purchase_totals.dart';
 import 'package:inventrix/shared/presentation/widgets/app_card.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Subtotal, discount, tax and total of an invoice.
 class PurchaseTotalsCard extends StatelessWidget {

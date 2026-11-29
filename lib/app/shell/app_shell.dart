@@ -1,7 +1,7 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/theme/app_dimensions.dart';
 import 'package:inventrix/shared/presentation/widgets/app_bottom_navigation.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Frame around the five main tabs: bottom bar on phones, side rail on wide
 /// screens. The tab content is the [navigationShell] and keeps its own state.

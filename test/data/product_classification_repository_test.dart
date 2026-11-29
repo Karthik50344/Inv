@@ -98,7 +98,7 @@ void main() {
 
   test('update keeps the primary flag', () async {
     await repo.add(make('c1'));
-    await repo.update(make('c1', code: '8473', description: 'Laptops', primary: false));
+    await repo.update(make('c1', code: '8473', description: 'Laptops'));
     final c = (await list()).single;
     expect(c.code, '8473');
     expect(c.description, 'Laptops');

@@ -3,7 +3,9 @@ import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/core/result/result.dart';
 import 'package:inventrix/features/customers/domain/entities/customer.dart';
 import 'package:inventrix/features/dashboard/domain/usecases/get_dashboard.dart';
+import 'package:inventrix/features/dashboard/domain/usecases/get_party_dues.dart';
 import 'package:inventrix/features/expenses/domain/entities/expense_report.dart';
+import 'package:inventrix/features/payments/domain/entities/party_type.dart';
 import 'package:inventrix/features/payments/domain/services/party_directory.dart';
 import 'package:inventrix/features/reports/domain/entities/report_document.dart';
 import 'package:inventrix/features/reports/domain/entities/report_figures.dart';
@@ -71,7 +73,16 @@ class ReportFixture {
       reports: reports,
       expenses: expenses,
       inventory: inventory,
-      balances: pay.balances,
+      dues: GetPartyDues(
+        parties: PartyDirectory(
+          customers: pay.customers,
+          suppliers: pay.suppliers,
+        ),
+        balances: pay.balances,
+        ledger: pay.ledger,
+        settings: pay.settings,
+        clock: pay.clock,
+      ),
       profit: profit,
       settings: pay.settings,
       clock: pay.clock,
@@ -95,7 +106,7 @@ class ReportFixture {
   late final ReportFilterOptions options;
 
   final range = DateRange(
-    from: DateTime.utc(2026, 11, 1),
+    from: DateTime.utc(2026, 11),
     to: DateTime.utc(2026, 11, 15),
   );
   ReportFilter get filter => ReportFilter(range: range);
@@ -299,7 +310,6 @@ void main() {
         count: 3,
         net: 3000,
         tax: 540,
-        returnsNet: 0,
         returnsTax: 36,
       );
       f.reports.salesSeries = DailySeries(
@@ -370,6 +380,36 @@ void main() {
       );
       final s = (await f.dashboard(f.range)).getOrThrow();
       expect(s.receivable, inr(1000));
+    });
+    test('shows the remaining payable of a partly paid purchase', () async {
+      f.pay.addPurchase(
+        'P1',
+        '2000',
+        date: DateTime.utc(2026, 3),
+        dueDate: DateTime.utc(2026, 3),
+      );
+      await f.pay.pay('500', type: PartyType.supplier, to: {'P1': '500'});
+      final s = (await f.dashboard(f.range)).getOrThrow();
+      expect(s.payable, f.pay.money('1500'));
+      expect(s.supplierDues.overdue, f.pay.money('1500'));
+      expect(s.supplierDues.partlyPaidInvoiceCount, 1);
+      expect(s.isBlank, isFalse);
+    });
+    test('customer receivable drops after a partial payment', () async {
+      f.pay.addSale('S1', '1000');
+      var s = (await f.dashboard(f.range)).getOrThrow();
+      expect(s.receivable, f.pay.money('1000'));
+      await f.pay.pay('250', to: {'S1': '250'});
+      s = (await f.dashboard(f.range)).getOrThrow();
+      expect(s.receivable, f.pay.money('750'));
+      expect(s.customerDues.partlyPaidOutstanding, f.pay.money('750'));
+    });
+    test('pending documents come from the repository and are not blank',
+        () async {
+      f.reports.pending = const PendingFigures(sales: 2, purchases: 1);
+      final s = (await f.dashboard(f.range)).getOrThrow();
+      expect(s.pending.total, 3);
+      expect(s.isBlank, isFalse);
     });
     test('a failure anywhere fails the dashboard', () async {
       f.reports.failure = const DatabaseFailure('boom');

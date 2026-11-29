@@ -122,7 +122,7 @@ void main() {
   test('unknown entries, absolute paths and backslashes are refused', () async {
     for (final name in [
       '/etc/passwd',
-      'database\\x.sqlite',
+      r'database\x.sqlite',
       'other/file.txt',
       'C:/x',
     ]) {

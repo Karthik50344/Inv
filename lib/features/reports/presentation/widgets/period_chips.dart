@@ -1,9 +1,9 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/features/reports/domain/entities/report_period.dart';
 import 'package:inventrix/shared/domain/value_objects/date_range.dart';
 import 'package:inventrix/shared/presentation/widgets/app_chip.dart';
 import 'package:inventrix/shared/presentation/widgets/app_date_picker.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A row of period choices with a custom-range picker.
 class PeriodChips extends StatelessWidget {

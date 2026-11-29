@@ -1,6 +1,3 @@
-import 'credit_fakes.dart';
-import 'payment_guard_fake.dart';
-
 import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/core/result/result.dart';
 import 'package:inventrix/features/products/domain/entities/product.dart';
@@ -26,9 +23,11 @@ import 'package:inventrix/shared/domain/services/document_number.dart';
 import 'package:inventrix/shared/domain/services/document_sequence_repository.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
 
+import 'credit_fakes.dart';
 import 'fakes.dart';
 import 'inventory_fakes.dart';
 import 'inventory_fixture.dart';
+import 'payment_guard_fake.dart';
 import 'return_fakes.dart' show NoReturns;
 
 /// In-memory purchase repository that emulates the guarded SQL updates.
@@ -123,8 +122,9 @@ class FakePurchaseRepository implements PurchaseRepository, Rollbackable {
 
   Result<PurchaseInvoice> _guard(String id, Set<DocumentStatus> from) {
     final i = items[id];
-    if (i == null)
+    if (i == null) {
       return const Result.failure(NotFoundFailure('Purchase not found.'));
+    }
     if (!from.contains(i.status)) {
       return const Result.failure(
         ValidationFailure('This purchase was changed in the meantime.'),

@@ -1,3 +1,6 @@
+import 'package:inventrix/features/customers/domain/repositories/walk_in_credit_policy.dart';
+import 'package:inventrix/features/customers/domain/usecases/ensure_walk_in_customer.dart';
+import 'package:inventrix/features/sales/domain/usecases/post_walk_in_sale.dart';
 import 'package:inventrix/features/credit/domain/repositories/credit_repository.dart';
 import 'package:inventrix/features/credit/domain/services/credit_limit_guard.dart';
 import 'package:inventrix/features/credit/domain/usecases/get_party_credit_summary.dart';
@@ -18,6 +21,7 @@ import 'package:inventrix/features/customers/domain/usecases/create_customer.dar
 import 'package:inventrix/features/customers/domain/usecases/restore_customer.dart';
 import 'package:inventrix/features/customers/domain/usecases/update_customer.dart';
 import 'package:inventrix/features/dashboard/domain/usecases/get_dashboard.dart';
+import 'package:inventrix/features/dashboard/domain/usecases/get_party_dues.dart';
 import 'package:inventrix/features/expenses/domain/repositories/attachment_storage.dart';
 import 'package:inventrix/features/expenses/domain/repositories/expense_category_repository.dart';
 import 'package:inventrix/features/expenses/domain/repositories/expense_repository.dart';
@@ -596,6 +600,23 @@ void registerUseCases(GetIt g) {
       ),
     )
     ..registerLazySingleton(
+      () => EnsureWalkInCustomer(
+        customers: g<CustomerRepository>(),
+        settings: g<SettingsRepository>(),
+        clock: g<Clock>(),
+      ),
+    )
+    ..registerLazySingleton(
+      () => PostWalkInSale(
+        sales: g<SalesRepository>(),
+        post: g<PostSale>(),
+        recordPayment: g<RecordPayment>(),
+        policy: g<WalkInCreditPolicy>(),
+        transactions: g<TransactionRunner>(),
+        clock: g<Clock>(),
+      ),
+    )
+    ..registerLazySingleton(
       () => VoidSale(
         sales: g<SalesRepository>(),
         inventory: g<InventoryRepository>(),
@@ -877,11 +898,20 @@ void registerUseCases(GetIt g) {
       ),
     )
     ..registerLazySingleton(
+      () => GetPartyDues(
+        parties: g<PartyDirectory>(),
+        balances: g<GetPartyBalance>(),
+        ledger: g<InvoiceLedger>(),
+        settings: g<SettingsRepository>(),
+        clock: g<Clock>(),
+      ),
+    )
+    ..registerLazySingleton(
       () => GetDashboard(
         reports: g<ReportRepository>(),
         expenses: g<ExpenseRepository>(),
         inventory: g<InventoryRepository>(),
-        balances: g<GetPartyBalance>(),
+        dues: g<GetPartyDues>(),
         profit: g<GetProfitFigures>(),
         settings: g<SettingsRepository>(),
         clock: g<Clock>(),

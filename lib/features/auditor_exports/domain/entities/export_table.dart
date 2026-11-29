@@ -1,5 +1,6 @@
 /// One table of an export: a file path inside the package, column names and
-/// rows. Cells are `null`, `int`, `double` or `String`.
+/// rows. Cells are `null`, `int`, `double`, `String` or an `ExportMoney`
+/// (an amount with its own decimal places).
 final class ExportTable {
   /// Creates a table.
   const ExportTable({

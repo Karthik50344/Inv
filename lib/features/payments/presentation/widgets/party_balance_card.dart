@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/route_names.dart';
@@ -11,6 +10,7 @@ import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_button.dart';
 import 'package:inventrix/shared/presentation/widgets/app_card.dart';
 import 'package:inventrix/shared/presentation/widgets/app_tone.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Opening balance, invoices, payments and the amount outstanding for one
 /// customer or supplier, with a button to record a payment.

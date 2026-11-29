@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
@@ -10,9 +9,9 @@ import 'package:inventrix/features/returns/presentation/bloc/return_form_cubit.d
 import 'package:inventrix/features/sales/presentation/widgets/date_text.dart';
 import 'package:inventrix/shared/domain/enums/invoice_kind.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
-import 'package:inventrix/shared/presentation/snackbar.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Records a return: choose a posted invoice, enter what comes back, see the
 /// value and the possible cash refund, then post.
@@ -330,7 +329,7 @@ class _Editor extends StatelessWidget {
           loading: submitting,
           onPressed: submitting || plan == null || !plan.isValid
               ? null
-              : () => cubit.submit(),
+              : cubit.submit,
         ),
       ],
     );
@@ -358,14 +357,20 @@ class _Settlement extends StatelessWidget {
   Widget build(BuildContext context) {
     final cubit = context.read<ReturnFormCubit>();
     const formatter = MoneyFormatter();
-    final canRefund = invoice.isWalkIn || max.isPositive;
+    final canRefund = invoice.isLegacyWalkIn || max.isPositive;
     final theme = Theme.of(context);
     final tokens = context.appColors;
     final String explanation;
-    if (invoice.isWalkIn) {
+    if (invoice.isLegacyWalkIn) {
       explanation =
           'This was a walk-in sale, so the whole value '
           '(${formatter.format(total)}) is handed back.';
+    } else if (invoice.isWalkIn) {
+      explanation = max.isPositive
+          ? 'This was a counter sale, so the ${formatter.format(max)} paid '
+                'for these items is handed back.'
+          : 'Nothing was paid for these items yet, so their value is taken '
+                "off the walk-in customer's balance.";
     } else if (!canRefund) {
       explanation = isSales
           ? 'The value of this return is taken off what the customer '
@@ -423,7 +428,8 @@ class _Settlement extends StatelessWidget {
               ],
             ),
           ],
-          if (invoice.isWalkIn || state.refundText.trim().isNotEmpty) ...[
+          if ((invoice.isWalkIn && max.isPositive) ||
+              state.refundText.trim().isNotEmpty) ...[
             AppSpacing.gap12,
             AppDropdown<String>(
               key: const Key('refund_method'),
@@ -521,9 +527,9 @@ class _LineCard extends StatelessWidget {
                   ),
                 ),
             ] else
-              Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.s8),
-                child: const AppBadge(
+              const Padding(
+                padding: EdgeInsets.only(top: AppSpacing.s8),
+                child: AppBadge(
                   label: 'Fully returned',
                   tone: AppTone.success,
                   icon: Icons.check,

@@ -3,6 +3,8 @@ import 'package:inventrix/core/result/result.dart';
 import 'package:inventrix/core/services/clock.dart';
 import 'package:inventrix/core/services/id_generator.dart';
 import 'package:inventrix/core/services/transaction_runner.dart';
+import 'package:inventrix/features/customers/domain/entities/customer.dart';
+import 'package:inventrix/features/payments/domain/entities/party_type.dart';
 import 'package:inventrix/features/payments/domain/entities/payment.dart';
 import 'package:inventrix/features/payments/domain/entities/payment_allocation.dart';
 import 'package:inventrix/features/payments/domain/entities/payment_inputs.dart';
@@ -16,6 +18,7 @@ import 'package:inventrix/shared/domain/audit/audit_entry.dart';
 import 'package:inventrix/shared/domain/audit/audit_log_repository.dart';
 import 'package:inventrix/shared/domain/services/document_kind.dart';
 import 'package:inventrix/shared/domain/services/document_sequence_repository.dart';
+import 'package:inventrix/shared/domain/value_objects/money.dart';
 
 /// Records money received from a customer or paid to a supplier, optionally
 /// settling invoices in the same transaction.
@@ -123,6 +126,24 @@ final class RecordPayment {
           limit: amount,
         );
 
+        if (party.type == PartyType.customer && party.id == Customer.walkInId) {
+          // No advance may pile up on the unidentified walk-in account: the
+          // whole payment must settle invoices.
+          final settled = resolved.fold<Money>(
+            amount - amount,
+            (sum, r) => sum + r.amount,
+          );
+          if (settled != amount) {
+            throw const FailureException(
+              ValidationFailure(
+                'A payment from the walk-in customer must settle invoices '
+                'in full. No advance can be kept for an unidentified '
+                'customer.',
+              ),
+            );
+          }
+        }
+
         final now = _clock.now();
         final number = (await _sequences.nextNumber(DocumentKind.payment))
             .getOrThrow();
@@ -164,7 +185,7 @@ final class RecordPayment {
             action: 'recorded',
             summary:
                 'Recorded $number (${party.type.label.toLowerCase()}): '
-                '${amount.toString()}, ${resolved.length} invoice(s) settled.',
+                '$amount, ${resolved.length} invoice(s) settled.',
             occurredAt: now,
           ),
         )).getOrThrow();

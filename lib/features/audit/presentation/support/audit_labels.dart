@@ -55,7 +55,7 @@ abstract final class AuditLabels {
   /// `sellingPriceMinor` -> `Selling price minor`.
   static String field(String key) {
     final spaced = key.replaceAllMapped(
-      RegExp(r'([a-z0-9])([A-Z])'),
+      RegExp('([a-z0-9])([A-Z])'),
       (m) => '${m[1]} ${m[2]}',
     );
     return _capital(spaced.replaceAll('_', ' ').toLowerCase());

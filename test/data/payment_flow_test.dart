@@ -1,7 +1,3 @@
-import '../core/database/database_test_helpers.dart';
-import '../support/fakes.dart';
-import 'data_test_support.dart';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventrix/core/database/drift_transaction_runner.dart';
 import 'package:inventrix/core/errors/failure.dart';
@@ -32,6 +28,10 @@ import 'package:inventrix/shared/domain/audit/audit_entry.dart';
 import 'package:inventrix/shared/domain/audit/audit_log_repository.dart';
 import 'package:inventrix/shared/domain/enums/invoice_kind.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
+
+import '../core/database/database_test_helpers.dart';
+import '../support/fakes.dart';
+import 'data_test_support.dart';
 
 /// Audit repository whose writes can be made to fail, to prove rollback.
 class _FlakyAudit implements AuditLogRepository {
@@ -295,7 +295,7 @@ void main() {
     final failure = await failureOf(
       () => h.db.customStatement(
         'INSERT INTO payment_allocations (id, payment_id, sales_invoice_id, '
-        "invoice_number, amount_minor, created_at) "
+        'invoice_number, amount_minor, created_at) '
         "VALUES ('x', ?, 'i1', 'N', 10001, 1)",
         [p.id],
       ),

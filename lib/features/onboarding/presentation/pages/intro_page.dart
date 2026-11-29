@@ -1,16 +1,15 @@
 
 import 'dart:math' as math;
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/route_paths.dart';
-
 import 'package:inventrix/app/theme/app_radius.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/app/theme/app_theme_extensions.dart';
 import 'package:inventrix/core/constants/app_constants.dart';
 import 'package:inventrix/features/settings/presentation/bloc/settings_cubit.dart';
+import 'package:material_ui/material_ui.dart';
 
 // =============================================================================
 // INTRO SLIDES
@@ -182,7 +181,7 @@ class _IntroPageState extends State<IntroPage> {
             height: 38,
             width: 38,
             fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) {
+            errorBuilder: (_, _, _) {
               return Icon(
                 Icons.inventory_2_rounded,
                 size: 34,
@@ -286,7 +285,7 @@ class _IntroPageState extends State<IntroPage> {
                     horizontal: AppSpacing.s24,
                     vertical: AppSpacing.s16,
                   ),
-                  shape: RoundedRectangleBorder(
+                  shape: const RoundedRectangleBorder(
                     borderRadius: AppRadius.controlRadius,
                   ),
                 ),
@@ -384,7 +383,7 @@ class _IntroSlideView extends StatelessWidget {
 
             if (slide.showDataNotice) ...[
               const SizedBox(height: AppSpacing.s24),
-              _DataNotice(),
+              const _DataNotice(),
             ],
 
             const SizedBox(height: AppSpacing.s24),
@@ -576,7 +575,7 @@ class _SlideAnimationState extends State<_SlideAnimation>
             ),
 
             Transform.scale(
-              scale: (0.5 + progress * 0.5).toDouble(),
+              scale: 0.5 + progress * 0.5,
               child: Container(
                 height: 115,
                 width: 115,
@@ -600,7 +599,7 @@ class _SlideAnimationState extends State<_SlideAnimation>
                           ? 'assets/branding/inventrix_symbol_dark.png'
                           : 'assets/branding/inventrix_symbol.png',
                       fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) {
+                      errorBuilder: (_, _, _) {
                         return Icon(
                           Icons.inventory_2_rounded,
                           size: 58,
@@ -617,7 +616,7 @@ class _SlideAnimationState extends State<_SlideAnimation>
               right: 12,
               top: 35,
               child: Transform.scale(
-                scale: progress.clamp(0.0, 1.0).toDouble(),
+                scale: progress.clamp(0.0, 1.0),
                 child: _bubble(
                   Icons.check_circle_rounded,
                   colors.success.solid,
@@ -630,7 +629,7 @@ class _SlideAnimationState extends State<_SlideAnimation>
               left: 12,
               bottom: 35,
               child: Transform.scale(
-                scale: progress.clamp(0.0, 1.0).toDouble(),
+                scale: progress.clamp(0.0, 1.0),
                 child: _bubble(
                   Icons.bolt_rounded,
                   colors.warning.solid,
@@ -676,7 +675,7 @@ class _SlideAnimationState extends State<_SlideAnimation>
             Positioned(
               bottom: 30,
               child: Transform.scale(
-                scale: progress.clamp(0.0, 1.0).toDouble(),
+                scale: progress.clamp(0.0, 1.0),
                 child: _productBox(
                   primary,
                   Icons.inventory_2_rounded,
@@ -694,7 +693,7 @@ class _SlideAnimationState extends State<_SlideAnimation>
                   0,
                 ),
                 child: Opacity(
-                  opacity: progress.clamp(0.0, 1.0).toDouble(),
+                  opacity: progress.clamp(0.0, 1.0),
                   child: _smallProduct(
                     primary,
                     Icons.category_rounded,
@@ -713,7 +712,7 @@ class _SlideAnimationState extends State<_SlideAnimation>
                   0,
                 ),
                 child: Opacity(
-                  opacity: progress.clamp(0.0, 1.0).toDouble(),
+                  opacity: progress.clamp(0.0, 1.0),
                   child: _smallProduct(
                     colors.warning.solid,
                     Icons.warehouse_rounded,
@@ -792,7 +791,7 @@ class _SlideAnimationState extends State<_SlideAnimation>
     final paymentProgress = Curves.elasticOut.transform(
       ((_controller.value - 0.55) / 0.45)
           .clamp(0.0, 1.0)
-          .toDouble(),
+          ,
     );
 
     return Center(
@@ -805,7 +804,7 @@ class _SlideAnimationState extends State<_SlideAnimation>
             Transform.translate(
               offset: Offset(0, 45 * (1 - progress)),
               child: Opacity(
-                opacity: progress.clamp(0.0, 1.0).toDouble(),
+                opacity: progress.clamp(0.0, 1.0),
                 child: Container(
                   width: 190,
                   height: 215,
@@ -892,7 +891,7 @@ class _SlideAnimationState extends State<_SlideAnimation>
               left: 0,
               top: 25,
               child: Opacity(
-                opacity: progress.clamp(0.0, 1.0).toDouble(),
+                opacity: progress.clamp(0.0, 1.0),
                 child: _bubble(
                   Icons.currency_rupee_rounded,
                   colors.success.solid,
@@ -979,7 +978,7 @@ class _SlideAnimationState extends State<_SlideAnimation>
 
                     final value = ((progress - delay) / 0.55)
                         .clamp(0.0, 1.0)
-                        .toDouble();
+                        ;
 
                     return Container(
                       width: 27,
@@ -1043,7 +1042,7 @@ class _SlideAnimationState extends State<_SlideAnimation>
             ),
 
             Transform.scale(
-              scale: (0.4 + progress * 0.6).toDouble(),
+              scale: 0.4 + progress * 0.6,
               child: Icon(
                 Icons.shield_rounded,
                 size: 125,

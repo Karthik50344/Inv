@@ -56,7 +56,7 @@ abstract final class Validators {
     if (text.isEmpty) {
       return null;
     }
-    final digits = text.replaceAll(RegExp(r'[^0-9]'), '').length;
+    final digits = text.replaceAll(RegExp('[^0-9]'), '').length;
     if (!_phonePattern.hasMatch(text) || digits < 6 || digits > 15) {
       return 'Enter a valid phone number.';
     }

@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:inventrix/core/database/app_database.dart';
 import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/features/settings/data/repositories/drift_business_profile_repository.dart';
 import 'package:inventrix/features/settings/data/repositories/drift_currency_repository.dart';
@@ -74,7 +73,7 @@ void main() {
 
     test('unreadable stored values fall back to defaults', () async {
       await h.db.customStatement(
-        "INSERT INTO app_settings (key, value, updated_at) VALUES "
+        'INSERT INTO app_settings (key, value, updated_at) VALUES '
         "('theme_mode','neon',0),('date_style','x',0),"
         "('backup_reminder_days','9',0)",
       );
@@ -189,7 +188,7 @@ void main() {
 
     test('a corrupt stored prefix falls back to the default', () async {
       await h.db.customStatement(
-        "INSERT INTO app_settings (key, value, updated_at) VALUES "
+        'INSERT INTO app_settings (key, value, updated_at) VALUES '
         "('numbering.prefix.sales_invoice','BAD 1',0),"
         "('numbering.padding','99',0)",
       );

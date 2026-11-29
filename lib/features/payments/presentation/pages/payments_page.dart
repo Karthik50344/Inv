@@ -1,17 +1,17 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/route_names.dart';
-import 'package:inventrix/app/theme/app_spacing.dart';
-import 'package:inventrix/core/formatters/money_formatter.dart';
 import 'package:inventrix/app/theme/app_radius.dart';
+import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/app/theme/app_theme_extensions.dart';
+import 'package:inventrix/core/formatters/money_formatter.dart';
 import 'package:inventrix/features/payments/domain/entities/party_type.dart';
 import 'package:inventrix/features/payments/domain/entities/payment_kind.dart';
 import 'package:inventrix/features/payments/presentation/bloc/payments_bloc.dart';
 import 'package:inventrix/features/purchases/presentation/widgets/date_text.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Payment history: receipts, supplier payments and refunds.
 class PaymentsPage extends StatelessWidget {

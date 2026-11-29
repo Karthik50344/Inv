@@ -73,9 +73,7 @@ abstract final class FinanceReportDocuments {
                 MoneyCell(p.netRevenue),
                 MoneyCell(p.cost),
                 MoneyCell(p.grossProfit),
-                p.marginBasisPoints == null
-                    ? const EmptyCell()
-                    : PercentCell(p.marginBasisPoints!),
+                if (p.marginBasisPoints == null) const EmptyCell() else PercentCell(p.marginBasisPoints!),
               ],
           ],
         ),

@@ -41,6 +41,7 @@ class FakeReportRepository implements ReportRepository {
   Money cogs = inr(0);
   List<ProductFigures> products = [];
   CashFigures cash = CashFigures.empty(inr(0));
+  PendingFigures pending = PendingFigures.none;
   MovementReportData movements = MovementReportData(
     rows: const [],
     totalCount: 0,
@@ -91,6 +92,8 @@ class FakeReportRepository implements ReportRepository {
     ReportFilter f, {
     required int limit,
   }) async => _r(movements, f);
+  @override
+  Future<Result<PendingFigures>> pendingDocuments() async => _r(pending);
   @override
   Future<Result<List<DocumentRow>>> recentSales(int limit) async =>
       _r(salesRowList.take(limit).toList());

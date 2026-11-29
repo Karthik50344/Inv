@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/theme/app_theme.dart';
@@ -6,6 +5,7 @@ import 'package:inventrix/core/constants/app_constants.dart';
 import 'package:inventrix/features/settings/presentation/bloc/settings_cubit.dart';
 import 'package:inventrix/features/settings/presentation/bloc/settings_state.dart';
 import 'package:inventrix/shared/domain/value_objects/display_formats.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Root widget of Inventrix.
 class InventrixApp extends StatelessWidget {

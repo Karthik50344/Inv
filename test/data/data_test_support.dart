@@ -1,13 +1,13 @@
 import 'package:drift/native.dart';
 import 'package:inventrix/core/database/app_database.dart';
 import 'package:inventrix/features/categories/data/repositories/drift_category_repository.dart';
+import 'package:inventrix/features/categories/domain/entities/category.dart';
 import 'package:inventrix/features/products/data/repositories/drift_product_repository.dart';
 import 'package:inventrix/features/products/data/repositories/drift_unit_repository.dart';
+import 'package:inventrix/features/products/domain/entities/product.dart';
+import 'package:inventrix/features/products/domain/entities/unit_of_measure.dart';
 import 'package:inventrix/features/settings/data/repositories/drift_settings_repository.dart';
 import 'package:inventrix/features/settings/data/repositories/drift_tax_rate_repository.dart';
-import 'package:inventrix/features/products/domain/entities/unit_of_measure.dart';
-import 'package:inventrix/features/categories/domain/entities/category.dart';
-import 'package:inventrix/features/products/domain/entities/product.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
 import 'package:inventrix/shared/domain/value_objects/quantity.dart';
 

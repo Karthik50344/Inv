@@ -55,11 +55,11 @@ final class DriftExpenseRepository implements ExpenseRepository {
         if (text.isNotEmpty) {
           final pattern = '%${_escapeLike(text)}%';
           where.add(
-            "(lower(COALESCE(e.number, '')) LIKE ? ESCAPE '\\' "
-            "OR lower(e.description) LIKE ? ESCAPE '\\' "
-            "OR lower(COALESCE(e.payee, '')) LIKE ? ESCAPE '\\' "
-            "OR lower(e.category_name) LIKE ? ESCAPE '\\' "
-            "OR lower(COALESCE(e.reference, '')) LIKE ? ESCAPE '\\')",
+            r"(lower(COALESCE(e.number, '')) LIKE ? ESCAPE '\' "
+            r"OR lower(e.description) LIKE ? ESCAPE '\' "
+            r"OR lower(COALESCE(e.payee, '')) LIKE ? ESCAPE '\' "
+            r"OR lower(e.category_name) LIKE ? ESCAPE '\' "
+            r"OR lower(COALESCE(e.reference, '')) LIKE ? ESCAPE '\')",
           );
           for (var i = 0; i < 5; i++) {
             variables.add(Variable.withString(pattern));

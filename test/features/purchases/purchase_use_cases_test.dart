@@ -27,7 +27,7 @@ void main() {
       PurchaseLineInput(productId: productId, quantity: qty, unitPrice: price);
 
   Future<dynamic> balance(String productId) async =>
-      (await f.inventory.getBalance(productId)).valueOrNull!;
+      (await f.inventory.getBalance(productId)).valueOrNull;
 
   group('SavePurchaseDraft', () {
     test('saves a draft with totals and does not touch stock', () async {
@@ -53,7 +53,7 @@ void main() {
     });
 
     test('snapshots product name, sku and unit on the line', () async {
-      final p = await f.addProduct(name: 'Hammer', sku: 'H-1');
+      final p = await f.addProduct(sku: 'H-1');
       final invoice = await f.draft([line(p.id, '1')]);
       final l = invoice.lines.single;
       expect(l.productName, 'Hammer');
@@ -95,10 +95,10 @@ void main() {
       expect(fieldErrorsOf(r).keys, contains('supplierId'));
 
       r = await f.saveDraft(
-        PurchaseDraftInput(
+        const PurchaseDraftInput(
           supplierId: 's1',
           invoiceDate: null,
-          lines: const [],
+          lines: [],
         ),
       );
       expect(fieldErrorsOf(r).keys, containsAll(['invoiceDate', 'lines']));

@@ -33,14 +33,14 @@ void main() {
       repository: eventsRepo,
       actors: SettingsAuditActorProvider(db),
       hasher: hasher,
-      clock: StepClock(DateTime.utc(2026, 6, 1)),
+      clock: StepClock(DateTime.utc(2026, 6)),
       ids: CountingIds(),
     );
     save = SaveAuditOperatorName(
       repository: repo,
       transactions: DriftTransactionRunner(db, ids: CountingIds()),
       audit: AuditEventLogRepository(recorder: recorder, events: eventsRepo, legacy: DriftAuditLogRepository(db)),
-      clock: StepClock(DateTime.utc(2026, 6, 1)),
+      clock: StepClock(DateTime.utc(2026, 6)),
       ids: CountingIds(),
     );
   });

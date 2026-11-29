@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/app/theme/app_theme_extensions.dart';
@@ -8,6 +7,7 @@ import 'package:inventrix/features/settings/presentation/widgets/settings_tiles.
 import 'package:inventrix/features/settings/presentation/widgets/tax_rate_form_dialog.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Tax rates: add, edit, archive, and the defaults for new products.
 class TaxRatesPage extends StatelessWidget {

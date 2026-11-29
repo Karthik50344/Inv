@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/route_names.dart';
@@ -9,9 +8,9 @@ import 'package:inventrix/features/settings/presentation/bloc/settings_state.dar
 import 'package:inventrix/features/settings/presentation/widgets/settings_tiles.dart';
 import 'package:inventrix/features/settings/presentation/widgets/theme_mode_selector.dart';
 import 'package:inventrix/shared/domain/services/document_kind.dart';
-import 'package:inventrix/shared/presentation/snackbar.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Home of the settings: links to the detail screens plus the switches that
 /// need no screen of their own.

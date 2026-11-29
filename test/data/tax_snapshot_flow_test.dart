@@ -64,7 +64,7 @@ void main() {
       productTaxCategoryId: 'cat',
       productTaxOverrideId: null,
       type: TaxTransactionType.sale,
-      date: DateTime.utc(2026, 6, 1),
+      date: DateTime.utc(2026, 6),
       unitPrice: inr(10000),
       quantity: Quantity.fromUnits(2),
       priceIncludesTax: false,
@@ -98,11 +98,11 @@ void main() {
     id: 'inv1',
     customerName: 'Walk-in customer',
     status: DocumentStatus.draft,
-    invoiceDate: DateTime.utc(2026, 6, 1),
+    invoiceDate: DateTime.utc(2026, 6),
     lines: lines,
     totals: SalesTotals.fromLines(lines, zero: inr(0)),
-    createdAt: DateTime.utc(2026, 6, 1),
-    updatedAt: DateTime.utc(2026, 6, 1),
+    createdAt: DateTime.utc(2026, 6),
+    updatedAt: DateTime.utc(2026, 6),
   );
 
   Future<int> componentRows() async => (await db
@@ -150,9 +150,9 @@ void main() {
 
   test('after posting, components cannot be added, changed or deleted', () async {
     await sales.saveDraft(invoice([await buildLine('l1')]));
-    await sales.markPosted('inv1', number: 'INV-1', at: DateTime.utc(2026, 6, 1));
+    await sales.markPosted('inv1', number: 'INV-1', at: DateTime.utc(2026, 6));
     await expectLater(
-      db.customStatement("UPDATE invoice_item_tax_components SET amount_minor = 1"),
+      db.customStatement('UPDATE invoice_item_tax_components SET amount_minor = 1'),
       throwsA(anything),
     );
     await expectLater(
@@ -171,7 +171,7 @@ void main() {
   test('changing the tax configuration never changes a posted invoice', () async {
     final line = await buildLine('l1');
     await sales.saveDraft(invoice([line]));
-    await sales.markPosted('inv1', number: 'INV-1', at: DateTime.utc(2026, 6, 1));
+    await sales.markPosted('inv1', number: 'INV-1', at: DateTime.utc(2026, 6));
     final before = (await sales.getById('inv1')).valueOrNull!;
 
     // Rates change, the rule is switched off, the category is deactivated.

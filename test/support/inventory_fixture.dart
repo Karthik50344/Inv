@@ -46,7 +46,7 @@ class InventoryFixture extends DomainFixture {
       ids: ids,
       clock: clock,
     );
-    seedUnit(this, id: 'pcs', symbol: 'pcs');
+    seedUnit(this, id: 'pcs');
     seedUnit(this, id: 'kg', symbol: 'kg', decimals: 3);
   }
 

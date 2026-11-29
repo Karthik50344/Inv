@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventrix/app/router/more_destinations.dart';
 import 'package:inventrix/app/shell/more_page.dart';
@@ -8,6 +7,7 @@ import 'package:inventrix/shared/domain/enums/document_status.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
 import 'package:inventrix/shared/presentation/widgets/search_field.dart';
+import 'package:material_ui/material_ui.dart';
 
 final Map<String, ThemeData> _themes = {
   'light': AppTheme.light(),

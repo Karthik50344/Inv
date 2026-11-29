@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/theme/app_dimensions.dart';
@@ -12,6 +11,7 @@ import 'package:inventrix/features/sales/presentation/widgets/sales_line_sheet.d
 import 'package:inventrix/features/sales/presentation/widgets/sales_totals_card.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Create or edit a sale draft. Pops with `true` after saving.
 class SalesFormPage extends StatefulWidget {
@@ -159,29 +159,62 @@ class _SalesFormPageState extends State<SalesFormPage> {
               padding: EdgeInsets.only(bottom: AppSpacing.s12),
             ),
             gap(
-              DropdownButtonFormField<String>(
-                key: const Key('sales_customer'),
-                initialValue: state.customerId ?? '',
-                isExpanded: true,
-                decoration: InputDecoration(
-                  labelText: 'Customer',
-                  errorText: errors['customerId'],
-                ),
-                items: [
-                  const DropdownMenuItem(
-                    value: '',
-                    child: Text('Walk-in customer'),
+              SegmentedButton<bool>(
+                key: const Key('sales_customer_mode'),
+                segments: [
+                  const ButtonSegment(
+                    value: true,
+                    icon: Icon(Icons.storefront_outlined),
+                    label: Text('Walk-in'),
                   ),
-                  for (final s in state.customers)
-                    DropdownMenuItem(value: s.id, child: Text(s.name)),
+                  ButtonSegment(
+                    value: false,
+                    icon: const Icon(Icons.person_outline),
+                    label: const Text('Registered customer'),
+                    enabled: state.registeredCustomers.isNotEmpty,
+                  ),
                 ],
-                onChanged: blocked == null
-                    ? (value) => cubit.setCustomer(
-                        value == null || value.isEmpty ? null : value,
-                      )
-                    : null,
+                selected: {state.isWalkIn},
+                onSelectionChanged: blocked != null
+                    ? null
+                    : (selection) => selection.first
+                          ? cubit.chooseWalkIn()
+                          : cubit.chooseRegistered(),
               ),
             ),
+            if (state.isWalkIn)
+              gap(
+                AppCard(
+                  key: const Key('sales_walk_in_info'),
+                  child: Text(
+                    'Counter sale to the Walk-in Customer. No customer '
+                    'details are needed; you choose how it was paid when '
+                    'you post the sale.',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: context.appColors.textSecondary,
+                    ),
+                  ),
+                ),
+              )
+            else
+              gap(
+                DropdownButtonFormField<String>(
+                  key: const Key('sales_customer'),
+                  initialValue: state.customerId,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: 'Customer',
+                    errorText: errors['customerId'],
+                  ),
+                  items: [
+                    for (final s in state.registeredCustomers)
+                      DropdownMenuItem(value: s.id, child: Text(s.name)),
+                  ],
+                  onChanged: blocked == null
+                      ? (value) => cubit.setCustomer(value)
+                      : null,
+                ),
+              ),
             gap(
               Row(
                 children: [

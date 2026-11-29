@@ -1,7 +1,7 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:inventrix/features/inventory/domain/entities/stock_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_badge.dart';
 import 'package:inventrix/shared/presentation/widgets/app_tone.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Small badge showing low or out-of-stock; nothing for healthy stock.
 class StockStatusChip extends StatelessWidget {

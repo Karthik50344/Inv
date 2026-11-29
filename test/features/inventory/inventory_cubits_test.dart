@@ -235,7 +235,7 @@ void main() {
       final id = await stocked('Hammer', 'H-1', '3');
       final cubit = buildOperation();
       await cubit.load(id, StockOperation.stockOut);
-      await cubit.submit(quantity: '', reason: '');
+      await cubit.submit(quantity: '');
       expect(cubit.state.submitStatus, SubmitStatus.validationError);
       expect(cubit.state.fieldErrors.containsKey('quantity'), isTrue);
       expect(cubit.state.fieldErrors.containsKey('reason'), isTrue);

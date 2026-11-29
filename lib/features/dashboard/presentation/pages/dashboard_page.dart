@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/route_names.dart';
@@ -8,6 +7,7 @@ import 'package:inventrix/app/theme/app_theme_extensions.dart';
 import 'package:inventrix/core/constants/app_constants.dart';
 import 'package:inventrix/core/formatters/money_formatter.dart';
 import 'package:inventrix/features/dashboard/domain/entities/dashboard_snapshot.dart';
+import 'package:inventrix/features/dashboard/domain/entities/party_dues.dart';
 import 'package:inventrix/features/dashboard/presentation/bloc/dashboard_bloc.dart';
 import 'package:inventrix/features/dashboard/presentation/bloc/dashboard_event.dart';
 import 'package:inventrix/features/dashboard/presentation/widgets/dashboard_charts.dart';
@@ -18,6 +18,8 @@ import 'package:inventrix/features/reports/presentation/widgets/report_formatter
 import 'package:inventrix/features/reports/presentation/widgets/trend_bar_chart.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:inventrix/shared/presentation/widgets/refresh_on_activate.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The dashboard: period figures, stock and balance alerts, charts and the
 /// latest documents. Provide a [DashboardBloc] above it.
@@ -30,19 +32,24 @@ class DashboardPage extends StatelessWidget {
     return BlocBuilder<DashboardBloc, DashboardState>(
       builder: (context, state) {
         final bloc = context.read<DashboardBloc>();
-        return Scaffold(
-          appBar: AppAppBar(
-            title: 'Dashboard',
-            actions: [
-              AppIconButton(
-                key: const Key('dashboard_refresh'),
-                tooltip: 'Refresh',
-                icon: Icons.refresh,
-                onPressed: () => bloc.add(const DashboardRefreshed()),
-              ),
-            ],
+        // The tab stays alive while another tab is open, so reload when it
+        // is shown again: payments recorded meanwhile change the balances.
+        return RefreshOnActivate(
+          onActivated: () => bloc.add(const DashboardRefreshed()),
+          child: Scaffold(
+            appBar: AppAppBar(
+              title: 'Dashboard',
+              actions: [
+                AppIconButton(
+                  key: const Key('dashboard_refresh'),
+                  tooltip: 'Refresh',
+                  icon: Icons.refresh,
+                  onPressed: () => bloc.add(const DashboardRefreshed()),
+                ),
+              ],
+            ),
+            body: _body(context, state, bloc),
           ),
-          body: _body(context, state, bloc),
         );
       },
     );
@@ -132,8 +139,27 @@ class _Content extends StatelessWidget {
 
   static const MoneyFormatter _money = MoneyFormatter();
 
-  void _openReport(BuildContext context, String slug) =>
-      context.pushNamed(RouteNames.reportView, pathParameters: {'kind': slug});
+  Future<void> _openReport(BuildContext context, String slug) async {
+    await context.pushNamed(
+      RouteNames.reportView,
+      pathParameters: {'kind': slug},
+    );
+    bloc.add(const DashboardRefreshed());
+  }
+
+  static String _duesSubtitle(PartyDues d) {
+    if (d.openInvoiceCount == 0) {
+      return 'No open invoices';
+    }
+    final parts = ['${d.openInvoiceCount} open invoice(s)'];
+    if (d.partlyPaidInvoiceCount > 0) {
+      parts.add(
+        '${d.partlyPaidInvoiceCount} part-paid, '
+        '${_money.format(d.partlyPaidOutstanding)} left',
+      );
+    }
+    return parts.join(' · ');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -270,6 +296,20 @@ class _Content extends StatelessWidget {
                 valueTone: s.cash.net.isNegative ? AppTone.danger : null,
               ),
               AppStatCard(
+                label: 'Collected from customers',
+                value: _money.format(s.cash.customerPayments),
+                subtitle: 'Payments received this period',
+                icon: Icons.south_west,
+                tone: AppTone.success,
+              ),
+              AppStatCard(
+                label: 'Paid to suppliers',
+                value: _money.format(s.cash.supplierPayments),
+                subtitle: 'Payments made this period',
+                icon: Icons.north_east,
+                tone: AppTone.warning,
+              ),
+              AppStatCard(
                 label: 'Gross margin',
                 value: s.profit.grossMarginBasisPoints == null
                     ? '–'
@@ -338,16 +378,54 @@ class _Content extends StatelessWidget {
               AppStatCard(
                 label: 'Customers owe',
                 value: _money.format(s.receivable),
+                subtitle: _duesSubtitle(s.customerDues),
                 icon: Icons.south_west,
                 tone: AppTone.success,
                 onTap: () => _openReport(context, 'customer-outstanding'),
               ),
               AppStatCard(
+                label: 'Overdue from customers',
+                value: _money.format(s.customerDues.overdue),
+                subtitle: '${s.customerDues.overdueInvoiceCount} invoice(s)',
+                icon: Icons.schedule,
+                tone: s.customerDues.overdue.isPositive
+                    ? AppTone.danger
+                    : AppTone.neutral,
+                valueTone: s.customerDues.overdue.isPositive
+                    ? AppTone.danger
+                    : null,
+                onTap: () => _openReport(context, 'customer-outstanding'),
+              ),
+              AppStatCard(
                 label: 'You owe suppliers',
                 value: _money.format(s.payable),
+                subtitle: _duesSubtitle(s.supplierDues),
                 icon: Icons.north_east,
                 tone: AppTone.warning,
                 onTap: () => _openReport(context, 'supplier-outstanding'),
+              ),
+              AppStatCard(
+                label: 'Overdue to suppliers',
+                value: _money.format(s.supplierDues.overdue),
+                subtitle: '${s.supplierDues.overdueInvoiceCount} invoice(s)',
+                icon: Icons.schedule,
+                tone: s.supplierDues.overdue.isPositive
+                    ? AppTone.danger
+                    : AppTone.neutral,
+                valueTone: s.supplierDues.overdue.isPositive
+                    ? AppTone.danger
+                    : null,
+                onTap: () => _openReport(context, 'supplier-outstanding'),
+              ),
+              AppStatCard(
+                key: const Key('dashboard_pending'),
+                label: 'Pending documents',
+                value: '${s.pending.total}',
+                subtitle:
+                    '${s.pending.sales} sale(s) · '
+                    '${s.pending.purchases} purchase(s) not posted',
+                icon: Icons.pending_actions_outlined,
+                tone: s.pending.isEmpty ? AppTone.success : AppTone.info,
               ),
             ],
           ),

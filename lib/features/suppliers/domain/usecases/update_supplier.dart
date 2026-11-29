@@ -1,8 +1,8 @@
 import 'package:inventrix/core/result/result.dart';
 import 'package:inventrix/core/services/clock.dart';
+import 'package:inventrix/features/settings/domain/repositories/settings_repository.dart';
 import 'package:inventrix/features/suppliers/domain/entities/supplier.dart';
 import 'package:inventrix/features/suppliers/domain/repositories/supplier_repository.dart';
-import 'package:inventrix/features/settings/domain/repositories/settings_repository.dart';
 import 'package:inventrix/shared/domain/services/party_validation.dart';
 
 /// Validates and updates a supplier.

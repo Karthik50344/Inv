@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/route_paths.dart';
@@ -11,6 +10,7 @@ import 'package:inventrix/features/audit/presentation/widgets/audit_event_tile.d
 import 'package:inventrix/features/auditor_exports/presentation/support/export_preset.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Search, filter and read the audit events.
 class AuditLogPage extends StatefulWidget {

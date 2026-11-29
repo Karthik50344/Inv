@@ -242,7 +242,7 @@ final class GenerateAuditorExport {
             } else {
               files[path] = data;
             }
-            index.add([a.id, a.ownerType, a.ownerId, a.fileName, data == null ? null : path, data?.length]);
+            index.add([a.id, a.ownerType, a.ownerId, a.fileName, if (data == null) null else path, data?.length]);
           }
           outputs.add(
             DatasetOutput(
@@ -461,7 +461,7 @@ final class GenerateAuditorExport {
   }
 
   static String _safe(String value) {
-    final cleaned = value.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+    final cleaned = value.replaceAll(RegExp('[^A-Za-z0-9._-]'), '_');
     return cleaned.isEmpty ? '_' : cleaned;
   }
 }

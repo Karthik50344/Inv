@@ -24,7 +24,7 @@ void main() {
 
   setUp(() async {
     f = PurchaseFixture();
-    productId = (await f.addProduct(purchase: '10')).id;
+    productId = (await f.addProduct()).id;
   });
 
   PurchaseLineInput line(String qty, {String price = ''}) =>

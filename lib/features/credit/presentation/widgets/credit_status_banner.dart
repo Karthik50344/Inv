@@ -1,10 +1,10 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/core/formatters/money_formatter.dart';
 import 'package:inventrix/features/credit/domain/entities/credit_check.dart';
 import 'package:inventrix/features/payments/domain/entities/party_type.dart';
 import 'package:inventrix/shared/presentation/widgets/app_card.dart';
 import 'package:inventrix/shared/presentation/widgets/app_tone.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Warns before posting that a sale or purchase is close to, or over, the
 /// credit limit. Shows nothing when there is no limit or plenty of room.

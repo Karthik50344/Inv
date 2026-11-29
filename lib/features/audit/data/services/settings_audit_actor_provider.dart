@@ -2,9 +2,9 @@ import 'package:inventrix/core/database/app_database.dart';
 import 'package:inventrix/core/database/database_failure_mapper.dart';
 import 'package:inventrix/core/result/result.dart';
 import 'package:inventrix/core/utils/epoch.dart';
-import 'package:inventrix/features/audit/domain/repositories/audit_operator_repository.dart';
 import 'package:inventrix/features/audit/domain/entities/audit_actor.dart';
 import 'package:inventrix/features/audit/domain/repositories/audit_actor_provider.dart';
+import 'package:inventrix/features/audit/domain/repositories/audit_operator_repository.dart';
 
 /// Actor from the app settings: the local operator name the business typed
 /// (`audit_operator_name`), otherwise the device. A typed name is a label,

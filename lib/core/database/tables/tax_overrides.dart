@@ -17,5 +17,5 @@ class TaxOverrides extends Table {
   Set<Column> get primaryKey => {id};
 
   @override
-  List<String> get customConstraints => ["CHECK (length(trim(reason)) > 0)"];
+  List<String> get customConstraints => ['CHECK (length(trim(reason)) > 0)'];
 }

@@ -1,8 +1,8 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventrix/app/theme/app_theme.dart';
 import 'package:inventrix/features/settings/presentation/widgets/settings_tiles.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 Widget _host(ThemeData theme, Widget child) => MaterialApp(
   theme: theme,

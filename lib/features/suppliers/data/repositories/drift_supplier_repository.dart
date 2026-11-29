@@ -3,10 +3,10 @@ import 'package:inventrix/core/database/app_database.dart';
 import 'package:inventrix/core/database/database_failure_mapper.dart';
 import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/core/result/result.dart';
+import 'package:inventrix/features/settings/domain/repositories/settings_repository.dart';
 import 'package:inventrix/features/suppliers/data/mappers/supplier_mapper.dart';
 import 'package:inventrix/features/suppliers/domain/entities/supplier.dart';
 import 'package:inventrix/features/suppliers/domain/repositories/supplier_repository.dart';
-import 'package:inventrix/features/settings/domain/repositories/settings_repository.dart';
 import 'package:inventrix/shared/domain/value_objects/currency_config.dart';
 
 /// Drift implementation of [SupplierRepository].

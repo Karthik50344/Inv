@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/route_names.dart';
@@ -11,6 +10,7 @@ import 'package:inventrix/features/inventory/presentation/bloc/stock_detail_cubi
 import 'package:inventrix/features/inventory/presentation/widgets/stock_status_chip.dart';
 import 'package:inventrix/features/products/presentation/bloc/product_detail_cubit.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Stock position, valuation and movement history for one product.
 class StockDetailPage extends StatelessWidget {

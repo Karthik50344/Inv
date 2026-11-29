@@ -51,7 +51,7 @@ void main() {
       entityId: 'p1',
       action: 'updated',
       actor: AuditActor.localOperator(name),
-      occurredAtUtc: DateTime.utc(2026, 6, 1),
+      occurredAtUtc: DateTime.utc(2026, 6),
       source: 'app',
       correlationId: 'c1',
       previousEventHash: previous.isEmpty ? kAuditGenesisHash : previous,
@@ -92,7 +92,7 @@ void main() {
         previousEventHash: e.previousEventHash,
         eventHash: e.eventHash,
         schemaVersion: e.schemaVersion,
-        newValues: {'price': 1},
+        newValues: const {'price': 1},
       );
       expect(altered.isHashValid(hasher), isFalse);
     });

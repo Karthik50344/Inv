@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/app/theme/app_theme_extensions.dart';
@@ -9,6 +8,7 @@ import 'package:inventrix/features/settings/presentation/bloc/settings_cubit.dar
 import 'package:inventrix/features/settings/presentation/bloc/settings_state.dart';
 import 'package:inventrix/shared/domain/value_objects/display_formats.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Currency, decimal places, date style and number style.
 class RegionalSettingsPage extends StatefulWidget {

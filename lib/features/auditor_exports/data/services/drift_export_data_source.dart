@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:inventrix/core/constants/app_constants.dart';
 import 'package:inventrix/core/database/app_database.dart';
 import 'package:inventrix/core/database/database_failure_mapper.dart';
 import 'package:inventrix/core/result/result.dart';
@@ -6,6 +7,8 @@ import 'package:inventrix/features/auditor_exports/data/services/export_queries.
 import 'package:inventrix/features/auditor_exports/domain/entities/export_request.dart';
 import 'package:inventrix/features/auditor_exports/domain/entities/export_table.dart';
 import 'package:inventrix/features/auditor_exports/domain/repositories/export_ports.dart';
+import 'package:inventrix/features/auditor_exports/domain/services/export_money_columns.dart';
+import 'package:inventrix/features/settings/domain/entities/setting_keys.dart';
 
 /// Reads export data from the live database inside one transaction, so every
 /// dataset comes from the same consistent state. Only SELECT statements are
@@ -37,6 +40,7 @@ final class _DriftExportSnapshot implements ExportSnapshot {
     ExportPeriod period,
   ) async {
     final tables = <ExportTable>[];
+    final fallbackDecimals = await _configuredDecimals();
     for (final query in ExportQueries.forDataset(dataset, period)) {
       final rows = await _db
           .customSelect(query.sql, variables: query.variables)
@@ -45,17 +49,42 @@ final class _DriftExportSnapshot implements ExportSnapshot {
           ? await _columns(query)
           : rows.first.data.keys.toList();
       tables.add(
-        ExportTable(
-          path: query.path,
-          headers: headers,
-          rows: [
-            for (final row in rows)
-              [for (final h in headers) _cell(h, row.data[h])],
-          ],
+        // Stored minor-unit amounts become decimal amounts here, with the
+        // decimal places of each row's own currency.
+        ExportMoneyColumns.convert(
+          ExportTable(
+            path: query.path,
+            headers: headers,
+            rows: [
+              for (final row in rows)
+                [for (final h in headers) _cell(h, row.data[h])],
+            ],
+          ),
+          fallbackDecimals: fallbackDecimals,
         ),
       );
     }
     return tables;
+  }
+
+  /// The configured number of decimal places of the currency, for rows that
+  /// carry none (master data, stock values, summaries).
+  Future<int> _configuredDecimals() async {
+    final rows = await _db
+        .customSelect(
+          'SELECT value FROM app_settings WHERE key = ?',
+          variables: [const Variable<String>(SettingKeys.currencyDecimalPlaces)],
+        )
+        .get();
+    final parsed = rows.isEmpty
+        ? null
+        : int.tryParse(rows.first.read<String>('value'));
+    if (parsed == null ||
+        parsed < ExportMoneyColumns.minDecimals ||
+        parsed > ExportMoneyColumns.maxDecimals) {
+      return AppConstants.defaultCurrencyDecimalPlaces;
+    }
+    return parsed;
   }
 
   @override

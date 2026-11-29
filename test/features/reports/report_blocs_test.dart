@@ -48,7 +48,7 @@ void main() {
       expect(bloc.state.kind, ReportKind.sales);
       expect(
         bloc.state.filter!.range.from,
-        DateTime.utc(2026, 3, 1),
+        DateTime.utc(2026, 3),
       ); // clock: 10 Mar 2026
       expect(bloc.state.document, isNotNull);
     });
@@ -74,7 +74,7 @@ void main() {
       bloc.add(const ReportPeriodChanged(ReportPeriod.lastMonth));
       await settle();
       expect(bloc.state.period, ReportPeriod.lastMonth);
-      expect(f.reports.filters.last.range.from, DateTime.utc(2026, 2, 1));
+      expect(f.reports.filters.last.range.from, DateTime.utc(2026, 2));
       expect(f.reports.filters.last.range.to, DateTime.utc(2026, 2, 28));
     });
     test(
@@ -136,7 +136,7 @@ void main() {
       expect(bloc.state.message, isNotNull);
     });
     test('export before a report exists does nothing', () async {
-      reportBloc()..add(const ReportExportRequested());
+      reportBloc().add(const ReportExportRequested());
       await settle();
       expect(f.exporter.fileName, isNull);
     });
@@ -162,8 +162,8 @@ void main() {
       await settle();
       bloc.add(const DashboardPeriodChanged(ReportPeriod.thisYear));
       await settle();
-      expect(bloc.state.range!.from, DateTime.utc(2026, 1, 1));
-      expect(f.reports.filters.last.range.from, DateTime.utc(2026, 1, 1));
+      expect(bloc.state.range!.from, DateTime.utc(2026));
+      expect(f.reports.filters.last.range.from, DateTime.utc(2026));
     });
     test('a custom range is kept on refresh', () async {
       final custom = DateRange(
@@ -183,7 +183,7 @@ void main() {
       f.pay.clock.advance(const Duration(days: 40)); // into April
       bloc.add(const DashboardRefreshed());
       await settle();
-      expect(bloc.state.range!.from, DateTime.utc(2026, 4, 1));
+      expect(bloc.state.range!.from, DateTime.utc(2026, 4));
     });
     test('failure keeps the previous snapshot and shows a message', () async {
       f.reports.sales = figures(count: 1, net: 500);

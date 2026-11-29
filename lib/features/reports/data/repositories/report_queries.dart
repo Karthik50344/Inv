@@ -6,7 +6,7 @@
 // fixed shape.
 
 /// Posted sales documents. Params: from, to, currency, decimals, party, party.
-const String salesFiguresSql = r'''
+const String salesFiguresSql = '''
 SELECT COUNT(*) AS cnt,
        COALESCE(SUM(net_total_minor), 0) AS net,
        COALESCE(SUM(tax_total_minor), 0) AS tax,
@@ -18,7 +18,7 @@ WHERE status = 'posted' AND invoice_date >= ? AND invoice_date <= ?
 ''';
 
 /// Returns. Params: from, to, currency, decimals, party, party.
-const String salesReturnFiguresSql = r'''
+const String salesReturnFiguresSql = '''
 SELECT COUNT(*) AS cnt,
        COALESCE(SUM(net_total_minor), 0) AS net,
        COALESCE(SUM(tax_total_minor), 0) AS tax,
@@ -31,7 +31,7 @@ WHERE return_date >= ? AND return_date <= ?
 
 /// Documents and returns in another currency. Params: from, to, currency,
 /// decimals, party, party (documents), then the same six for returns.
-const String salesOtherCurrencySql = r'''
+const String salesOtherCurrencySql = '''
 SELECT (SELECT COUNT(*) FROM sales_invoices
         WHERE status = 'posted' AND invoice_date >= ? AND invoice_date <= ?
           AND NOT (currency_code = ? AND decimal_places = ?)
@@ -43,7 +43,7 @@ SELECT (SELECT COUNT(*) FROM sales_invoices
 ''';
 
 /// Newest invoices. Params: from, to, currency, decimals, party, party, limit.
-const String salesRowsSql = r'''
+const String salesRowsSql = '''
 SELECT id, number, invoice_date, customer_name AS party_name,
        net_total_minor, tax_total_minor, total_minor
 FROM sales_invoices
@@ -55,7 +55,7 @@ LIMIT ?
 ''';
 
 /// Newest invoices of any date. Params: currency, decimals, limit.
-const String recentSalesSql = r'''
+const String recentSalesSql = '''
 SELECT id, number, invoice_date, customer_name AS party_name,
        net_total_minor, tax_total_minor, total_minor
 FROM sales_invoices
@@ -65,7 +65,7 @@ LIMIT ?
 ''';
 
 /// Net amount per day. Params: from, to, currency, decimals, party, party.
-const String salesDailySql = r'''
+const String salesDailySql = '''
 SELECT invoice_date AS day, SUM(net_total_minor) AS amount
 FROM sales_invoices
 WHERE status = 'posted' AND invoice_date >= ? AND invoice_date <= ?
@@ -77,7 +77,7 @@ ORDER BY invoice_date
 
 /// Returned net amount per day. Params: from, to, currency, decimals,
 /// party, party.
-const String salesReturnsDailySql = r'''
+const String salesReturnsDailySql = '''
 SELECT return_date AS day, SUM(net_total_minor) AS amount
 FROM sales_returns
 WHERE return_date >= ? AND return_date <= ?
@@ -88,7 +88,7 @@ ORDER BY return_date
 ''';
 
 /// Posted purchase documents. Params: from, to, currency, decimals, party, party.
-const String purchaseFiguresSql = r'''
+const String purchaseFiguresSql = '''
 SELECT COUNT(*) AS cnt,
        COALESCE(SUM(net_total_minor), 0) AS net,
        COALESCE(SUM(tax_total_minor), 0) AS tax,
@@ -100,7 +100,7 @@ WHERE status = 'posted' AND invoice_date >= ? AND invoice_date <= ?
 ''';
 
 /// Returns. Params: from, to, currency, decimals, party, party.
-const String purchaseReturnFiguresSql = r'''
+const String purchaseReturnFiguresSql = '''
 SELECT COUNT(*) AS cnt,
        COALESCE(SUM(net_total_minor), 0) AS net,
        COALESCE(SUM(tax_total_minor), 0) AS tax,
@@ -113,7 +113,7 @@ WHERE return_date >= ? AND return_date <= ?
 
 /// Documents and returns in another currency. Params: from, to, currency,
 /// decimals, party, party (documents), then the same six for returns.
-const String purchaseOtherCurrencySql = r'''
+const String purchaseOtherCurrencySql = '''
 SELECT (SELECT COUNT(*) FROM purchase_invoices
         WHERE status = 'posted' AND invoice_date >= ? AND invoice_date <= ?
           AND NOT (currency_code = ? AND decimal_places = ?)
@@ -125,7 +125,7 @@ SELECT (SELECT COUNT(*) FROM purchase_invoices
 ''';
 
 /// Newest invoices. Params: from, to, currency, decimals, party, party, limit.
-const String purchaseRowsSql = r'''
+const String purchaseRowsSql = '''
 SELECT id, number, invoice_date, supplier_name AS party_name,
        net_total_minor, tax_total_minor, total_minor
 FROM purchase_invoices
@@ -137,7 +137,7 @@ LIMIT ?
 ''';
 
 /// Newest invoices of any date. Params: currency, decimals, limit.
-const String recentPurchaseSql = r'''
+const String recentPurchaseSql = '''
 SELECT id, number, invoice_date, supplier_name AS party_name,
        net_total_minor, tax_total_minor, total_minor
 FROM purchase_invoices
@@ -147,7 +147,7 @@ LIMIT ?
 ''';
 
 /// Net amount per day. Params: from, to, currency, decimals, party, party.
-const String purchaseDailySql = r'''
+const String purchaseDailySql = '''
 SELECT invoice_date AS day, SUM(net_total_minor) AS amount
 FROM purchase_invoices
 WHERE status = 'posted' AND invoice_date >= ? AND invoice_date <= ?
@@ -159,7 +159,7 @@ ORDER BY invoice_date
 
 /// Returned net amount per day. Params: from, to, currency, decimals,
 /// party, party.
-const String purchaseReturnsDailySql = r'''
+const String purchaseReturnsDailySql = '''
 SELECT return_date AS day, SUM(net_total_minor) AS amount
 FROM purchase_returns
 WHERE return_date >= ? AND return_date <= ?
@@ -171,7 +171,7 @@ ORDER BY return_date
 
 /// Cost of goods sold. Params: from, to, currency, decimals (twice: the
 /// first four for sold goods, the next four for goods put back in stock).
-const String costOfGoodsSoldSql = r'''
+const String costOfGoodsSoldSql = '''
 SELECT
   (SELECT COALESCE(-SUM(m.total_cost_minor), 0)
      FROM stock_movements m
@@ -189,7 +189,7 @@ SELECT
 
 /// Sold quantity and revenue per product. Params: from, to, currency,
 /// decimals, product, product.
-const String productSoldSql = r'''
+const String productSoldSql = '''
 SELECT i.product_id AS product_id, MIN(i.product_name) AS name,
        MIN(i.sku) AS sku, MIN(i.unit_symbol) AS unit_symbol,
        MIN(i.unit_decimal_places) AS unit_dp,
@@ -204,7 +204,7 @@ GROUP BY i.product_id
 
 /// Returned quantity, revenue and restocked cost per product. Params: from,
 /// to, currency, decimals, product, product.
-const String productReturnedSql = r'''
+const String productReturnedSql = '''
 SELECT ri.product_id AS product_id, MIN(ri.product_name) AS name,
        MIN(ri.sku) AS sku, MIN(ri.unit_symbol) AS unit_symbol,
        MIN(ri.unit_decimal_places) AS unit_dp,
@@ -220,7 +220,7 @@ GROUP BY ri.product_id
 
 /// Cost of the goods sold per product. Params: from, to, currency,
 /// decimals, product, product.
-const String productCostSql = r'''
+const String productCostSql = '''
 SELECT m.product_id AS product_id, COALESCE(-SUM(m.total_cost_minor), 0) AS cost
 FROM stock_movements m
 JOIN sales_invoices s ON s.id = m.source_id
@@ -237,7 +237,7 @@ GROUP BY m.product_id
 /// supplier, supplier; (sales returns): from, to, currency, decimals,
 /// includeCustomerSide, customer, customer; (purchase returns): from, to,
 /// currency, decimals, includeSupplierSide, supplier, supplier.
-const String cashSql = r'''
+const String cashSql = '''
 SELECT method_id, MIN(method_name) AS method_name, cat,
        SUM(amt) AS amount, COUNT(*) AS cnt
 FROM (
@@ -273,7 +273,7 @@ GROUP BY method_id, cat
 ''';
 
 /// Cash entries in another currency. Same parameters as [cashSql].
-const String cashOtherCurrencySql = r'''
+const String cashOtherCurrencySql = '''
 SELECT
   (SELECT COUNT(*)
      FROM payments p
@@ -299,7 +299,7 @@ SELECT
 
 /// Stock ledger entries. Params: fromMs (inclusive), toMs (exclusive),
 /// product, product, limit.
-const String movementRowsSql = r'''
+const String movementRowsSql = '''
 SELECT m.id AS id, m.occurred_at AS occurred_at,
        m.movement_type AS movement_type,
        m.quantity_delta_milli AS qty, m.total_cost_minor AS cost,
@@ -316,7 +316,7 @@ LIMIT ?
 
 /// Totals over all entries. Params: fromMs (inclusive), toMs (exclusive),
 /// product, product.
-const String movementTotalsSql = r'''
+const String movementTotalsSql = '''
 SELECT COUNT(*) AS cnt,
        COALESCE(SUM(CASE WHEN m.quantity_delta_milli > 0
                          THEN m.total_cost_minor ELSE 0 END), 0) AS value_in,
@@ -325,4 +325,17 @@ SELECT COUNT(*) AS cnt,
 FROM stock_movements m
 WHERE m.occurred_at >= ? AND m.occurred_at < ?
   AND (? IS NULL OR m.product_id = ?)
+''';
+
+/// Documents saved but not posted yet (drafts and approval steps). Cancelled
+/// and voided documents are finished and not counted. No parameters. The
+/// status names are `DocumentStatus.dbName` values (guarded by a test).
+const String pendingDocumentsSql = '''
+SELECT
+  (SELECT COUNT(*) FROM sales_invoices
+    WHERE status IN ('draft', 'created', 'pendingApproval', 'approved',
+                     'authorized')) AS sales_cnt,
+  (SELECT COUNT(*) FROM purchase_invoices
+    WHERE status IN ('draft', 'created', 'pendingApproval', 'approved',
+                     'authorized')) AS purchase_cnt
 ''';

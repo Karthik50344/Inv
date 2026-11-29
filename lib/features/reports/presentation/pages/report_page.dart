@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/app/theme/app_theme_extensions.dart';
@@ -10,9 +9,9 @@ import 'package:inventrix/features/reports/presentation/bloc/report_event.dart';
 import 'package:inventrix/features/reports/presentation/widgets/period_chips.dart';
 import 'package:inventrix/features/reports/presentation/widgets/report_formatters.dart';
 import 'package:inventrix/features/reports/presentation/widgets/report_view.dart';
-import 'package:inventrix/shared/presentation/snackbar.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// One report with its period and filters. Provide a [ReportBloc] above it
 /// (already started with the report's kind).

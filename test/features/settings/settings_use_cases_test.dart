@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventrix/core/errors/failure.dart';
-import 'package:inventrix/features/settings/domain/entities/app_preferences.dart';
 import 'package:inventrix/features/settings/domain/entities/business_profile.dart';
 import 'package:inventrix/features/settings/domain/entities/business_profile_input.dart';
 import 'package:inventrix/features/settings/domain/entities/money_lock.dart';
@@ -35,7 +34,6 @@ void main() {
           address: '1 Market Road',
           phone: '  ',
           email: 'owner@acme.test',
-          taxId: '',
         ),
       );
       expect(result.valueOrNull?.name, 'Acme Traders');
@@ -49,7 +47,7 @@ void main() {
       final result = await f.saveBusiness(
         const BusinessProfileInput(name: ' ', email: 'nope', phone: 'abc'),
       );
-      final failure = result.failureOrNull as ValidationFailure;
+      final failure = result.failureOrNull! as ValidationFailure;
       expect(failure.fieldErrors.keys, containsAll(['name', 'email', 'phone']));
       expect(f.business.profile, isNull);
       expect(f.audit.entries, isEmpty);
@@ -142,7 +140,7 @@ void main() {
 
     test('validates the code and decimals', () async {
       final bad = await f.changeCurrency(code: 'US', decimalPlaces: 5);
-      final failure = bad.failureOrNull as ValidationFailure;
+      final failure = bad.failureOrNull! as ValidationFailure;
       expect(failure.fieldErrors.keys, containsAll(['code', 'decimalPlaces']));
       expect(
         (await f.changeCurrency(code: '12A', decimalPlaces: 2)).isFailure,
@@ -231,7 +229,7 @@ void main() {
         },
         padding: 2,
       );
-      final errors = (result.failureOrNull as ValidationFailure).fieldErrors;
+      final errors = (result.failureOrNull! as ValidationFailure).fieldErrors;
       expect(
         errors.keys,
         containsAll(['prefix.purchase_invoice', 'prefix.expense', 'padding']),
@@ -255,7 +253,7 @@ void main() {
       expect(back.isSuccess, isTrue, reason: 'same value is a no-op');
 
       final lower = await f.setNextNumber(DocumentKind.salesInvoice, '10');
-      final failure = lower.failureOrNull as ValidationFailure;
+      final failure = lower.failureOrNull! as ValidationFailure;
       expect(failure.userMessage, contains('Enter 1500 or higher'));
       expect(f.numbering.value.lastValueOf(DocumentKind.salesInvoice), 1499);
     });
@@ -322,7 +320,7 @@ void main() {
         isExempt: false,
       );
       expect(
-        (result.failureOrNull as ValidationFailure).fieldErrors['name'],
+        (result.failureOrNull! as ValidationFailure).fieldErrors['name'],
         isNotNull,
       );
     });

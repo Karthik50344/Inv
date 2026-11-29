@@ -1,39 +1,31 @@
-import 'package:inventrix/features/credit/domain/repositories/credit_repository.dart';
-import 'credit_fakes.dart';
 import 'dart:io';
-
-import 'package:inventrix/features/backup/data/services/app_storage_locations.dart';
-import 'package:inventrix/features/backup/data/services/file_restore_swapper.dart';
-import 'package:inventrix/features/backup/data/services/backup_envelope.dart';
-import 'package:inventrix/features/backup/data/services/encrypted_backup_packager.dart';
-import 'package:inventrix/features/backup/data/services/zip_backup_packager.dart';
-import 'package:inventrix/features/backup/domain/usecases/create_backup.dart';
-import 'package:inventrix/features/backup/domain/usecases/manage_backups.dart';
-import 'package:inventrix/features/backup/domain/usecases/prepare_restore.dart';
-import 'package:inventrix/features/backup/domain/usecases/restore_backup.dart';
-import 'package:inventrix/features/backup/presentation/bloc/backup_bloc.dart';
-
-import 'backup_fakes.dart' as bk;
-import 'fakes.dart';
-import 'inventory_fakes.dart';
 
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
-import 'package:inventrix/features/reports/domain/repositories/report_exporter.dart';
-import 'package:inventrix/features/reports/domain/repositories/report_repository.dart';
 import 'package:inventrix/app/di/register_blocs.dart';
 import 'package:inventrix/app/di/register_usecases.dart';
 import 'package:inventrix/app/router/app_router.dart';
 import 'package:inventrix/core/services/clock.dart';
 import 'package:inventrix/core/services/id_generator.dart';
 import 'package:inventrix/core/services/transaction_runner.dart';
+import 'package:inventrix/features/backup/data/services/app_storage_locations.dart';
+import 'package:inventrix/features/backup/data/services/backup_envelope.dart';
+import 'package:inventrix/features/backup/data/services/encrypted_backup_packager.dart';
+import 'package:inventrix/features/backup/data/services/file_restore_swapper.dart';
+import 'package:inventrix/features/backup/data/services/zip_backup_packager.dart';
+import 'package:inventrix/features/backup/domain/usecases/create_backup.dart';
+import 'package:inventrix/features/backup/domain/usecases/manage_backups.dart';
+import 'package:inventrix/features/backup/domain/usecases/prepare_restore.dart';
+import 'package:inventrix/features/backup/domain/usecases/restore_backup.dart';
+import 'package:inventrix/features/backup/presentation/bloc/backup_bloc.dart';
 import 'package:inventrix/features/categories/domain/entities/category.dart';
 import 'package:inventrix/features/categories/domain/repositories/category_repository.dart';
+import 'package:inventrix/features/credit/domain/repositories/credit_repository.dart';
 import 'package:inventrix/features/customers/domain/repositories/customer_repository.dart';
-import 'package:inventrix/features/inventory/domain/repositories/inventory_repository.dart';
 import 'package:inventrix/features/expenses/domain/repositories/attachment_storage.dart';
 import 'package:inventrix/features/expenses/domain/repositories/expense_category_repository.dart';
 import 'package:inventrix/features/expenses/domain/repositories/expense_repository.dart';
+import 'package:inventrix/features/inventory/domain/repositories/inventory_repository.dart';
 import 'package:inventrix/features/payments/domain/repositories/payment_method_repository.dart';
 import 'package:inventrix/features/payments/domain/repositories/payment_repository.dart';
 import 'package:inventrix/features/products/domain/entities/unit_of_measure.dart';
@@ -41,6 +33,8 @@ import 'package:inventrix/features/products/domain/repositories/image_storage.da
 import 'package:inventrix/features/products/domain/repositories/product_repository.dart';
 import 'package:inventrix/features/products/domain/repositories/unit_repository.dart';
 import 'package:inventrix/features/purchases/domain/repositories/purchase_repository.dart';
+import 'package:inventrix/features/reports/domain/repositories/report_exporter.dart';
+import 'package:inventrix/features/reports/domain/repositories/report_repository.dart';
 import 'package:inventrix/features/returns/domain/repositories/return_repository.dart';
 import 'package:inventrix/features/sales/domain/repositories/sales_repository.dart';
 import 'package:inventrix/features/sales/domain/services/invoice_pdf.dart';
@@ -52,11 +46,15 @@ import 'package:inventrix/shared/domain/services/document_sequence_repository.da
 import 'package:inventrix/shared/domain/services/invoice_payment_guard.dart';
 import 'package:inventrix/shared/domain/services/invoice_return_lookup.dart';
 
+import 'backup_fakes.dart' as bk;
+import 'credit_fakes.dart';
 import 'expense_fakes.dart';
+import 'fakes.dart';
+import 'inventory_fakes.dart';
 import 'payment_fakes.dart';
 import 'purchase_fakes.dart';
-import 'return_fakes.dart';
 import 'report_fakes.dart';
+import 'return_fakes.dart';
 import 'sales_fakes.dart';
 
 /// A locator wired with in-memory fake repositories and the real use cases

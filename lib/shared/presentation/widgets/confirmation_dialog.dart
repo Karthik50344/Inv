@@ -1,7 +1,7 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:inventrix/app/theme/app_theme_extensions.dart';
 import 'package:inventrix/shared/presentation/widgets/app_button.dart';
 import 'package:inventrix/shared/presentation/widgets/app_tone.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Asks the user to confirm an action and returns their answer.
 ///

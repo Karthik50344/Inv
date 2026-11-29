@@ -96,10 +96,10 @@ final class DriftPaymentRepository
         if (text.isNotEmpty) {
           final pattern = '%${_escapeLike(text)}%';
           where.add(
-            "(lower(p.number) LIKE ? ESCAPE '\\' "
-            "OR lower(p.party_name) LIKE ? ESCAPE '\\' "
-            "OR lower(p.method_name) LIKE ? ESCAPE '\\' "
-            "OR lower(COALESCE(p.reference, '')) LIKE ? ESCAPE '\\')",
+            r"(lower(p.number) LIKE ? ESCAPE '\' "
+            r"OR lower(p.party_name) LIKE ? ESCAPE '\' "
+            r"OR lower(p.method_name) LIKE ? ESCAPE '\' "
+            r"OR lower(COALESCE(p.reference, '')) LIKE ? ESCAPE '\')",
           );
           for (var i = 0; i < 4; i++) {
             variables.add(Variable.withString(pattern));

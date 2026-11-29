@@ -2,9 +2,9 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventrix/core/database/app_database.dart';
 import 'package:inventrix/core/errors/failure.dart';
+import 'package:inventrix/features/settings/data/repositories/drift_settings_repository.dart';
 import 'package:inventrix/features/suppliers/data/repositories/drift_supplier_repository.dart';
 import 'package:inventrix/features/suppliers/domain/entities/supplier.dart';
-import 'package:inventrix/features/settings/data/repositories/drift_settings_repository.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
 
 import 'data_test_support.dart';

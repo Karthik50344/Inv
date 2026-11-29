@@ -24,7 +24,7 @@ final class PdfExportWriter implements ExportPdfWriter {
           pageFormat: PdfPageFormat.a4,
           margin: const pw.EdgeInsets.all(32),
           build: (context) => [
-            pw.Text(report.title, style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
+            pw.Text(report.title, style: const pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
             pw.SizedBox(height: 8),
             _facts([
               ['Created (UTC)', m.source.createdAtUtc.toIso8601String()],
@@ -38,21 +38,21 @@ final class PdfExportWriter implements ExportPdfWriter {
               ['Signature', 'Not signed'],
             ]),
             pw.SizedBox(height: 12),
-            pw.Text('Included data', style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
+            pw.Text('Included data', style: const pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
             pw.SizedBox(height: 4),
             pw.TableHelper.fromTextArray(
               headers: const ['Dataset', 'Rows', 'Filtered by period'],
               data: [
                 for (final d in m.datasets)
-                  [d.code, '${d.rowCount}', d.periodApplied ? 'Yes' : 'No (as at export time)'],
+                  [d.code, '${d.rowCount}', if (d.periodApplied) 'Yes' else 'No (as at export time)'],
               ],
-              headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 9),
+              headerStyle: const pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 9),
               cellStyle: const pw.TextStyle(fontSize: 9),
               headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),
             ),
             for (final table in report.highlights) ...[
               pw.SizedBox(height: 14),
-              pw.Text(table.path, style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
+              pw.Text(table.path, style: const pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
               pw.SizedBox(height: 4),
               _table(table),
             ],
@@ -84,7 +84,7 @@ final class PdfExportWriter implements ExportPdfWriter {
           pageFormat: PdfPageFormat.a4,
           margin: const pw.EdgeInsets.all(32),
           build: (context) => [
-            pw.Text('Audit integrity report', style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
+            pw.Text('Audit integrity report', style: const pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
             pw.SizedBox(height: 8),
             _facts([
               ['Checked (UTC)', report.generatedAtUtc.toIso8601String()],
@@ -93,11 +93,11 @@ final class PdfExportWriter implements ExportPdfWriter {
               ['Result', _chain(a.chainStatus)],
               ['Events checked', '${a.eventsChecked}'],
               if (a.problem != null) ['Problem found', a.problem!],
-              ['Last event', a.checkpointSequence == null ? 'None' : '#${a.checkpointSequence}'],
+              ['Last event', if (a.checkpointSequence == null) 'None' else '#${a.checkpointSequence}'],
               ['Last event hash', a.checkpointHash ?? '-'],
             ]),
             pw.SizedBox(height: 14),
-            pw.Text('How to read this', style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
+            pw.Text('How to read this', style: const pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
             pw.SizedBox(height: 4),
             pw.Text(
               'Every audit event stores the hash of the event before it and '
@@ -140,11 +140,9 @@ final class PdfExportWriter implements ExportPdfWriter {
           build: (context) => pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              pw.Text('Business profile', style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
+              pw.Text('Business profile', style: const pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
               pw.SizedBox(height: 8),
-              rows.isEmpty
-                  ? pw.Text('No business profile has been entered.')
-                  : _facts(rows),
+              if (rows.isEmpty) pw.Text('No business profile has been entered.') else _facts(rows),
             ],
           ),
         ),
@@ -167,7 +165,7 @@ final class PdfExportWriter implements ExportPdfWriter {
           children: [
             pw.Padding(
               padding: const pw.EdgeInsets.symmetric(vertical: 2),
-              child: pw.Text(r[0], style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
+              child: pw.Text(r[0], style: const pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
             ),
             pw.Padding(
               padding: const pw.EdgeInsets.symmetric(vertical: 2),
@@ -188,7 +186,7 @@ final class PdfExportWriter implements ExportPdfWriter {
           data: [
             for (final row in shown) [for (final c in row) c?.toString() ?? ''],
           ],
-          headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 7),
+          headerStyle: const pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 7),
           cellStyle: const pw.TextStyle(fontSize: 7),
           headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),
         ),

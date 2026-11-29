@@ -109,7 +109,7 @@ final class SavePurchaseDraft {
       )
       ..add(
         'notes',
-        Validators.optionalText(input.notes, label: 'Notes', maxLength: 500),
+        Validators.optionalText(input.notes, label: 'Notes'),
       );
 
     final lines = <PurchaseLine>[];

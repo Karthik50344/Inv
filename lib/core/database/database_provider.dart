@@ -3,7 +3,6 @@ import 'package:drift_flutter/drift_flutter.dart';
 import 'package:inventrix/core/constants/app_constants.dart';
 import 'package:inventrix/core/database/database_session.dart';
 import 'package:inventrix/core/database/sqlcipher_gateway_impl.dart';
-import 'package:sqlite3/common.dart' show CommonDatabase;
 
 /// Opens the on-device encrypted SQLite connection
 /// (`inventory_management.sqlite`) for an unlocked [session].
@@ -17,7 +16,7 @@ QueryExecutor openAppDatabaseConnection(DatabaseSession session) {
     name: AppConstants.databaseName,
     native: DriftNativeOptions(
       databasePath: () async => session.path,
-      setup: (CommonDatabase raw) => applyKey(raw, hex),
+      setup: (raw) => applyKey(raw, hex),
     ),
   );
 }

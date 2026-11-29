@@ -1,6 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/app/theme/app_theme_extensions.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Placeholder for a list or screen with nothing to show: an icon in a soft
 /// tile, a title, an optional explanation and an optional action.

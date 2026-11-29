@@ -1,9 +1,9 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/core/formatters/date_formatter.dart';
 import 'package:inventrix/features/audit/domain/entities/audit_event.dart';
 import 'package:inventrix/features/audit/presentation/support/audit_labels.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The tone and icon that suit an action.
 ({AppTone tone, IconData icon}) auditActionStyle(String action) {

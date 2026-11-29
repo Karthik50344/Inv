@@ -71,7 +71,7 @@ void main() {
   test('CHECK constraints reject unknown kinds and negative sizes', () async {
     Future<void> insert(String kind, int size) => db.customStatement(
       'INSERT INTO backup_history (id, kind, file_name, size_bytes, '
-      "schema_version, app_version, outcome, created_at) "
+      'schema_version, app_version, outcome, created_at) '
       "VALUES ('x', ?, 'f', ?, 9, '1', 'success', 1)",
       [kind, size],
     );

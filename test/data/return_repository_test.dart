@@ -136,7 +136,6 @@ void main() {
         id: 'r2',
         number: 'SRN-000002',
         key: 'k2',
-        qty: 1000,
         net: 100,
         tax: 10,
       ),

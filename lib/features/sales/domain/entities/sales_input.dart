@@ -42,9 +42,7 @@ final class SalesLineInput extends Equatable {
 final class SalesDraftInput extends Equatable {
   /// Creates a draft input. Pass [id] to edit an existing draft.
   const SalesDraftInput({
-    this.customerId,
-    required this.invoiceDate,
-    required this.lines,
+    required this.invoiceDate, required this.lines, this.customerId,
     this.id,
     this.dueDate,
     this.customerReference = '',

@@ -1,7 +1,7 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:inventrix/core/formatters/money_formatter.dart';
 import 'package:inventrix/features/payments/domain/entities/open_invoice.dart';
 import 'package:inventrix/features/payments/presentation/bloc/payment_methods_cubit.dart';
+import 'package:material_ui/material_ui.dart';
 
 // Every dialog below owns its text controllers in its own State, so they are
 // disposed only after the dialog route has finished closing. Disposing a

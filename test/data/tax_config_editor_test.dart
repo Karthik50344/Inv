@@ -48,7 +48,7 @@ void main() {
       repository: events,
       actors: SettingsAuditActorProvider(db),
       hasher: hasher,
-      clock: StepClock(DateTime.utc(2026, 6, 1)),
+      clock: StepClock(DateTime.utc(2026, 6)),
       ids: CountingIds(),
     );
     read = DriftTaxRepository(db);
@@ -58,7 +58,7 @@ void main() {
       preferences: DriftTaxPreferencesRepository(db),
       transactions: DriftTransactionRunner(db, ids: CountingIds()),
       audit: AuditEventLogRepository(recorder: recorder, events: events, legacy: DriftAuditLogRepository(db)),
-      clock: StepClock(DateTime.utc(2026, 6, 1)),
+      clock: StepClock(DateTime.utc(2026, 6)),
       ids: CountingIds(),
     );
   });
@@ -81,7 +81,7 @@ void main() {
       config,
       TaxCalculationInput(
         taxProfileId: 'prof', taxCategoryId: 'cat', transactionType: TaxTransactionType.sale,
-        transactionDate: DateTime.utc(2026, 6, 1), pricingMode: PricingMode.exclusive,
+        transactionDate: DateTime.utc(2026, 6), pricingMode: PricingMode.exclusive,
         sellerLocation: const TaxLocation(countryCode: 'IN', regionCode: 'KA'),
         placeOfSupply: const TaxLocation(countryCode: 'IN', regionCode: 'KA'),
         grossAmount: inr(10000), quantity: Quantity.fromUnits(1),

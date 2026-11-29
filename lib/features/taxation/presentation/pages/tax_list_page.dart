@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/route_paths.dart';
@@ -10,9 +9,9 @@ import 'package:inventrix/features/taxation/domain/entities/tax_preferences.dart
 import 'package:inventrix/features/taxation/presentation/bloc/tax_settings_cubit.dart';
 import 'package:inventrix/features/taxation/presentation/support/tax_labels.dart';
 import 'package:inventrix/features/taxation/presentation/widgets/tax_forms.dart';
-import 'package:inventrix/shared/presentation/snackbar.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The lists that can be edited on the tax settings screens.
 enum TaxListKind {
@@ -115,9 +114,8 @@ class TaxListPage extends StatelessWidget {
       required String title,
       required String subtitle,
       required bool active,
-      List<Widget> badges = const [],
+      required VoidCallback onEdit, List<Widget> badges = const [],
       VoidCallback? onTap,
-      required VoidCallback onEdit,
     }) => _Tile(
       title: title,
       subtitle: subtitle,

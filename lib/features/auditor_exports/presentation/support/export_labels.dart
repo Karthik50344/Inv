@@ -1,7 +1,7 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:inventrix/features/auditor_exports/domain/entities/export_record.dart';
 import 'package:inventrix/features/auditor_exports/domain/entities/export_request.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Plain-language texts of the export screens.
 abstract final class ExportLabels {
@@ -50,7 +50,7 @@ abstract final class ExportLabels {
   /// A badge for the integrity state of an export.
   static Widget integrityBadge(ExportRecord record) {
     if (!record.hasFile) {
-      return const AppBadge(label: 'File removed', tone: AppTone.neutral, icon: Icons.delete_outline);
+      return const AppBadge(label: 'File removed', icon: Icons.delete_outline);
     }
     switch (record.integrityStatus) {
       case 'verified':

@@ -1,5 +1,4 @@
 import 'package:file_picker/file_picker.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
@@ -11,6 +10,7 @@ import 'package:inventrix/features/settings/presentation/widgets/tax_rate_form_d
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
 import 'package:inventrix/shared/presentation/widgets/stored_image.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Create/edit product form. Pops with `true` after a successful save.
 class ProductFormPage extends StatefulWidget {

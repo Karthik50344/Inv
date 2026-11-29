@@ -152,11 +152,11 @@ final class DriftTaxConfigRepository implements TaxConfigRepository {
             r.supplyType,
             r.supplyRelation.code,
             r.calculationMethod.code,
-            r.isStackable ? 1 : 0,
+            if (r.isStackable) 1 else 0,
             _day(r.effectiveFrom),
-            r.effectiveUntil == null ? null : _day(r.effectiveUntil!),
+            if (r.effectiveUntil == null) null else _day(r.effectiveUntil!),
             r.priority,
-            r.isActive ? 1 : 0,
+            if (r.isActive) 1 else 0,
             stamp,
             r.id,
           ],
@@ -220,7 +220,7 @@ final class DriftTaxConfigRepository implements TaxConfigRepository {
   }) => guardDatabase(
     () async => _db.customStatement(
       'UPDATE ${kind.table} SET is_active = ?, updated_at = ? WHERE id = ?',
-      [active ? 1 : 0, toEpochMs(now), id],
+      [if (active) 1 else 0, toEpochMs(now), id],
     ),
   );
 
@@ -249,9 +249,9 @@ final class DriftTaxPreferencesRepository implements TaxPreferencesRepository {
         .customSelect(
           'SELECT key, value FROM app_settings WHERE key IN (?, ?, ?)',
           variables: [
-            Variable<String>(_country),
-            Variable<String>(_region),
-            Variable<String>(_registered),
+            const Variable<String>(_country),
+            const Variable<String>(_region),
+            const Variable<String>(_registered),
           ],
         )
         .get();

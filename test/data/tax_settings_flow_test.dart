@@ -51,12 +51,12 @@ void main() {
       repository: eventsRepo,
       actors: SettingsAuditActorProvider(db),
       hasher: hasher,
-      clock: StepClock(DateTime.utc(2026, 6, 1)),
+      clock: StepClock(DateTime.utc(2026, 6)),
       ids: CountingIds(),
     );
     final audit = AuditEventLogRepository(recorder: recorder, events: eventsRepo, legacy: DriftAuditLogRepository(db));
     final tx = DriftTransactionRunner(db, ids: CountingIds());
-    final clock = StepClock(DateTime.utc(2026, 6, 1));
+    final clock = StepClock(DateTime.utc(2026, 6));
     final ids = CountingIds();
     tax = DriftTaxRepository(db);
     editor = TaxConfigEditor(

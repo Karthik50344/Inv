@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventrix/app/app.dart';
@@ -13,6 +12,7 @@ import 'package:inventrix/features/settings/presentation/pages/settings_page.dar
 import 'package:inventrix/shared/domain/value_objects/display_formats.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
 import 'package:inventrix/shared/presentation/widgets/app_button.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/settings_fakes.dart';
 

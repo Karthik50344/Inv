@@ -122,7 +122,7 @@ void main() {
     });
 
     test('a discount reduces the taxable amount', () {
-      final r = ok(gstLike, input(gross: 10000, discount: 2000));
+      final r = ok(gstLike, input(discount: 2000));
       expect(r.taxableAmount, inr(8000));
       expect(r.taxCharged, inr(1440));
       expect(r.discount, inr(2000));
@@ -310,14 +310,14 @@ void main() {
     final dated = config(
       rules: [
         rule('old', until: DateTime.utc(2026, 3, 31)),
-        rule('new', from: DateTime.utc(2026, 4, 1)),
+        rule('new', from: DateTime.utc(2026, 4)),
       ],
       components: [component('o', 'old', rate: 1000), component('n', 'new', rate: 1200)],
     );
 
     test('the rule effective on the transaction date applies', () {
       expect(ok(dated, input(date: DateTime.utc(2026, 3, 31))).taxCharged, inr(1000));
-      expect(ok(dated, input(date: DateTime.utc(2026, 4, 1))).taxCharged, inr(1200));
+      expect(ok(dated, input(date: DateTime.utc(2026, 4))).taxCharged, inr(1200));
     });
 
     test('the time of day does not move a transaction across the boundary', () {
@@ -443,7 +443,7 @@ void main() {
   });
 
   test('breakdown groups components over several lines', () {
-    final a = ok(gstLike, input(gross: 10000));
+    final a = ok(gstLike, input());
     final b = ok(gstLike, input(gross: 20000));
     final breakdown = TaxBreakdown.fromResults([a, b]);
     expect(breakdown.lines.map((l) => l.name), ['CGST', 'SGST']);

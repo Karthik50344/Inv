@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
@@ -7,9 +6,9 @@ import 'package:inventrix/features/auditor_exports/domain/entities/export_record
 import 'package:inventrix/features/auditor_exports/presentation/bloc/export_history_cubit.dart';
 import 'package:inventrix/features/auditor_exports/presentation/support/export_labels.dart';
 import 'package:inventrix/features/backup/domain/repositories/backup_exporter.dart';
-import 'package:inventrix/shared/presentation/snackbar.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// One export: its facts, integrity, and the actions on its file.
 class ExportDetailPage extends StatelessWidget {

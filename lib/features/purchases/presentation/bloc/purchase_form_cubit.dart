@@ -9,7 +9,6 @@ import 'package:inventrix/features/products/domain/repositories/product_reposito
 import 'package:inventrix/features/products/domain/repositories/unit_repository.dart';
 import 'package:inventrix/features/products/presentation/bloc/product_form_state.dart';
 import 'package:inventrix/features/purchases/domain/entities/purchase_input.dart';
-import 'package:inventrix/features/purchases/domain/entities/purchase_invoice.dart';
 import 'package:inventrix/features/purchases/domain/entities/purchase_line.dart';
 import 'package:inventrix/features/purchases/domain/entities/purchase_totals.dart';
 import 'package:inventrix/features/purchases/domain/repositories/purchase_repository.dart';
@@ -360,7 +359,7 @@ class PurchaseFormCubit extends Cubit<PurchaseFormState> {
       return;
     }
     result.when(
-      success: (PurchaseInvoice invoice) => emit(
+      success: (invoice) => emit(
         state.copyWith(
           submitStatus: SubmitStatus.success,
           purchaseId: invoice.id,

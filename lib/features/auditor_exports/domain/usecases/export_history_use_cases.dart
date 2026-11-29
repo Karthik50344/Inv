@@ -4,7 +4,6 @@ import 'package:inventrix/core/services/clock.dart';
 import 'package:inventrix/features/audit/domain/entities/audit_event_draft.dart';
 import 'package:inventrix/features/audit/domain/services/audit_recorder.dart';
 import 'package:inventrix/features/auditor_exports/domain/entities/export_record.dart';
-import 'package:inventrix/features/auditor_exports/domain/entities/export_request.dart';
 import 'package:inventrix/features/auditor_exports/domain/repositories/export_ports.dart';
 import 'package:inventrix/features/auditor_exports/domain/services/byte_hasher.dart';
 import 'package:inventrix/features/auditor_exports/domain/services/export_verifier.dart';

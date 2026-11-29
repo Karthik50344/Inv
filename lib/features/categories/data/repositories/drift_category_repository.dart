@@ -51,7 +51,7 @@ final class DriftCategoryRepository implements CategoryRepository {
       guardDatabase(() async {
         final table = _db.categories;
         final count = table.id.count();
-        Expression<bool> predicate =
+        var predicate =
             table.archivedAt.isNull() &
             table.name.lower().equalsExp(Variable<String>(name).lower());
         if (excludeId != null) {
@@ -71,7 +71,7 @@ final class DriftCategoryRepository implements CategoryRepository {
   }) => guardDatabase(() async {
     final products = _db.products;
     final count = products.id.count();
-    Expression<bool> predicate = products.categoryId.equals(categoryId);
+    var predicate = products.categoryId.equals(categoryId);
     if (activeOnly) {
       predicate = predicate & products.archivedAt.isNull();
     }

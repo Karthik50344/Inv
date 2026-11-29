@@ -1,13 +1,13 @@
 import 'package:fl_chart/fl_chart.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/app/theme/app_radius.dart';
+import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/app/theme/app_theme_extensions.dart';
 import 'package:inventrix/core/formatters/money_formatter.dart';
 import 'package:inventrix/features/reports/domain/entities/report_document.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
 import 'package:inventrix/shared/presentation/widgets/app_card.dart';
 import 'package:inventrix/shared/presentation/widgets/chart_style.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A card with a title, an optional subtitle and a chart body.
 class ChartCard extends StatelessWidget {

@@ -180,7 +180,7 @@ void main() {
         quantity: '4',
         reason: 'Oops',
       );
-      final failure = r.failureOrNull as InsufficientStockFailure;
+      final failure = r.failureOrNull! as InsufficientStockFailure;
       expect(failure.availableMilli, 3000);
       expect(failure.requestedMilli, 4000);
       expect(f.inventory.ledger.length, ledgerBefore);

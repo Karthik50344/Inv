@@ -54,7 +54,7 @@ void main() {
       repository: DriftAuditEventRepository(db),
       actors: SettingsAuditActorProvider(db),
       hasher: hasher,
-      clock: StepClock(DateTime.utc(2026, 6, 1)),
+      clock: StepClock(DateTime.utc(2026, 6)),
       ids: CountingIds(),
     );
     await add('sales_invoice.posted', 's1', at: DateTime.utc(2026, 6, 1, 10), metadata: {'summary': 'Posted INV-0001'});

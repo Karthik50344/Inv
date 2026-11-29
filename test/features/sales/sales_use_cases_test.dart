@@ -41,7 +41,7 @@ void main() {
       SalesLineInput(productId: productId, quantity: qty, unitPrice: price);
 
   Future<dynamic> balance(String productId) async =>
-      (await f.inventory.getBalance(productId)).valueOrNull!;
+      (await f.inventory.getBalance(productId)).valueOrNull;
 
   group('SaveSalesDraft', () {
     test('saves a draft with totals and does not touch stock', () async {
@@ -79,7 +79,7 @@ void main() {
     });
 
     test('snapshots product name, sku and unit on the line', () async {
-      final p = await f.addProduct(name: 'Hammer', sku: 'H-1', selling: '5');
+      final p = await f.addProduct(sku: 'H-1', selling: '5');
       await f.stockUp(p.id, '5');
       final invoice = await f.draft([line(p.id, '1')]);
       final l = invoice.lines.single;
@@ -89,7 +89,7 @@ void main() {
     });
 
     test('totals are the sum of the lines', () async {
-      final a = await product(name: 'A', price: '10');
+      final a = await product(name: 'A');
       final b = await product(name: 'B', price: '3.33');
       final invoice = await f.draft([
         line(a, '3'),
@@ -298,7 +298,7 @@ void main() {
 
   group('PostSale', () {
     test('takes stock out at average cost, numbers and posts', () async {
-      final p = await product(stock: '10', cost: '4');
+      final p = await product(stock: '10');
       final d = await f.draft([line(p, '3', price: '10')]);
       final posted = (await f.post(d.id)).valueOrNull!;
       expect(posted.status, DocumentStatus.posted);
@@ -317,7 +317,7 @@ void main() {
     });
 
     test('the cost of goods sold is the weighted average cost', () async {
-      final p = await product(stock: '10', cost: '4');
+      final p = await product(stock: '10');
       await f.stockUp(p, '10', unitCost: '6'); // avg 5
       final d = await f.draft([line(p, '4', price: '9')]);
       await f.post(d.id);
@@ -389,7 +389,7 @@ void main() {
       final again = await f
           .draft([line(p, '1')])
           .then((_) => null)
-          .onError((_, __) => null);
+          .onError((_, _) => null);
       expect(again, isNull);
       expect((await balance(p)).quantityOnHand, Quantity.zero);
     });
@@ -482,7 +482,7 @@ void main() {
     });
 
     test('the invoice keeps its snapshots after the product changes', () async {
-      final p = await product(price: '10');
+      final p = await product();
       final d = await f.draft([line(p, '2')]);
       final posted = (await f.post(d.id)).valueOrNull!;
       final old = f.products.items[p]!;
@@ -521,7 +521,7 @@ void main() {
       'tax-exclusive: tax is added on top of the discounted amount',
       () async {
         f.addTaxRate();
-        final p = await f.addTaxedProduct(taxRateId: 'gst18', selling: '100');
+        final p = await f.addTaxedProduct(taxRateId: 'gst18');
         await f.stockUp(p.id, '10');
         final d = await f.draft([
           SalesLineInput(
@@ -559,7 +559,7 @@ void main() {
 
     test('stock cost is not affected by sale tax or price', () async {
       f.addTaxRate();
-      final p = await f.addTaxedProduct(taxRateId: 'gst18', selling: '100');
+      final p = await f.addTaxedProduct(taxRateId: 'gst18');
       await f.stockUp(p.id, '10', unitCost: '40');
       final d = await f.draft([line(p.id, '2')]);
       await f.post(d.id);
@@ -632,7 +632,7 @@ void main() {
 
   group('VoidSale', () {
     test('is refused while payments are allocated to the sale', () async {
-      final p = await product(stock: '10', cost: '4');
+      final p = await product(stock: '10');
       final d = await f.draft([line(p, '3', price: '10')]);
       (await f.post(d.id)).valueOrNull!;
       f.guard.active = true;
@@ -648,7 +648,7 @@ void main() {
     });
 
     test('puts the stock back and keeps the document', () async {
-      final p = await product(stock: '10', cost: '4');
+      final p = await product(stock: '10');
       final d = await f.draft([line(p, '3', price: '10')]);
       (await f.post(d.id)).valueOrNull!;
       final voided = (await f.voidSale(
@@ -677,7 +677,7 @@ void main() {
     test(
       'returns stock at the cost it left with, not the current cost',
       () async {
-        final p = await product(stock: '10', cost: '4');
+        final p = await product(stock: '10');
         final d = await f.draft([line(p, '5')]);
         (await f.post(d.id)).valueOrNull!; // cost 2000, 5 left worth 2000
         await f.stockUp(p, '5', unitCost: '10'); // avg changes

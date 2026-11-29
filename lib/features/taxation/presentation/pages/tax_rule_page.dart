@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/core/formatters/date_formatter.dart';
@@ -9,9 +8,9 @@ import 'package:inventrix/features/taxation/domain/entities/tax_types.dart';
 import 'package:inventrix/features/taxation/presentation/bloc/tax_settings_cubit.dart';
 import 'package:inventrix/features/taxation/presentation/support/tax_labels.dart';
 import 'package:inventrix/features/taxation/presentation/widgets/tax_forms.dart';
-import 'package:inventrix/shared/presentation/snackbar.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// One tax rule: its conditions and its tax lines (CGST 9%, SGST 9%, ...).
 class TaxRulePage extends StatelessWidget {

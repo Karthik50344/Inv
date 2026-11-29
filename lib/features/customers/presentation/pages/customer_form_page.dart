@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
@@ -7,6 +6,7 @@ import 'package:inventrix/features/products/presentation/bloc/product_form_state
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
 import 'package:inventrix/shared/presentation/widgets/party_form_fields.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Create/edit customer form. Pops with `true` after a successful save.
 class CustomerFormPage extends StatefulWidget {

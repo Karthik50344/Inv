@@ -60,7 +60,7 @@ void main() {
       productTaxCategoryId: 'cat',
       productTaxOverrideId: null,
       type: TaxTransactionType.sale,
-      date: DateTime.utc(2026, 6, 1),
+      date: DateTime.utc(2026, 6),
       unitPrice: inr(10000),
       quantity: Quantity.fromUnits(2),
       priceIncludesTax: false,
@@ -163,12 +163,12 @@ void main() {
     await db.customStatement(
       "INSERT INTO product_classifications (id, product_id, classification_system, classification_code, classification_description, classification_type, is_primary, created_at, updated_at) VALUES ('c1', 'p1', 'hsn', '8471', 'Computers', 'goods', 1, 1, 1)",
     );
-    await insertMovement(db, 'm1', productId: 'p1', type: 'purchase', deltaMilli: 5000, totalCostMinor: 25000);
+    await insertMovement(db, 'm1', deltaMilli: 5000, totalCostMinor: 25000);
 
     sales = DriftSalesRepository(db, _NoSettings());
     taxLines = TaxLineService(repository: DriftTaxRepository(db));
     final events = DriftAuditEventRepository(db);
-    final clock = StepClock(DateTime.utc(2026, 12, 1));
+    final clock = StepClock(DateTime.utc(2026, 12));
     final recorder = AuditRecorder(
       repository: events,
       actors: SettingsAuditActorProvider(db),
@@ -196,8 +196,8 @@ void main() {
     );
 
     // Two posted invoices in different financial years.
-    await postInvoice('inv1', 'INV-1', DateTime.utc(2026, 6, 1)); // FY 2026-27
-    await postInvoice('inv2', 'INV-2', DateTime.utc(2025, 8, 1)); // FY 2025-26
+    await postInvoice('inv1', 'INV-1', DateTime.utc(2026, 6)); // FY 2026-27
+    await postInvoice('inv2', 'INV-2', DateTime.utc(2025, 8)); // FY 2025-26
   });
 
   tearDown(() => db.close());
@@ -213,26 +213,26 @@ void main() {
     final invoices = files['$root/sales/sales_invoices.csv']!;
     expect(invoices, contains('INV-1'));
     expect(invoices, isNot(contains('INV-2')));
-    expect(files['$root/sales/sales_invoice_items.csv']!, contains('CGST + SGST'));
-    expect(files['$root/sales/sales_invoice_items.csv']!, contains('8471'));
+    expect(files['$root/sales/sales_invoice_items.csv'], contains('CGST + SGST'));
+    expect(files['$root/sales/sales_invoice_items.csv'], contains('8471'));
 
     // Tax summary: components with exact figures (2 x 100.00 at 9% + 9%).
     final tax = files['$root/taxation/tax_summaries.csv']!;
     expect(tax, contains('sales,CGST,cgst,900,1,20000,1800'));
     expect(tax, contains('sales,SGST,sgst,900,1,20000,1800'));
-    expect(files['$root/taxation/treatment_summaries.csv']!, contains('sales,standard_rated,1,20000,3600'));
-    expect(files['$root/taxation/invoice_tax_components.csv']!, contains('INV-1'));
+    expect(files['$root/taxation/treatment_summaries.csv'], contains('sales,standard_rated,1,20000,3600'));
+    expect(files['$root/taxation/invoice_tax_components.csv'], contains('INV-1'));
 
     // HSN summary.
-    expect(files['$root/taxation/hsn_summaries.csv']!, contains('sales,hsn,8471,Computers,pcs,1,2000,20000,3600,23600'));
+    expect(files['$root/taxation/hsn_summaries.csv'], contains('sales,hsn,8471,Computers,pcs,1,2000,20000,3600,23600'));
 
     // Tax configuration and classifications.
-    expect(files['$root/taxation/tax_configurations.csv']!, contains('CGST'));
-    expect(files['$root/master_data/product_classifications.csv']!, contains('8471'));
+    expect(files['$root/taxation/tax_configurations.csv'], contains('CGST'));
+    expect(files['$root/master_data/product_classifications.csv'], contains('8471'));
 
     // Inventory and the audit trail.
-    expect(files['$root/inventory/inventory_balances.csv']!, contains('quantity_on_hand_milli'));
-    expect(files['$root/inventory/stock_movements.csv']!, contains('quantity_delta_milli'));
+    expect(files['$root/inventory/inventory_balances.csv'], contains('quantity_on_hand_milli'));
+    expect(files['$root/inventory/stock_movements.csv'], contains('quantity_delta_milli'));
     final events = files['$root/audit/audit_events.csv']!;
     expect(events, contains('audit.chain_started'));
     expect(events, contains('sales_invoice.posted'));
@@ -249,7 +249,7 @@ void main() {
     final movements = files['Inventrix_Audit_Export/inventory/stock_movements.csv']!;
     expect(movements, contains('m1'));
     expect(movements, contains('1970-01-01T00:00:00.001Z')); // epoch ms shown as ISO UTC
-    expect(files['Inventrix_Audit_Export/inventory/inventory_valuation.csv']!, contains('average_unit_cost_minor'));
+    expect(files['Inventrix_Audit_Export/inventory/inventory_valuation.csv'], contains('average_unit_cost'));
   });
 
   test('all dates includes both invoices', () async {
@@ -262,7 +262,7 @@ void main() {
   test('a custom range includes both ends of the boundary day', () async {
     final r = await export(
       req(
-        ExportPeriod.custom(DateTime.utc(2025, 8, 1), DateTime.utc(2025, 8, 1)),
+        ExportPeriod.custom(DateTime.utc(2025, 8), DateTime.utc(2025, 8)),
         datasets: {ExportDataset.salesInvoices},
       ),
     );
@@ -287,7 +287,7 @@ void main() {
   test('the tax configuration can change and the posted invoice export does not', () async {
     final before = await export(req(const ExportPeriod.all(), datasets: {ExportDataset.salesInvoices, ExportDataset.taxSummaries}));
     final a = await textFiles(before.valueOrNull!.fileName);
-    await db.customStatement('UPDATE tax_components SET rate_basis_points = 2500, name = \'Renamed\'');
+    await db.customStatement("UPDATE tax_components SET rate_basis_points = 2500, name = 'Renamed'");
     await db.customStatement('UPDATE tax_rules SET is_active = 0');
     final after = await export(req(const ExportPeriod.all(), datasets: {ExportDataset.salesInvoices, ExportDataset.taxSummaries}));
     final b = await textFiles(after.valueOrNull!.fileName);

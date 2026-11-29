@@ -388,7 +388,7 @@ class PaymentFixture {
       customerId: customerId,
       customerName: 'Acme Traders',
       status: status,
-      invoiceDate: date ?? DateTime.utc(2026, 3, 1),
+      invoiceDate: date ?? DateTime.utc(2026, 3),
       dueDate: dueDate,
       lines: const [],
       totals: SalesTotals(
@@ -421,7 +421,7 @@ class PaymentFixture {
       supplierId: 's1',
       supplierName: 'Bolt Supplies',
       status: DocumentStatus.posted,
-      invoiceDate: date ?? DateTime.utc(2026, 3, 1),
+      invoiceDate: date ?? DateTime.utc(2026, 3),
       dueDate: dueDate,
       lines: const [],
       totals: PurchaseTotals(

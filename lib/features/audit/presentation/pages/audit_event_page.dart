@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -11,9 +10,9 @@ import 'package:inventrix/features/audit/presentation/bloc/audit_event_cubit.dar
 import 'package:inventrix/features/audit/presentation/support/audit_labels.dart';
 import 'package:inventrix/features/audit/presentation/widgets/audit_event_tile.dart';
 import 'package:inventrix/features/audit/presentation/widgets/value_diff.dart';
-import 'package:inventrix/shared/presentation/snackbar.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The full record of one audit event.
 class AuditEventPage extends StatelessWidget {

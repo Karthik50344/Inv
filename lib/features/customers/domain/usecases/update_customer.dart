@@ -1,3 +1,4 @@
+import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/core/result/result.dart';
 import 'package:inventrix/core/services/clock.dart';
 import 'package:inventrix/features/customers/domain/entities/customer.dart';
@@ -28,6 +29,13 @@ final class UpdateCustomer {
     final existing = loaded.valueOrNull;
     if (existing == null) {
       return Result.failure(loaded.failureOrNull!);
+    }
+    if (existing.isWalkIn) {
+      return const Result.failure(
+        ValidationFailure(
+          'The walk-in customer is built in and cannot be edited.',
+        ),
+      );
     }
     final currencyResult = await _settings.getCurrencyConfig();
     final currency = currencyResult.valueOrNull;

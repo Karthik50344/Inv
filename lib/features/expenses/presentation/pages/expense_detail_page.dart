@@ -1,5 +1,4 @@
 import 'package:file_picker/file_picker.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/route_names.dart';
@@ -13,9 +12,9 @@ import 'package:inventrix/features/expenses/presentation/bloc/expense_detail_cub
 import 'package:inventrix/features/expenses/presentation/widgets/expense_formatters.dart';
 import 'package:inventrix/features/products/presentation/bloc/product_detail_cubit.dart';
 import 'package:inventrix/shared/domain/enums/document_status.dart';
-import 'package:inventrix/shared/presentation/snackbar.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
 import 'package:inventrix/shared/presentation/widgets/void_reason_dialog.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// An expense with its actions: edit, post, cancel, void and receipts.
 class ExpenseDetailPage extends StatelessWidget {

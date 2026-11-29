@@ -1,12 +1,12 @@
 import 'package:inventrix/core/result/result.dart';
 import 'package:inventrix/core/services/clock.dart';
+import 'package:inventrix/core/services/id_generator.dart';
+import 'package:inventrix/core/services/transaction_runner.dart';
 import 'package:inventrix/features/products/domain/entities/product.dart';
 import 'package:inventrix/features/products/domain/entities/product_draft.dart';
 import 'package:inventrix/features/products/domain/repositories/product_repository.dart';
-import 'package:inventrix/core/services/id_generator.dart';
 import 'package:inventrix/features/products/domain/services/product_audit.dart';
 import 'package:inventrix/features/products/domain/services/product_validator.dart';
-import 'package:inventrix/core/services/transaction_runner.dart';
 import 'package:inventrix/shared/domain/audit/audit_log_repository.dart';
 
 /// Validates and updates an existing product.

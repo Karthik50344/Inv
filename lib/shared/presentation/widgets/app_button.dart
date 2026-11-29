@@ -75,7 +75,7 @@ class AppButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final VoidCallback? callback = onPressed == null
+    final callback = onPressed == null
         ? null
         : (loading ? _ignore : onPressed);
     final leading = loading

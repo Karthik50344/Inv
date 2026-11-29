@@ -34,8 +34,8 @@ void main() {
   setUp(() async {
     h = ExportHarness();
     final record = (await h.useCase(
-      ExportRequest(
-        period: const ExportPeriod.all(),
+      const ExportRequest(
+        period: ExportPeriod.all(),
         datasets: {ExportDataset.products},
         format: ExportFormat.zip,
       ),

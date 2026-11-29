@@ -141,7 +141,7 @@ void main() {
             taxProfileId: 'tp-migrated',
             taxCategoryId: 'tc-t18',
             transactionType: TaxTransactionType.sale,
-            transactionDate: DateTime.utc(2026, 6, 1),
+            transactionDate: DateTime.utc(2026, 6),
             pricingMode: PricingMode.exclusive,
             sellerLocation: const TaxLocation(countryCode: 'ZZ'),
             placeOfSupply: const TaxLocation(countryCode: 'ZZ'),

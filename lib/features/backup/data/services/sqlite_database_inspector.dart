@@ -61,7 +61,7 @@ final class SqliteDatabaseInspector implements DatabaseInspector {
       }
       return Result.success(
         DatabaseInspection(
-          schemaVersion: version as int,
+          schemaVersion: version! as int,
           integrityMessages: integrity,
           foreignKeyViolations: violations,
           recordCounts: counts,

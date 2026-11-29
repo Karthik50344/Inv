@@ -12,7 +12,7 @@ String csv(ExportTable t) => utf8.decode(CsvEncoder.encode(t, withBom: false));
 void main() {
   group('CSV', () {
     test('header, rows, CRLF line ends and a byte-order mark', () {
-      final t = ExportTable(path: 'a.csv', headers: ['id', 'qty'], rows: [
+      const t = ExportTable(path: 'a.csv', headers: ['id', 'qty'], rows: [
         ['x', 1],
         ['y', 2],
       ]);
@@ -21,7 +21,7 @@ void main() {
     });
 
     test('commas, quotes and line breaks are quoted', () {
-      final t = ExportTable(path: 'a.csv', headers: ['n'], rows: [
+      const t = ExportTable(path: 'a.csv', headers: ['n'], rows: [
         ['Smith, John'],
         ['say "hi"'],
         ['two\nlines'],
@@ -30,14 +30,14 @@ void main() {
     });
 
     test('null is empty and numbers stay numbers', () {
-      final t = ExportTable(path: 'a.csv', headers: ['a', 'b', 'c'], rows: [
+      const t = ExportTable(path: 'a.csv', headers: ['a', 'b', 'c'], rows: [
         [null, -5, 1.5],
       ]);
       expect(csv(t), 'a,b,c\r\n,-5,1.5\r\n');
     });
 
     test('text that could run as a formula is neutralised, numbers are not', () {
-      final t = ExportTable(path: 'a.csv', headers: ['n'], rows: [
+      const t = ExportTable(path: 'a.csv', headers: ['n'], rows: [
         ['=SUM(A1)'],
         ['+1'],
         ['-1'],
@@ -49,11 +49,11 @@ void main() {
     });
 
     test('an empty table still has its header', () {
-      expect(csv(ExportTable(path: 'a.csv', headers: ['a', 'b'], rows: [])), 'a,b\r\n');
+      expect(csv(const ExportTable(path: 'a.csv', headers: ['a', 'b'], rows: [])), 'a,b\r\n');
     });
 
     test('non-English text survives', () {
-      final t = ExportTable(path: 'a.csv', headers: ['n'], rows: [['नमस्ते']]);
+      const t = ExportTable(path: 'a.csv', headers: ['n'], rows: [['नमस्ते']]);
       expect(csv(t), 'n\r\nनमस्ते\r\n');
     });
   });
@@ -75,11 +75,11 @@ void main() {
     });
 
     test('the end date is inclusive down to the last millisecond', () {
-      final p = ExportPeriod.custom(DateTime.utc(2026, 6, 1), DateTime.utc(2026, 6, 30, 15));
-      expect(p.fromMs, DateTime.utc(2026, 6, 1).millisecondsSinceEpoch);
+      final p = ExportPeriod.custom(DateTime.utc(2026, 6), DateTime.utc(2026, 6, 30, 15));
+      expect(p.fromMs, DateTime.utc(2026, 6).millisecondsSinceEpoch);
       expect(
         p.toMsInclusive,
-        DateTime.utc(2026, 7, 1).millisecondsSinceEpoch - 1,
+        DateTime.utc(2026, 7).millisecondsSinceEpoch - 1,
       );
     });
 
@@ -106,8 +106,8 @@ void main() {
 
     test('has the parts of a valid workbook and one sheet per table', () {
       final bytes = const XmlXlsxWriter().write([
-        ExportTable(path: 'a/one.csv', headers: ['id', 'n'], rows: [['x', 5]]),
-        ExportTable(path: 'a/two.csv', headers: ['q'], rows: []),
+        const ExportTable(path: 'a/one.csv', headers: ['id', 'n'], rows: [['x', 5]]),
+        const ExportTable(path: 'a/two.csv', headers: ['q'], rows: []),
       ]);
       final parts = read(bytes);
       expect(
@@ -131,7 +131,7 @@ void main() {
     test('text is stored as text, never as a formula, and is escaped', () {
       final parts = read(
         const XmlXlsxWriter().write([
-          ExportTable(path: 'a.csv', headers: ['n'], rows: [
+          const ExportTable(path: 'a.csv', headers: ['n'], rows: [
             ['=1+1'],
             ['<b>&"</b>'],
           ]),
@@ -147,7 +147,7 @@ void main() {
     test('control characters that XML forbids are removed', () {
       final parts = read(
         const XmlXlsxWriter().write([
-          ExportTable(path: 'a.csv', headers: ['n'], rows: [['a\x01b']]),
+          const ExportTable(path: 'a.csv', headers: ['n'], rows: [['a\x01b']]),
         ]),
       );
       expect(parts['xl/worksheets/sheet1.xml'], contains('>ab<'));
@@ -167,15 +167,15 @@ void main() {
     test('sheets with the same name get unique names and long names are cut', () {
       final parts = read(
         const XmlXlsxWriter().write([
-          ExportTable(path: 'x/same.csv', headers: ['a'], rows: []),
-          ExportTable(path: 'y/same.csv', headers: ['a'], rows: []),
+          const ExportTable(path: 'x/same.csv', headers: ['a'], rows: []),
+          const ExportTable(path: 'y/same.csv', headers: ['a'], rows: []),
           ExportTable(path: 'z/${'long' * 20}.csv', headers: ['a'], rows: []),
         ]),
       );
       final wb = parts['xl/workbook.xml']!;
       expect(wb, contains('name="same"'));
       expect(wb, contains('name="same_2"'));
-      final names = RegExp(r'name="([^"]+)"').allMatches(wb).map((m) => m.group(1)!);
+      final names = RegExp('name="([^"]+)"').allMatches(wb).map((m) => m.group(1)!);
       expect(names.every((n) => n.length <= 31), isTrue);
     });
   });

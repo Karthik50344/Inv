@@ -17,7 +17,7 @@ final class ArchiveExportZipCodec implements ExportZipCodec {
     for (final name in names) {
       archive.addFile(ArchiveFile.bytes(name, files[name]!));
     }
-    final List<int>? encoded = ZipEncoder().encode(archive);
+    final encoded = ZipEncoder().encode(archive);
     return Uint8List.fromList(encoded ?? const <int>[]);
   }
 

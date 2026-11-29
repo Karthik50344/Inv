@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventrix/core/errors/failure.dart';
+import 'package:inventrix/features/products/presentation/bloc/product_detail_cubit.dart';
+import 'package:inventrix/features/products/presentation/bloc/product_form_state.dart';
 import 'package:inventrix/features/suppliers/domain/usecases/archive_supplier.dart';
 import 'package:inventrix/features/suppliers/domain/usecases/create_supplier.dart';
 import 'package:inventrix/features/suppliers/domain/usecases/restore_supplier.dart';
@@ -8,8 +10,6 @@ import 'package:inventrix/features/suppliers/presentation/bloc/supplier_bloc.dar
 import 'package:inventrix/features/suppliers/presentation/bloc/supplier_detail_cubit.dart';
 import 'package:inventrix/features/suppliers/presentation/bloc/supplier_event.dart';
 import 'package:inventrix/features/suppliers/presentation/bloc/supplier_form_cubit.dart';
-import 'package:inventrix/features/products/presentation/bloc/product_detail_cubit.dart';
-import 'package:inventrix/features/products/presentation/bloc/product_form_state.dart';
 import 'package:inventrix/shared/domain/services/party_validation.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 

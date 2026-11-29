@@ -80,7 +80,7 @@ void main() {
   }) => ExpenseDraftInput(
     id: id,
     categoryId: category,
-    expenseDate: date ?? DateTime.utc(2026, 1, 1),
+    expenseDate: date ?? DateTime.utc(2026),
     description: description,
     amount: amount,
     methodId: 'pm-cash',
@@ -165,7 +165,7 @@ void main() {
     expect(e.description, 'Shop rent');
     expect(e.categoryName, 'Rent');
     expect(e.methodName, 'Cash');
-    expect(e.expenseDate, DateTime.utc(2026, 1, 1));
+    expect(e.expenseDate, DateTime.utc(2026));
     expect(e.amounts.total, inr(100000));
     expect(e.number, isNull);
   });
@@ -210,7 +210,7 @@ void main() {
       final id = await draftId();
       await post(id);
       final range = ExpenseReportFilter(
-        from: DateTime.utc(2026, 1, 1),
+        from: DateTime.utc(2026),
         to: DateTime.utc(2026, 1, 31),
       );
       expect((await expenses.report(range)).valueOrNull!.total, inr(100000));
@@ -255,7 +255,7 @@ void main() {
       ('ec-rent', '1000.00', DateTime.utc(2026, 1, 5)),
       ('ec-rent', '250.50', DateTime.utc(2026, 1, 20)),
       ('ec-utilities', '99.99', DateTime.utc(2026, 1, 31)),
-      ('ec-utilities', '500.00', DateTime.utc(2026, 2, 1)),
+      ('ec-utilities', '500.00', DateTime.utc(2026, 2)),
     ]) {
       await post(
         await draftId(
@@ -265,7 +265,7 @@ void main() {
     }
     final january = (await expenses.report(
       ExpenseReportFilter(
-        from: DateTime.utc(2026, 1, 1),
+        from: DateTime.utc(2026),
         to: DateTime.utc(2026, 1, 31),
       ),
     )).valueOrNull!;
@@ -293,7 +293,7 @@ void main() {
       );
       final r = (await expenses.report(
         ExpenseReportFilter(
-          from: DateTime.utc(2026, 1, 1),
+          from: DateTime.utc(2026),
           to: DateTime.utc(2026, 1, 31),
         ),
       )).valueOrNull!;

@@ -1,6 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:inventrix/features/categories/domain/repositories/category_repository.dart';
-import 'package:inventrix/features/products/domain/entities/product_filter.dart';
 import 'package:inventrix/features/products/domain/repositories/image_storage.dart';
 import 'package:inventrix/features/products/domain/repositories/product_repository.dart';
 import 'package:inventrix/features/products/domain/repositories/unit_repository.dart';
@@ -74,7 +73,7 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
 
   Future<void> _load(Emitter<ProductState> emit) async {
     emit(state.copyWith(status: ViewStatus.loading));
-    final ProductFilter filter = state.filter;
+    final filter = state.filter;
     final categories = await _categories.search();
     final units = await _units.search(includeArchived: true);
     final products = await _products.search(filter);

@@ -1,6 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/app/theme/app_theme_extensions.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Heading of a group of cards or rows, with an optional "View all" action.
 class AppSectionHeader extends StatelessWidget {
@@ -41,7 +41,7 @@ class AppSectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final Widget? end =
+    final end =
         trailing ??
         (onAction == null || actionLabel == null
             ? null
@@ -76,7 +76,7 @@ class AppSectionHeader extends StatelessWidget {
               ],
             ),
           ),
-          if (end != null) end,
+          ?end,
         ],
       ),
     );

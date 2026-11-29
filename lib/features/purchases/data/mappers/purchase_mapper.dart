@@ -1,16 +1,16 @@
 import 'package:drift/drift.dart';
-import 'package:inventrix/features/product_classification/domain/entities/product_classification.dart';
-import 'package:inventrix/features/taxation/domain/entities/line_tax_snapshot.dart';
 import 'package:inventrix/core/database/app_database.dart';
 import 'package:inventrix/core/utils/epoch.dart';
-import 'package:inventrix/shared/domain/value_objects/line_amounts.dart';
+import 'package:inventrix/features/product_classification/domain/entities/product_classification.dart';
 import 'package:inventrix/features/purchases/domain/entities/purchase_invoice.dart';
 import 'package:inventrix/features/purchases/domain/entities/purchase_line.dart';
 import 'package:inventrix/features/purchases/domain/entities/purchase_summary.dart';
 import 'package:inventrix/features/purchases/domain/entities/purchase_totals.dart';
+import 'package:inventrix/features/taxation/domain/entities/line_tax_snapshot.dart';
 import 'package:inventrix/shared/domain/enums/document_status.dart';
 import 'package:inventrix/shared/domain/value_objects/currency_config.dart';
 import 'package:inventrix/shared/domain/value_objects/discount.dart';
+import 'package:inventrix/shared/domain/value_objects/line_amounts.dart';
 import 'package:inventrix/shared/domain/value_objects/quantity.dart';
 
 /// The currency an invoice was created in (its own snapshot, not the

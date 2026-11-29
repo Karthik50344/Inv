@@ -155,7 +155,6 @@ final class SaveExpenseDraft {
         Validators.requiredText(
           input.description,
           label: 'Description',
-          maxLength: 120,
         ),
       )
       ..add(
@@ -172,7 +171,7 @@ final class SaveExpenseDraft {
       )
       ..add(
         'notes',
-        Validators.optionalText(input.notes, label: 'Notes', maxLength: 500),
+        Validators.optionalText(input.notes, label: 'Notes'),
       );
 
     // Amount.

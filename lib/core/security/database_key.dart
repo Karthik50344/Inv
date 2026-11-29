@@ -6,11 +6,17 @@ import 'dart:typed_data';
 /// The key is only ever written to platform secure storage. [toString] never
 /// shows the bytes, so the key cannot leak into logs by accident.
 final class SecretKey256 {
+
   /// Wraps [bytes], which must be exactly [length] bytes.
   SecretKey256(List<int> bytes) : _bytes = Uint8List.fromList(bytes) {
     if (_bytes.length != length) {
       throw ArgumentError.value(_bytes.length, 'bytes.length', 'Must be 32');
     }
+  }
+  /// Generates a key from a cryptographically secure random source.
+  factory SecretKey256.generate([Random? random]) {
+    final source = random ?? Random.secure();
+    return SecretKey256(List<int>.generate(length, (_) => source.nextInt(256)));
   }
 
   /// Creates a key from 64 hexadecimal characters; `null` when malformed.
@@ -23,12 +29,6 @@ final class SecretKey256 {
       bytes[i] = int.parse(hex.substring(i * 2, i * 2 + 2), radix: 16);
     }
     return SecretKey256(bytes);
-  }
-
-  /// Generates a key from a cryptographically secure random source.
-  factory SecretKey256.generate([Random? random]) {
-    final source = random ?? Random.secure();
-    return SecretKey256(List<int>.generate(length, (_) => source.nextInt(256)));
   }
 
   /// Key size in bytes.

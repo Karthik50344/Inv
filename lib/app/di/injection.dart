@@ -1,9 +1,9 @@
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/di/register_backup.dart';
-import 'package:inventrix/app/di/register_exports.dart';
 import 'package:inventrix/app/di/register_blocs.dart';
 import 'package:inventrix/app/di/register_core.dart';
+import 'package:inventrix/app/di/register_exports.dart';
 import 'package:inventrix/app/di/register_repositories.dart';
 import 'package:inventrix/app/di/register_usecases.dart';
 import 'package:inventrix/app/router/app_router.dart';

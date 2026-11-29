@@ -5,16 +5,21 @@ import 'package:inventrix/core/result/result.dart';
 import 'package:inventrix/features/credit/domain/entities/credit_check.dart';
 import 'package:inventrix/features/credit/domain/entities/credit_override.dart';
 import 'package:inventrix/features/credit/domain/services/credit_limit_guard.dart';
+import 'package:inventrix/features/customers/domain/entities/customer.dart';
+import 'package:inventrix/features/customers/domain/repositories/walk_in_credit_policy.dart';
 import 'package:inventrix/features/payments/domain/entities/party_type.dart';
-import 'package:inventrix/shared/domain/enums/document_status.dart';
+import 'package:inventrix/features/payments/domain/entities/payment_method.dart';
+import 'package:inventrix/features/payments/domain/repositories/payment_method_repository.dart';
 import 'package:inventrix/features/products/presentation/bloc/product_detail_cubit.dart';
 import 'package:inventrix/features/sales/domain/entities/sales_invoice.dart';
 import 'package:inventrix/features/sales/domain/repositories/sales_repository.dart';
 import 'package:inventrix/features/sales/domain/usecases/post_sale.dart';
+import 'package:inventrix/features/sales/domain/usecases/post_walk_in_sale.dart';
 import 'package:inventrix/features/sales/domain/usecases/share_invoice_pdf.dart';
 import 'package:inventrix/features/sales/domain/usecases/transition_sale.dart';
 import 'package:inventrix/features/sales/domain/usecases/void_sale.dart';
 import 'package:inventrix/features/settings/domain/repositories/settings_repository.dart';
+import 'package:inventrix/shared/domain/enums/document_status.dart';
 
 /// State of the sale detail screen.
 final class SalesDetailState extends Equatable {
@@ -27,6 +32,8 @@ final class SalesDetailState extends Equatable {
     this.message,
     this.credit,
     this.creditBlock,
+    this.paymentMethods = const [],
+    this.walkInCreditAllowed = false,
   });
 
   /// Load status.
@@ -51,6 +58,15 @@ final class SalesDetailState extends Equatable {
   /// offers an override.
   final CreditLimitExceededFailure? creditBlock;
 
+  /// Payment methods to choose from when posting a counter sale.
+  final List<PaymentMethod> paymentMethods;
+
+  /// Whether the business allows credit sales to the walk-in customer.
+  final bool walkInCreditAllowed;
+
+  /// Whether this is a counter sale to the built-in walk-in customer.
+  bool get isWalkInSale => invoice?.customerId == Customer.walkInId;
+
   /// Copy with changes; [message] is cleared unless provided.
   SalesDetailState copyWith({
     DetailStatus? status,
@@ -61,6 +77,8 @@ final class SalesDetailState extends Equatable {
     CreditCheck? credit,
     bool clearCredit = false,
     CreditLimitExceededFailure? creditBlock,
+    List<PaymentMethod>? paymentMethods,
+    bool? walkInCreditAllowed,
   }) => SalesDetailState(
     status: status ?? this.status,
     invoice: invoice ?? this.invoice,
@@ -69,6 +87,8 @@ final class SalesDetailState extends Equatable {
     message: message,
     credit: clearCredit ? null : (credit ?? this.credit),
     creditBlock: creditBlock,
+    paymentMethods: paymentMethods ?? this.paymentMethods,
+    walkInCreditAllowed: walkInCreditAllowed ?? this.walkInCreditAllowed,
   );
 
   @override
@@ -80,6 +100,8 @@ final class SalesDetailState extends Equatable {
     message,
     credit,
     creditBlock,
+    paymentMethods,
+    walkInCreditAllowed,
   ];
 }
 
@@ -91,9 +113,10 @@ class SalesDetailCubit extends Cubit<SalesDetailState> {
     required SettingsRepository settings,
     required TransitionSale transition,
     required PostSale post,
-    CreditLimitGuard? credit,
-    required VoidSale voidSale,
-    required ShareInvoicePdf shareInvoice,
+    required VoidSale voidSale, required ShareInvoicePdf shareInvoice, CreditLimitGuard? credit,
+    PostWalkInSale? postWalkIn,
+    PaymentMethodRepository? paymentMethods,
+    WalkInCreditPolicy? walkInPolicy,
   }) : _sales = sales,
        _settings = settings,
        _transition = transition,
@@ -101,6 +124,9 @@ class SalesDetailCubit extends Cubit<SalesDetailState> {
        _credit = credit,
        _void = voidSale,
        _share = shareInvoice,
+       _postWalkIn = postWalkIn,
+       _paymentMethods = paymentMethods,
+       _walkInPolicy = walkInPolicy,
        super(const SalesDetailState());
 
   final SalesRepository _sales;
@@ -110,6 +136,9 @@ class SalesDetailCubit extends Cubit<SalesDetailState> {
   final CreditLimitGuard? _credit;
   final VoidSale _void;
   final ShareInvoicePdf _share;
+  final PostWalkInSale? _postWalkIn;
+  final PaymentMethodRepository? _paymentMethods;
+  final WalkInCreditPolicy? _walkInPolicy;
   String? _id;
 
   /// Loads sale [id]; unknown ids end in [DetailStatus.notFound].
@@ -140,6 +169,7 @@ class SalesDetailCubit extends Cubit<SalesDetailState> {
         approvalRequired: approval.valueOrNull ?? false,
       ),
     );
+    await _loadWalkInOptions();
     await _previewCredit();
   }
 
@@ -167,10 +197,25 @@ class SalesDetailCubit extends Cubit<SalesDetailState> {
   ///
   /// With a [creditOverride] a sale that exceeds the customer's credit limit
   /// is posted anyway and the override is recorded.
-  Future<void> post({CreditOverrideRequest? creditOverride}) => _run(
-    () => _post(_requireId, creditOverride: creditOverride),
-    'Posted. Stock has been reduced',
-  );
+  ///
+  /// For a counter sale to the walk-in customer, [walkInPaymentMethodId] is
+  /// the method the customer paid with: the payment is recorded together
+  /// with the posting. Leave it `null` only to sell on credit (when the
+  /// business allows it).
+  Future<void> post({
+    CreditOverrideRequest? creditOverride,
+    String? walkInPaymentMethodId,
+  }) => _run(() {
+    final walkIn = _postWalkIn;
+    if (walkIn != null && state.isWalkInSale) {
+      return walkIn(
+        _requireId,
+        paymentMethodId: walkInPaymentMethodId,
+        creditOverride: creditOverride,
+      );
+    }
+    return _post(_requireId, creditOverride: creditOverride);
+  }, 'Posted. Stock has been reduced');
 
   /// Voids the posted sale, reversing its stock.
   Future<void> voidSale(String reason) => _run(
@@ -224,6 +269,27 @@ class SalesDetailCubit extends Cubit<SalesDetailState> {
         failure is CreditLimitExceededFailure
             ? state.copyWith(busy: false, creditBlock: failure)
             : state.copyWith(busy: false, message: failure.userMessage),
+      ),
+    );
+  }
+
+  /// Loads what the post dialog of a counter sale needs.
+  Future<void> _loadWalkInOptions() async {
+    final invoice = state.invoice;
+    if (invoice == null ||
+        invoice.customerId != Customer.walkInId ||
+        !invoice.status.canTransitionTo(DocumentStatus.posted)) {
+      return;
+    }
+    final methods = await _paymentMethods?.list();
+    final allowed = await _walkInPolicy?.isCreditAllowed();
+    if (isClosed) {
+      return;
+    }
+    emit(
+      state.copyWith(
+        paymentMethods: methods?.valueOrNull,
+        walkInCreditAllowed: allowed?.valueOrNull ?? false,
       ),
     );
   }

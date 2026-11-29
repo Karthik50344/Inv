@@ -1,15 +1,14 @@
-import 'package:inventrix/features/credit/presentation/bloc/party_credit_cubit.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
-import 'package:inventrix/features/taxation/presentation/bloc/tax_settings_cubit.dart';
-import 'package:inventrix/features/taxation/presentation/pages/tax_list_page.dart';
-import 'package:inventrix/features/taxation/presentation/pages/tax_rule_page.dart';
-import 'package:inventrix/features/taxation/presentation/pages/tax_settings_page.dart';
+import 'package:inventrix/app/router/more_destinations.dart';
+import 'package:inventrix/app/router/route_names.dart';
+import 'package:inventrix/app/router/route_paths.dart';
+import 'package:inventrix/app/shell/app_shell.dart';
+import 'package:inventrix/app/shell/coming_soon_page.dart';
+import 'package:inventrix/app/shell/more_page.dart';
+import 'package:inventrix/app/shell/not_found_page.dart';
 import 'package:inventrix/core/services/clock.dart';
-import 'package:inventrix/features/products/presentation/bloc/product_tax_cubit.dart';
-import 'package:inventrix/features/products/presentation/pages/product_tax_page.dart';
 import 'package:inventrix/features/audit/presentation/bloc/audit_center_cubit.dart';
 import 'package:inventrix/features/audit/presentation/bloc/audit_event_cubit.dart';
 import 'package:inventrix/features/audit/presentation/bloc/audit_integrity_cubit.dart';
@@ -25,18 +24,12 @@ import 'package:inventrix/features/auditor_exports/presentation/pages/export_det
 import 'package:inventrix/features/auditor_exports/presentation/pages/export_history_page.dart';
 import 'package:inventrix/features/auditor_exports/presentation/pages/export_wizard_page.dart';
 import 'package:inventrix/features/auditor_exports/presentation/support/export_preset.dart';
-import 'package:inventrix/app/router/more_destinations.dart';
-import 'package:inventrix/app/router/route_names.dart';
-import 'package:inventrix/app/router/route_paths.dart';
-import 'package:inventrix/app/shell/app_shell.dart';
-import 'package:inventrix/app/shell/coming_soon_page.dart';
-import 'package:inventrix/app/shell/more_page.dart';
-import 'package:inventrix/app/shell/not_found_page.dart';
 import 'package:inventrix/features/backup/presentation/bloc/backup_bloc.dart';
 import 'package:inventrix/features/backup/presentation/bloc/backup_event.dart';
 import 'package:inventrix/features/backup/presentation/pages/backup_page.dart';
 import 'package:inventrix/features/categories/presentation/bloc/category_cubit.dart';
 import 'package:inventrix/features/categories/presentation/pages/categories_page.dart';
+import 'package:inventrix/features/credit/presentation/bloc/party_credit_cubit.dart';
 import 'package:inventrix/features/customers/presentation/bloc/customer_bloc.dart';
 import 'package:inventrix/features/customers/presentation/bloc/customer_detail_cubit.dart';
 import 'package:inventrix/features/customers/presentation/bloc/customer_event.dart';
@@ -59,8 +52,6 @@ import 'package:inventrix/features/expenses/presentation/pages/expense_form_page
 import 'package:inventrix/features/expenses/presentation/pages/expense_report_page.dart';
 import 'package:inventrix/features/expenses/presentation/pages/expenses_page.dart';
 import 'package:inventrix/features/inventory/domain/entities/stock_filter.dart';
-import 'package:inventrix/features/onboarding/presentation/pages/intro_page.dart';
-import 'package:inventrix/features/onboarding/presentation/pages/setup_page.dart';
 import 'package:inventrix/features/inventory/domain/entities/stock_status.dart';
 import 'package:inventrix/features/inventory/presentation/bloc/inventory_bloc.dart';
 import 'package:inventrix/features/inventory/presentation/bloc/inventory_event.dart';
@@ -71,6 +62,8 @@ import 'package:inventrix/features/inventory/presentation/pages/inventory_page.d
 import 'package:inventrix/features/inventory/presentation/pages/reconciliation_page.dart';
 import 'package:inventrix/features/inventory/presentation/pages/stock_detail_page.dart';
 import 'package:inventrix/features/inventory/presentation/pages/stock_operation_page.dart';
+import 'package:inventrix/features/onboarding/presentation/pages/intro_page.dart';
+import 'package:inventrix/features/onboarding/presentation/pages/setup_page.dart';
 import 'package:inventrix/features/payments/domain/entities/party_type.dart';
 import 'package:inventrix/features/payments/presentation/bloc/balance_cubits.dart';
 import 'package:inventrix/features/payments/presentation/bloc/payment_detail_cubit.dart';
@@ -86,9 +79,11 @@ import 'package:inventrix/features/products/presentation/bloc/product_bloc.dart'
 import 'package:inventrix/features/products/presentation/bloc/product_detail_cubit.dart';
 import 'package:inventrix/features/products/presentation/bloc/product_event.dart';
 import 'package:inventrix/features/products/presentation/bloc/product_form_cubit.dart';
+import 'package:inventrix/features/products/presentation/bloc/product_tax_cubit.dart';
 import 'package:inventrix/features/products/presentation/bloc/unit_cubit.dart';
 import 'package:inventrix/features/products/presentation/pages/product_detail_page.dart';
 import 'package:inventrix/features/products/presentation/pages/product_form_page.dart';
+import 'package:inventrix/features/products/presentation/pages/product_tax_page.dart';
 import 'package:inventrix/features/products/presentation/pages/products_page.dart';
 import 'package:inventrix/features/products/presentation/pages/units_page.dart';
 import 'package:inventrix/features/purchases/presentation/bloc/purchase_bloc.dart';
@@ -131,8 +126,13 @@ import 'package:inventrix/features/suppliers/presentation/bloc/supplier_form_cub
 import 'package:inventrix/features/suppliers/presentation/pages/supplier_detail_page.dart';
 import 'package:inventrix/features/suppliers/presentation/pages/supplier_form_page.dart';
 import 'package:inventrix/features/suppliers/presentation/pages/suppliers_page.dart';
+import 'package:inventrix/features/taxation/presentation/bloc/tax_settings_cubit.dart';
+import 'package:inventrix/features/taxation/presentation/pages/tax_list_page.dart';
+import 'package:inventrix/features/taxation/presentation/pages/tax_rule_page.dart';
+import 'package:inventrix/features/taxation/presentation/pages/tax_settings_page.dart';
 import 'package:inventrix/shared/domain/enums/invoice_kind.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Builds the application [GoRouter].
 abstract final class AppRouter {
@@ -582,7 +582,7 @@ abstract final class AppRouter {
                           name: RouteNames.auditExports,
                           builder: (context, state) => BlocProvider(
                             create: (_) =>
-                                di<ExportListCubit>(param1: null)..load(),
+                                di<ExportListCubit>()..load(),
                             child: const ExportHistoryPage(),
                           ),
                           routes: [

@@ -3,7 +3,6 @@ import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/features/purchases/domain/entities/purchase_input.dart';
 import 'package:inventrix/shared/domain/services/document_kind.dart';
 
-import '../../support/domain_fixture.dart';
 import '../../support/purchase_fakes.dart';
 
 /// Posting uses the prefix and padding configured when the document is
@@ -14,9 +13,9 @@ void main() {
   setUp(() => f = PurchaseFixture());
 
   Future<String> postOne() async {
-    final p = (await f.addProduct(name: 'Hammer', purchase: '10')).id;
+    final p = (await f.addProduct()).id;
     final draft = await f.draft([
-      PurchaseLineInput(productId: p, quantity: '1', unitPrice: ''),
+      PurchaseLineInput(productId: p, quantity: '1'),
     ]);
     return (await f.post(draft.id)).valueOrNull!.number!;
   }
@@ -43,9 +42,9 @@ void main() {
   });
 
   test('a rolled-back posting does not consume a number', () async {
-    final p = (await f.addProduct(name: 'Hammer', purchase: '10')).id;
+    final p = (await f.addProduct()).id;
     final draft = await f.draft([
-      PurchaseLineInput(productId: p, quantity: '1', unitPrice: ''),
+      PurchaseLineInput(productId: p, quantity: '1'),
     ]);
     f.audit.recordFailure = const DatabaseFailure('boom');
     expect((await f.post(draft.id)).isFailure, isTrue);

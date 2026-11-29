@@ -6,7 +6,6 @@ import 'package:inventrix/features/credit/domain/entities/credit_check.dart';
 import 'package:inventrix/features/credit/domain/entities/credit_override.dart';
 import 'package:inventrix/features/credit/domain/services/credit_limit_guard.dart';
 import 'package:inventrix/features/payments/domain/entities/party_type.dart';
-import 'package:inventrix/shared/domain/enums/document_status.dart';
 import 'package:inventrix/features/products/presentation/bloc/product_detail_cubit.dart';
 import 'package:inventrix/features/purchases/domain/entities/purchase_invoice.dart';
 import 'package:inventrix/features/purchases/domain/repositories/purchase_repository.dart';
@@ -14,6 +13,7 @@ import 'package:inventrix/features/purchases/domain/usecases/post_purchase.dart'
 import 'package:inventrix/features/purchases/domain/usecases/transition_purchase.dart';
 import 'package:inventrix/features/purchases/domain/usecases/void_purchase.dart';
 import 'package:inventrix/features/settings/domain/repositories/settings_repository.dart';
+import 'package:inventrix/shared/domain/enums/document_status.dart';
 
 /// State of the purchase detail screen.
 final class PurchaseDetailState extends Equatable {
@@ -90,8 +90,7 @@ class PurchaseDetailCubit extends Cubit<PurchaseDetailState> {
     required SettingsRepository settings,
     required TransitionPurchase transition,
     required PostPurchase post,
-    CreditLimitGuard? credit,
-    required VoidPurchase voidPurchase,
+    required VoidPurchase voidPurchase, CreditLimitGuard? credit,
   }) : _purchases = purchases,
        _settings = settings,
        _transition = transition,

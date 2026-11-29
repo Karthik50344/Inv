@@ -222,8 +222,8 @@ void main() {
       await insertPurchaseInvoice(db, 'i1');
       await insertPurchaseItem(db, 'l1');
       await db.customStatement(
-        'UPDATE purchase_invoices SET status = \'posted\', number = \'PUR-000001\', '
-        'posted_at = 2 WHERE id = \'i1\'',
+        "UPDATE purchase_invoices SET status = 'posted', number = 'PUR-000001', "
+        "posted_at = 2 WHERE id = 'i1'",
       );
       final lineEdit = await failureOf(
         () => db.customStatement(
@@ -320,7 +320,6 @@ void main() {
       number: 'INV-000001',
       postedAt: 2,
       totalMinor: 1000,
-      netMinor: 1000,
       taxMinor: 0,
     );
     for (final table in [
@@ -394,7 +393,7 @@ void main() {
     final objects =
         (await db
                 .customSelect(
-                  "SELECT name FROM sqlite_master "
+                  'SELECT name FROM sqlite_master '
                   "WHERE type IN ('index', 'trigger')",
                 )
                 .get())
@@ -445,7 +444,7 @@ void main() {
       final objects =
           (await db
                   .customSelect(
-                    "SELECT name FROM sqlite_master "
+                    'SELECT name FROM sqlite_master '
                     "WHERE type IN ('index', 'trigger')",
                   )
                   .get())
@@ -482,7 +481,7 @@ void main() {
     final objects =
         (await db
                 .customSelect(
-                  "SELECT name FROM sqlite_master "
+                  'SELECT name FROM sqlite_master '
                   "WHERE name IN ('backup_history', 'idx_backup_history_created')",
                 )
                 .get())
@@ -530,7 +529,7 @@ void main() {
     expect(row.readNullable<int>('credit_limit_minor'), isNull); // no limit
     expect(row.readNullable<String>('credit_limit_currency'), isNull);
     await db.customStatement(
-      "UPDATE suppliers SET credit_limit_minor = 500, "
+      'UPDATE suppliers SET credit_limit_minor = 500, '
       "credit_limit_currency = 'INR' WHERE id = 's1'",
     );
     final negative = await failureOf(
@@ -571,4 +570,39 @@ void main() {
     await db.close();
   });
 
+  test('upgrading 14 -> 15 protects the walk-in customer, keeps data', () async {
+    var db = AppDatabase(NativeDatabase(file));
+    await db.initialize();
+    await insertCustomer(db, 'c1');
+    await db.customStatement(
+      'DROP TRIGGER trg_customers_walk_in_no_delete',
+    );
+    await db.customStatement('DROP TRIGGER trg_customers_walk_in_protect');
+    await db.customStatement('PRAGMA user_version = 14');
+    await db.close();
+
+    db = AppDatabase(NativeDatabase(file));
+    await db.initialize();
+    // Nothing was added or changed by the migration itself.
+    expect(await count(db, 'customers'), 1);
+    await db.customStatement(
+      'INSERT INTO customers (id, name, opening_balance_minor, created_at, '
+      "updated_at) VALUES ('sys-walk-in', 'Walk-in Customer', 0, 1, 1)",
+    );
+    final delete = await failureOf(
+      () => db.customStatement("DELETE FROM customers WHERE id = 'sys-walk-in'"),
+    );
+    expect(delete, isA<DatabaseFailure>());
+    final rename = await failureOf(
+      () => db.customStatement(
+        "UPDATE customers SET name = 'X' WHERE id = 'sys-walk-in'",
+      ),
+    );
+    expect(rename, isA<DatabaseFailure>());
+    // Other customers are not affected by the triggers.
+    await db.customStatement("UPDATE customers SET name = 'Y' WHERE id = 'c1'");
+    await db.customStatement("DELETE FROM customers WHERE id = 'c1'");
+    expect(await count(db, 'customers'), 1);
+    await db.close();
+  });
 }

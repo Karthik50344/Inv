@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/route_names.dart';
@@ -11,6 +10,7 @@ import 'package:inventrix/features/sales/presentation/widgets/sales_status_chip.
 import 'package:inventrix/shared/domain/enums/document_status.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Sales invoices with search, status filter and the approval switch.
 class SalesPage extends StatelessWidget {
@@ -199,7 +199,7 @@ class _StatusFilters extends StatelessWidget {
 
   final DocumentStatus? selected;
 
-  static const _statuses = [
+  static const List<DocumentStatus> _statuses = [
     DocumentStatus.draft,
     DocumentStatus.pendingApproval,
     DocumentStatus.approved,

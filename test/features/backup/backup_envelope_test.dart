@@ -212,7 +212,7 @@ void main() {
       final headerEnd = 12 +
           ByteData.sublistView(File(path).readAsBytesSync()).getUint32(8);
       final copy = await mutate(path, (b) {
-        final size = 65536 + 16;
+        const size = 65536 + 16;
         final a = b.sublist(headerEnd, headerEnd + size);
         final c = b.sublist(headerEnd + size, headerEnd + 2 * size);
         return b

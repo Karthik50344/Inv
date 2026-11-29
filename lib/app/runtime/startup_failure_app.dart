@@ -1,6 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:inventrix/app/theme/app_theme.dart';
 import 'package:inventrix/core/constants/app_constants.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shown when the database cannot be opened or migrated.
 class StartupFailureApp extends StatelessWidget {

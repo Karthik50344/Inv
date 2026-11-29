@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:inventrix/features/customers/domain/entities/customer.dart';
 import 'package:inventrix/features/returns/domain/entities/return_line.dart';
 import 'package:inventrix/shared/domain/enums/invoice_kind.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
@@ -100,7 +101,7 @@ final class ReturnDocument extends Equatable {
   final DateTime createdAt;
 
   /// Whether the original sale had no customer.
-  bool get isWalkIn => partyId == null;
+  bool get isWalkIn => partyId == null || partyId == Customer.walkInId;
 
   /// Value of the goods without tax.
   Money get net => _sum((l) => l.net);

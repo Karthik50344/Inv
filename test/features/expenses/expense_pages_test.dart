@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventrix/features/expenses/domain/entities/expense_input.dart';
 import 'package:inventrix/features/expenses/domain/usecases/manage_expense_categories.dart';
@@ -10,6 +9,7 @@ import 'package:inventrix/features/expenses/presentation/pages/expense_form_page
 import 'package:inventrix/features/expenses/presentation/pages/expense_report_page.dart';
 import 'package:inventrix/features/expenses/presentation/pages/expenses_page.dart';
 import 'package:inventrix/features/payments/domain/entities/payment_method.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/test_locator.dart';
 import '../../support/widget_helpers.dart';
@@ -41,7 +41,7 @@ void main() {
   }) async => (await wiring.locator<SaveExpenseDraft>()(
     ExpenseDraftInput(
       categoryId: categoryId,
-      expenseDate: DateTime.utc(2026, 1, 1),
+      expenseDate: DateTime.utc(2026),
       description: description,
       amount: amount,
       methodId: 'pm-cash',

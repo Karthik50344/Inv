@@ -1,9 +1,9 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventrix/core/constants/app_constants.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../support/widget_helpers.dart';
 import '../../support/test_locator.dart';
+import '../../support/widget_helpers.dart';
 
 /// Widget tests of the backup screen on top of the real router. (Written
 /// without a Flutter SDK: not yet executed.)

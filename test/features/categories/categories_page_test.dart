@@ -1,8 +1,8 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventrix/app/router/route_paths.dart';
 import 'package:inventrix/features/products/domain/entities/product_draft.dart';
 import 'package:inventrix/features/products/domain/usecases/create_product.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/test_locator.dart';
 import '../../support/widget_helpers.dart';
@@ -43,7 +43,7 @@ void main() {
   });
 
   testWidgets('rejects a duplicate name with a field error', (tester) async {
-    wiring.addCategory(name: 'Tools');
+    wiring.addCategory();
     await pumpInventrix(
       tester,
       wiring,
@@ -58,7 +58,7 @@ void main() {
 
   testWidgets('search narrows the list', (tester) async {
     wiring
-      ..addCategory(name: 'Tools')
+      ..addCategory()
       ..addCategory(id: 'c2', name: 'Paint');
     await pumpInventrix(
       tester,

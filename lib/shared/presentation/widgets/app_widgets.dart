@@ -17,8 +17,8 @@ export 'package:inventrix/shared/presentation/widgets/app_bottom_navigation.dart
 export 'package:inventrix/shared/presentation/widgets/app_bottom_sheet.dart';
 export 'package:inventrix/shared/presentation/widgets/app_button.dart';
 export 'package:inventrix/shared/presentation/widgets/app_card.dart';
-export 'package:inventrix/shared/presentation/widgets/app_content_width.dart';
 export 'package:inventrix/shared/presentation/widgets/app_chip.dart';
+export 'package:inventrix/shared/presentation/widgets/app_content_width.dart';
 export 'package:inventrix/shared/presentation/widgets/app_currency_text.dart';
 export 'package:inventrix/shared/presentation/widgets/app_data_table.dart';
 export 'package:inventrix/shared/presentation/widgets/app_date_picker.dart';

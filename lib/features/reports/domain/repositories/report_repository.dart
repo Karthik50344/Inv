@@ -65,4 +65,8 @@ abstract interface class ReportRepository {
 
   /// The newest posted purchase invoices, at most [limit].
   Future<Result<List<DocumentRow>>> recentPurchases(int limit);
+
+  /// How many sales and purchase documents are saved but not posted yet
+  /// (drafts and approval steps). Independent of any period.
+  Future<Result<PendingFigures>> pendingDocuments();
 }

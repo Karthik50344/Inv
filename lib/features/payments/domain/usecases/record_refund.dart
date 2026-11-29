@@ -4,6 +4,8 @@ import 'package:inventrix/core/services/clock.dart';
 import 'package:inventrix/core/services/id_generator.dart';
 import 'package:inventrix/core/services/transaction_runner.dart';
 import 'package:inventrix/core/validators/validators.dart';
+import 'package:inventrix/features/customers/domain/entities/customer.dart';
+import 'package:inventrix/features/payments/domain/entities/party_type.dart';
 import 'package:inventrix/features/payments/domain/entities/payment.dart';
 import 'package:inventrix/features/payments/domain/entities/payment_allocation.dart';
 import 'package:inventrix/features/payments/domain/entities/payment_inputs.dart';
@@ -85,6 +87,15 @@ final class RecordRefund {
       }
 
       final payment = (await _payments.getById(input.paymentId)).getOrThrow();
+      if (payment.partyType == PartyType.customer &&
+          payment.partyId == Customer.walkInId) {
+        throw const FailureException(
+          ValidationFailure(
+            'Money taken at the counter is refunded by returning the '
+            'items. A walk-in customer has no account to refund to.',
+          ),
+        );
+      }
       if (payment.isRefund) {
         throw const FailureException(
           ValidationFailure('A refund cannot be refunded.'),
@@ -214,7 +225,7 @@ final class RecordRefund {
           entityId: refundId,
           action: 'refunded',
           summary:
-              'Refunded ${amount.toString()} of ${payment.number}: $reason',
+              'Refunded $amount of ${payment.number}: $reason',
           occurredAt: now,
         ),
       )).getOrThrow();

@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/route_names.dart';
@@ -10,9 +9,9 @@ import 'package:inventrix/features/expenses/presentation/bloc/expenses_bloc.dart
 import 'package:inventrix/features/expenses/presentation/bloc/expenses_event.dart';
 import 'package:inventrix/features/expenses/presentation/widgets/expense_formatters.dart';
 import 'package:inventrix/shared/domain/enums/document_status.dart';
-import 'package:inventrix/shared/presentation/snackbar.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Expense history with search and status, category and date filters.
 class ExpensesPage extends StatelessWidget {
@@ -268,7 +267,7 @@ class _StatusFilters extends StatelessWidget {
 
   final DocumentStatus? selected;
 
-  static const _statuses = [
+  static const List<DocumentStatus> _statuses = [
     DocumentStatus.draft,
     DocumentStatus.posted,
     DocumentStatus.voided,

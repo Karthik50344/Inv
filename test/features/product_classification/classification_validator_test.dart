@@ -4,7 +4,7 @@ import 'package:inventrix/features/product_classification/domain/entities/produc
 import 'package:inventrix/features/product_classification/domain/services/classification_validator.dart';
 
 void main() {
-  final now = DateTime.utc(2026, 6, 1);
+  final now = DateTime.utc(2026, 6);
 
   ProductClassification? ok({
     String system = 'hsn',

@@ -87,18 +87,12 @@ final class InvoiceLayout extends Equatable {
       for (final line in invoice.lines)
         [
           '${line.lineNo}',
-          line.sku.isEmpty
-              ? line.productName
-              : '${line.productName}\n${line.sku}',
+          if (line.sku.isEmpty) line.productName else '${line.productName}\n${line.sku}',
           if (hasClassification) classificationCell(line),
           '${line.quantity.toDecimalString()} ${line.unitSymbol}',
-          line.priceIncludesTax
-              ? '${money(line.unitPrice)} (incl. tax)'
-              : money(line.unitPrice),
-          line.discountAmount.isPositive ? money(line.discountAmount) : '-',
-          line.taxRateBp == 0
-              ? '-'
-              : '${percent(line.taxRateBp)} ${money(line.tax)}',
+          if (line.priceIncludesTax) '${money(line.unitPrice)} (incl. tax)' else money(line.unitPrice),
+          if (line.discountAmount.isPositive) money(line.discountAmount) else '-',
+          if (line.taxRateBp == 0) '-' else '${percent(line.taxRateBp)} ${money(line.tax)}',
           money(line.total),
         ],
     ];
@@ -202,7 +196,7 @@ final class InvoiceLayout extends Equatable {
 
   static String _fileName(SalesInvoice invoice) {
     final base = (invoice.number ?? 'draft-${invoice.id}').replaceAll(
-      RegExp(r'[^A-Za-z0-9_-]'),
+      RegExp('[^A-Za-z0-9_-]'),
       '_',
     );
     return '$base.pdf';

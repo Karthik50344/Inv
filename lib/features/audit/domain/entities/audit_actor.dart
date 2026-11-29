@@ -37,12 +37,19 @@ enum AuditActorType {
 /// only a label the business chose. Only [AuditActorType.authenticatedUser]
 /// is [isVerified].
 final class AuditActor extends Equatable {
+
   /// Creates an actor.
   const AuditActor({
     required this.type,
     required this.displayName,
     this.id,
   });
+  /// A local operator with a typed [name].
+  factory AuditActor.localOperator(String name) => AuditActor(
+    type: AuditActorType.localOperator,
+    displayName: name,
+    id: 'local',
+  );
 
   /// The application running on this device.
   static const AuditActor device = AuditActor(
@@ -54,13 +61,6 @@ final class AuditActor extends Equatable {
   static const AuditActor system = AuditActor(
     type: AuditActorType.system,
     displayName: 'System',
-  );
-
-  /// A local operator with a typed [name].
-  factory AuditActor.localOperator(String name) => AuditActor(
-    type: AuditActorType.localOperator,
-    displayName: name,
-    id: 'local',
   );
 
   /// Kind of actor.

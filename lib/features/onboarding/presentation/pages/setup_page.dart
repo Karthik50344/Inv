@@ -1,18 +1,17 @@
 
 import 'package:file_picker/file_picker.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-
 import 'package:inventrix/app/router/route_paths.dart';
 import 'package:inventrix/app/theme/app_radius.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/app/theme/app_theme_extensions.dart';
 import 'package:inventrix/features/backup/presentation/bloc/backup_bloc.dart';
-import 'package:inventrix/features/backup/presentation/widgets/backup_passphrase_dialogs.dart';
 import 'package:inventrix/features/backup/presentation/bloc/backup_event.dart';
+import 'package:inventrix/features/backup/presentation/widgets/backup_passphrase_dialogs.dart';
 import 'package:inventrix/features/backup/presentation/widgets/restore_confirmation_dialog.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// First-time setup, shown after the introduction until company details exist.
 ///
@@ -27,7 +26,7 @@ class SetupPage extends StatelessWidget {
 
     final result = await FilePicker.pickFiles();
 
-    if (result == null || result.isEmpty) return;
+    if (result.isEmpty) return;
 
     final path = result.single.path;
 

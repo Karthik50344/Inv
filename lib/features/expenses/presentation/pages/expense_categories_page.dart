@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:inventrix/app/theme/app_radius.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
@@ -6,9 +5,9 @@ import 'package:inventrix/app/theme/app_theme_extensions.dart';
 import 'package:inventrix/features/expenses/domain/entities/expense_category.dart';
 import 'package:inventrix/features/expenses/presentation/bloc/expense_categories_cubit.dart';
 import 'package:inventrix/features/expenses/presentation/widgets/expense_category_dialog.dart';
-import 'package:inventrix/shared/presentation/snackbar.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 enum _Action { edit, archive, restore }
 

@@ -360,7 +360,7 @@ class _ClassificationSheetState extends State<_ClassificationSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final suggestions = context.select((ProductTaxCubit c) => c.state.suggestions);
+    final suggestions = context.watch<ProductTaxCubit>().state.suggestions;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(

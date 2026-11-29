@@ -70,8 +70,8 @@ final class DriftReturnRepository
           if (text.isNotEmpty) {
             final pattern = '%${_escapeLike(text)}%';
             where.add(
-              "(lower(r.number) LIKE ? ESCAPE '\\' "
-              "OR lower(r.invoice_number) LIKE ? ESCAPE '\\' "
+              r"(lower(r.number) LIKE ? ESCAPE '\' "
+              r"OR lower(r.invoice_number) LIKE ? ESCAPE '\' "
               "OR lower(r.${t.partyNameColumn}) LIKE ? ESCAPE '\\')",
             );
             variables.addAll([
@@ -370,9 +370,7 @@ final class DriftReturnRepository
                 tax: money(r.read<int>('tax_minor')),
                 // Purchase returns always take the goods out of stock and
                 // have no `restocked` column.
-                restocked: t.kind == InvoiceKind.purchase
-                    ? true
-                    : r.read<int>('restocked') == 1,
+                restocked: t.kind == InvoiceKind.purchase || r.read<int>('restocked') == 1,
                 stockCost: money(r.read<int>('stock_cost_minor')),
                 note: r.readNullable<String>('note'),
               ),

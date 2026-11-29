@@ -175,7 +175,7 @@ final class CreateBackup {
       if (storedName != null) {
         await _locations.deleteBackup(storedName);
       }
-      return await _fail(
+      return _fail(
         kind,
         createdAt,
         BackupFailure(

@@ -1,13 +1,13 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:inventrix/core/errors/failure.dart';
+import 'package:inventrix/features/products/presentation/bloc/product_detail_cubit.dart';
 import 'package:inventrix/features/purchases/domain/entities/supplier_payable.dart';
 import 'package:inventrix/features/purchases/domain/usecases/get_supplier_payable.dart';
 import 'package:inventrix/features/suppliers/domain/entities/supplier.dart';
 import 'package:inventrix/features/suppliers/domain/repositories/supplier_repository.dart';
 import 'package:inventrix/features/suppliers/domain/usecases/archive_supplier.dart';
 import 'package:inventrix/features/suppliers/domain/usecases/restore_supplier.dart';
-import 'package:inventrix/features/products/presentation/bloc/product_detail_cubit.dart';
 
 /// State of the supplier detail screen.
 final class SupplierDetailState extends Equatable {

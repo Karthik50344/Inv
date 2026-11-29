@@ -11,11 +11,11 @@ import 'package:inventrix/features/backup/data/repositories/drift_backup_history
 import 'package:inventrix/features/backup/data/services/app_storage_locations.dart';
 import 'package:inventrix/features/backup/data/services/drift_database_snapshotter.dart';
 import 'package:inventrix/features/backup/data/services/encrypted_backup_packager.dart';
-import 'package:inventrix/features/backup/data/services/session_backup_key_provider.dart';
-import 'package:inventrix/features/backup/data/services/sqlcipher_key_aligner.dart';
 import 'package:inventrix/features/backup/data/services/file_restore_journal_store.dart';
 import 'package:inventrix/features/backup/data/services/file_restore_swapper.dart';
 import 'package:inventrix/features/backup/data/services/platform_backup_exporter.dart';
+import 'package:inventrix/features/backup/data/services/session_backup_key_provider.dart';
+import 'package:inventrix/features/backup/data/services/sqlcipher_key_aligner.dart';
 import 'package:inventrix/features/backup/data/services/sqlite_database_inspector.dart';
 import 'package:inventrix/features/backup/data/services/zip_backup_packager.dart';
 import 'package:inventrix/features/backup/domain/repositories/app_runtime.dart';
@@ -23,9 +23,9 @@ import 'package:inventrix/features/backup/domain/repositories/backup_exporter.da
 import 'package:inventrix/features/backup/domain/repositories/backup_history_repository.dart';
 import 'package:inventrix/features/backup/domain/repositories/backup_key_provider.dart';
 import 'package:inventrix/features/backup/domain/repositories/backup_locations.dart';
-import 'package:inventrix/features/backup/domain/repositories/database_key_aligner.dart';
 import 'package:inventrix/features/backup/domain/repositories/backup_packager.dart';
 import 'package:inventrix/features/backup/domain/repositories/database_inspector.dart';
+import 'package:inventrix/features/backup/domain/repositories/database_key_aligner.dart';
 import 'package:inventrix/features/backup/domain/repositories/database_snapshotter.dart';
 import 'package:inventrix/features/backup/domain/repositories/restore_journal_store.dart';
 import 'package:inventrix/features/backup/domain/repositories/restore_swapper.dart';
@@ -49,7 +49,7 @@ void registerBackup(
   locator
     ..registerLazySingleton<BackupKeyProvider>(
       () => SessionBackupKeyProvider(
-        keys: SecretKeyManager(SecureStorageSecretStore()),
+        keys: const SecretKeyManager(SecureStorageSecretStore()),
         session: session,
       ),
     )

@@ -1,20 +1,19 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:inventrix/features/customers/domain/usecases/create_customer.dart';
+import 'package:inventrix/features/inventory/domain/usecases/adjust_stock.dart';
 import 'package:inventrix/features/products/domain/entities/product_draft.dart';
 import 'package:inventrix/features/products/domain/usecases/create_product.dart';
-import 'package:inventrix/features/inventory/domain/usecases/adjust_stock.dart';
 import 'package:inventrix/features/sales/domain/entities/sales_input.dart';
 import 'package:inventrix/features/sales/domain/usecases/post_sale.dart';
 import 'package:inventrix/features/sales/domain/usecases/save_sales_draft.dart';
 import 'package:inventrix/features/sales/presentation/pages/sales_detail_page.dart';
 import 'package:inventrix/features/sales/presentation/pages/sales_form_page.dart';
 import 'package:inventrix/features/sales/presentation/pages/sales_page.dart';
-import 'package:inventrix/features/customers/domain/usecases/create_customer.dart';
 import 'package:inventrix/shared/domain/enums/document_status.dart';
 import 'package:inventrix/shared/domain/services/party_validation.dart';
 import 'package:inventrix/shared/domain/value_objects/quantity.dart';
-
 import 'package:inventrix/shared/presentation/widgets/app_button.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/test_locator.dart';
 import '../../support/widget_helpers.dart';
@@ -28,7 +27,7 @@ void main() {
 
   setUp(() async {
     wiring = TestWiring();
-    wiring.addUnit(id: 'u1');
+    wiring.addUnit();
     customerId = (await wiring.locator<CreateCustomer>()(
       const PartyDraft(name: 'Asha Traders'),
     )).valueOrNull!.id;
@@ -85,6 +84,9 @@ void main() {
     await tapKey(tester, 'add_sale');
     expect(find.byType(SalesFormPage), findsOneWidget);
 
+    // New sales start as counter sales; choose a registered customer.
+    await tester.tap(find.text('Registered customer'));
+    await tester.pumpAndSettle();
     await tapKey(tester, 'sales_customer');
     await tester.tap(find.text('Asha Traders').last);
     await tester.pumpAndSettle();
@@ -129,7 +131,7 @@ void main() {
   });
 
   testWidgets('detail shows lines and posts the sale', (tester) async {
-    final id = await seedDraft(qty: '3', price: '10');
+    final id = await seedDraft();
     await pumpInventrix(tester, wiring, location: '$base/$id');
     expect(find.byType(SalesDetailPage), findsOneWidget);
     expect(find.byKey(const Key('detail_line_1')), findsOneWidget);

@@ -18,7 +18,7 @@ void main() {
 
   test('the layout prints exactly the stored invoice', () async {
     f.addTaxRate();
-    final p = await f.addTaxedProduct(taxRateId: 'gst18', selling: '100');
+    final p = await f.addTaxedProduct(taxRateId: 'gst18');
     await f.stockUp(p.id, '10');
     final d = await f.draft([
       SalesLineInput(
@@ -107,7 +107,7 @@ void main() {
 
   test('fractional tax rates print without trailing zeros', () async {
     f.addTaxRate(id: 'r', name: 'R', bp: 250);
-    final p = await f.addTaxedProduct(taxRateId: 'r', selling: '100');
+    final p = await f.addTaxedProduct(taxRateId: 'r');
     await f.stockUp(p.id, '5');
     final d = await f.draft([SalesLineInput(productId: p.id, quantity: '1')]);
     final layout = InvoiceLayout.from(

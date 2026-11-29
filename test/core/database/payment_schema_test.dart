@@ -77,7 +77,7 @@ void main() {
     String? purchase,
   }) => db.customStatement(
     'INSERT INTO payment_allocations (id, payment_id, sales_invoice_id, '
-    "purchase_invoice_id, invoice_number, amount_minor, created_at) "
+    'purchase_invoice_id, invoice_number, amount_minor, created_at) '
     "VALUES (?, ?, ?, ?, 'N', ?, 1)",
     [id, paymentId, sales, purchase, amount],
   );
@@ -181,7 +181,7 @@ void main() {
       for (final sql in [
         'UPDATE payment_allocations SET amount_minor = 5',
         'DELETE FROM payment_allocations',
-        'UPDATE payment_reversals SET reason = \'y\'',
+        "UPDATE payment_reversals SET reason = 'y'",
         'DELETE FROM payment_reversals',
       ]) {
         expect(

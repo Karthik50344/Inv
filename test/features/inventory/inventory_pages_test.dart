@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventrix/features/inventory/domain/entities/stock_balance.dart';
 import 'package:inventrix/features/inventory/domain/usecases/record_opening_stock.dart';
@@ -8,9 +7,10 @@ import 'package:inventrix/features/inventory/presentation/pages/stock_detail_pag
 import 'package:inventrix/features/inventory/presentation/pages/stock_operation_page.dart';
 import 'package:inventrix/features/products/domain/entities/product_draft.dart';
 import 'package:inventrix/features/products/domain/usecases/create_product.dart';
-import 'package:inventrix/shared/presentation/widgets/app_button.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
 import 'package:inventrix/shared/domain/value_objects/quantity.dart';
+import 'package:inventrix/shared/presentation/widgets/app_button.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/test_locator.dart';
 import '../../support/widget_helpers.dart';

@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/features/settings/presentation/bloc/settings_cubit.dart';
@@ -6,6 +5,7 @@ import 'package:inventrix/features/settings/presentation/bloc/settings_state.dar
 import 'package:inventrix/shared/domain/services/document_kind.dart';
 import 'package:inventrix/shared/domain/services/document_number.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Prefix per document type, digit padding and the next number.
 class NumberingPage extends StatefulWidget {

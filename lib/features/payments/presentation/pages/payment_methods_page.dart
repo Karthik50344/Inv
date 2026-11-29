@@ -1,10 +1,10 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/app/theme/app_theme_extensions.dart';
 import 'package:inventrix/features/payments/presentation/bloc/payment_methods_cubit.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Create and archive payment methods.
 class PaymentMethodsPage extends StatelessWidget {
@@ -102,13 +102,11 @@ class PaymentMethodsPage extends StatelessWidget {
                       ),
                       child: Row(
                         children: [
-                          m.id == state.defaultMethodId
-                              ? Icon(
+                          if (m.id == state.defaultMethodId) Icon(
                                   Icons.star,
                                   key: const Key('default_method'),
                                   color: context.appColors.warning.solid,
-                                )
-                              : Icon(
+                                ) else Icon(
                                   Icons.payments_outlined,
                                   color: context.appColors.textSecondary,
                                 ),

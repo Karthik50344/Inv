@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventrix/core/errors/failure.dart';
+import 'package:inventrix/features/customers/domain/entities/customer.dart';
 import 'package:inventrix/features/inventory/domain/entities/stock_movement_type.dart';
 import 'package:inventrix/features/payments/domain/entities/party_type.dart';
+import 'package:inventrix/features/payments/domain/entities/payment_inputs.dart';
 import 'package:inventrix/features/payments/domain/entities/payment_method.dart';
 import 'package:inventrix/features/sales/domain/entities/sales_input.dart';
 import 'package:inventrix/shared/domain/enums/invoice_kind.dart';
@@ -24,7 +26,7 @@ void main() {
 
   group('sales return', () {
     test('restocks at the original cost and credits the invoice', () async {
-      final p = await f.stockedProduct(stock: '10', cost: '40');
+      final p = await f.stockedProduct();
       final sale = await f.postedSale({p.id: '4'}); // 400.00, cost 160.00
       expect(await onHand(p.id), 6000);
       final r = await f.doReturn(InvoiceKind.sales, sale.id, {
@@ -86,7 +88,6 @@ void main() {
         final p = await f.stockedProduct(
           selling: '33.33',
           taxRateId: 'gst18',
-          stock: '10',
           cost: '10',
         );
         final sale = await f.postedSale({p.id: '3'});
@@ -114,7 +115,6 @@ void main() {
       final p = await f.stockedProduct(
         selling: '10.01',
         taxRateId: 'gst18',
-        stock: '10',
         cost: '10',
       );
       final sale = await f.postedSale({p.id: '3'});
@@ -171,7 +171,7 @@ void main() {
       final sale = await f.postedSale({p.id: '1'});
       final r = await f.doReturn(InvoiceKind.sales, sale.id, {
         sale.lines.first.id: '1',
-      }, date: DateTime.utc(2025, 12, 1));
+      }, date: DateTime.utc(2025, 12));
       expect(r.failureOrNull, isA<ValidationFailure>());
     });
 
@@ -365,6 +365,63 @@ void main() {
       expect(r.valueOrNull!.isWalkIn, isTrue);
     });
 
+    group('walk-in customer account', () {
+      setUp(() {
+        f.customers.items[Customer.walkInId] = Customer(
+          id: Customer.walkInId,
+          name: Customer.walkInName,
+          openingBalance: inr(0),
+          createdAt: f.clock.now(),
+          updatedAt: f.clock.now(),
+        );
+      });
+
+      test('a paid counter sale gets back what was paid', () async {
+        final p = await f.stockedProduct();
+        final sale = await f.postedSale({p.id: '2'}, customerId: Customer.walkInId);
+        final paid = await f.recordPayment(
+          RecordPaymentInput(
+            partyType: PartyType.customer,
+            partyId: Customer.walkInId,
+            methodId: 'cash',
+            amount: f.money('200'),
+            paymentDate: DateTime.utc(2026, 1, 8),
+            idempotencyKey: 'walk-in-pay',
+            allocations: [
+              AllocationRequest(invoiceId: sale.id, amount: f.money('200')),
+            ],
+          ),
+        );
+        expect(paid.isSuccess, isTrue, reason: '$paid');
+        final r = await f.doReturn(InvoiceKind.sales, sale.id, {
+          sale.lines.first.id: '1',
+        }, methodId: 'upi');
+        expect(r.valueOrNull!.refund!.amount, inr(10000));
+        expect(r.valueOrNull!.isWalkIn, isTrue);
+        final open = (await f.ledger.get(
+          InvoiceKind.sales,
+          sale.id,
+        )).valueOrNull!;
+        expect(open.outstanding, inr(0));
+        expect(open.credit, inr(0)); // no credit left on the walk-in account
+      });
+
+      test('an unpaid credit sale is written off, not paid out', () async {
+        final p = await f.stockedProduct();
+        final sale = await f.postedSale({p.id: '2'}, customerId: Customer.walkInId);
+        final r = await f.doReturn(InvoiceKind.sales, sale.id, {
+          sale.lines.first.id: '1',
+        });
+        expect(r.isSuccess, isTrue, reason: '$r');
+        expect(r.valueOrNull!.refund, isNull);
+        final open = (await f.ledger.get(
+          InvoiceKind.sales,
+          sale.id,
+        )).valueOrNull!;
+        expect(open.outstanding, inr(10000));
+      });
+    });
+
     test('archived refund method rejected', () async {
       final p = await f.stockedProduct();
       final sale = await f.postedSale({p.id: '4'});
@@ -389,7 +446,7 @@ void main() {
   group('purchase return', () {
     test('removes stock at average cost and reduces payable', () async {
       final p = await f.stockedProduct(stock: '0', cost: '0');
-      final bill = await f.postedPurchase({p.id: '10'}, unitPrice: '40'); // 400
+      final bill = await f.postedPurchase({p.id: '10'}); // 400
       expect(await onHand(p.id), 10000);
       final r = await f.doReturn(InvoiceKind.purchase, bill.id, {
         bill.lines.first.id: '3',

@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:inventrix/features/customers/domain/entities/customer.dart';
 import 'package:inventrix/features/payments/domain/entities/open_invoice.dart';
 import 'package:inventrix/shared/domain/enums/invoice_kind.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
@@ -174,8 +175,14 @@ final class ReturnableInvoice extends Equatable {
   /// Lines ordered by line number.
   final List<ReturnableLine> lines;
 
-  /// Whether the sale had no customer.
-  bool get isWalkIn => partyId == null;
+  /// Whether the sale had no customer at all (recorded before the built-in
+  /// walk-in customer existed). Such a sale was paid at the counter and has
+  /// no payment record.
+  bool get isLegacyWalkIn => partyId == null;
+
+  /// Whether the sale was a counter sale: to the built-in walk-in customer
+  /// or, in older data, to no customer.
+  bool get isWalkIn => partyId == null || partyId == Customer.walkInId;
 
   /// Whether anything is left to return.
   bool get hasReturnable => lines.any((l) => l.returnable.isPositive);
@@ -185,10 +192,13 @@ final class ReturnableInvoice extends Equatable {
 
   /// The most cash that can be handed back for a return worth
   /// [returnTotal]: only money the party has paid beyond what they still
-  /// owe after this return. A walk-in sale was paid at the counter, so its
-  /// whole return value can be handed back.
+  /// owe after this return. A sale from before the walk-in customer existed
+  /// was paid at the counter, so its whole return value can be handed back.
+  /// A sale to the walk-in customer follows the same rule as everyone else:
+  /// what was paid is handed back, what is still owed (credit sales) is
+  /// simply written off the balance.
   Money refundCapacity(Money returnTotal) {
-    if (isWalkIn) {
+    if (isLegacyWalkIn) {
       return returnTotal;
     }
     final owedAfter = open.receivable - returnTotal;

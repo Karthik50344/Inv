@@ -8,9 +8,9 @@ import 'package:inventrix/features/products/domain/entities/product_draft.dart';
 import 'package:inventrix/features/products/domain/entities/product_fields.dart';
 import 'package:inventrix/features/products/domain/repositories/product_repository.dart';
 import 'package:inventrix/features/products/domain/repositories/unit_repository.dart';
-import 'package:inventrix/shared/domain/value_objects/currency_config.dart';
 import 'package:inventrix/features/settings/domain/repositories/settings_repository.dart';
 import 'package:inventrix/features/settings/domain/repositories/tax_rate_repository.dart';
+import 'package:inventrix/shared/domain/value_objects/currency_config.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
 import 'package:inventrix/shared/domain/value_objects/quantity.dart';
 
@@ -50,7 +50,7 @@ final class ProductValidator {
     final errors = FieldErrors()
       ..add(
         'name',
-        Validators.requiredText(draft.name, label: 'Name', maxLength: 120),
+        Validators.requiredText(draft.name, label: 'Name'),
       )
       ..add(
         'description',

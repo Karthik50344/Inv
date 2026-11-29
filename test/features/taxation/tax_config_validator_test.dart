@@ -40,7 +40,7 @@ void main() {
 
   group('category, profile, override', () {
     test('a category code must be unique, ignoring case', () {
-      final clash = TaxCategory(id: 'new', name: 'New', code: 'c1', defaultTaxTreatment: TaxTreatment.standardRated);
+      const clash = TaxCategory(id: 'new', name: 'New', code: 'c1', defaultTaxTreatment: TaxTreatment.standardRated);
       expect(TaxConfigValidator.category(clash, base)['code'], contains('already'));
       expect(TaxConfigValidator.category(category('c9'), base), isEmpty);
       // Editing a category keeps its own code.
@@ -78,7 +78,7 @@ void main() {
     });
 
     test('an identical situation with overlapping dates and the same priority is blocked', () {
-      final e = TaxConfigValidator.rule(candidate(from: DateTime.utc(2026, 6, 1)), base);
+      final e = TaxConfigValidator.rule(candidate(from: DateTime.utc(2026, 6)), base);
       expect(e['priority'], contains('same priority'));
     });
 

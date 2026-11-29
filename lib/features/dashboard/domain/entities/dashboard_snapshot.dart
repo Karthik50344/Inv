@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:inventrix/core/utils/rounding.dart';
+import 'package:inventrix/features/dashboard/domain/entities/party_dues.dart';
 import 'package:inventrix/features/expenses/domain/entities/expense_report.dart';
 import 'package:inventrix/features/inventory/domain/entities/inventory_valuation.dart';
 import 'package:inventrix/features/reports/domain/entities/report_document.dart';
@@ -12,7 +13,9 @@ import 'package:inventrix/shared/domain/value_objects/money.dart';
 ///
 /// The period figures (sales, purchases, expenses, profit, cash) cover
 /// [range]. Inventory value, stock alerts and outstanding balances are
-/// "as of now" and do not depend on the period.
+/// "as of now" and do not depend on the period: what customers owe and
+/// what is owed to suppliers (with the overdue and partly paid parts), and
+/// the documents not posted yet.
 final class DashboardSnapshot extends Equatable {
   /// Creates a snapshot.
   const DashboardSnapshot({
@@ -24,8 +27,9 @@ final class DashboardSnapshot extends Equatable {
     required this.profit,
     required this.cash,
     required this.inventory,
-    required this.receivable,
-    required this.payable,
+    required this.customerDues,
+    required this.supplierDues,
+    required this.pending,
     required this.recentSales,
     required this.recentPurchases,
     required this.chart,
@@ -57,11 +61,22 @@ final class DashboardSnapshot extends Equatable {
   /// Inventory value and stock alert counts (as of now).
   final InventoryValuation inventory;
 
+  /// What customers owe, including overdue and partly paid invoices, as of
+  /// now.
+  final PartyDues customerDues;
+
+  /// What is owed to suppliers, including overdue and partly paid invoices,
+  /// as of now.
+  final PartyDues supplierDues;
+
+  /// Documents saved but not posted yet, as of now.
+  final PendingFigures pending;
+
   /// What customers owe (positive balances), as of now.
-  final Money receivable;
+  Money get receivable => customerDues.outstanding;
 
   /// What is owed to suppliers (positive balances), as of now.
-  final Money payable;
+  Money get payable => supplierDues.outstanding;
 
   /// Newest posted sales invoices.
   final List<DocumentRow> recentSales;
@@ -108,8 +123,9 @@ final class DashboardSnapshot extends Equatable {
       inventory.productsInStock == 0 &&
       recentSales.isEmpty &&
       recentPurchases.isEmpty &&
-      receivable.isZero &&
-      payable.isZero;
+      customerDues.isEmpty &&
+      supplierDues.isEmpty &&
+      pending.isEmpty;
 
   @override
   List<Object?> get props => [
@@ -121,8 +137,9 @@ final class DashboardSnapshot extends Equatable {
     profit,
     cash,
     inventory,
-    receivable,
-    payable,
+    customerDues,
+    supplierDues,
+    pending,
     recentSales,
     recentPurchases,
     chart,

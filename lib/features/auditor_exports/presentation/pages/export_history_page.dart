@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/route_paths.dart';
@@ -6,9 +5,9 @@ import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/core/formatters/date_formatter.dart';
 import 'package:inventrix/features/auditor_exports/presentation/bloc/export_history_cubit.dart';
 import 'package:inventrix/features/auditor_exports/presentation/support/export_labels.dart';
-import 'package:inventrix/shared/presentation/snackbar.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Past exports with their period, type, size and integrity state.
 class ExportHistoryPage extends StatelessWidget {

@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/core/formatters/date_formatter.dart';
@@ -7,6 +6,7 @@ import 'package:inventrix/features/taxation/domain/entities/tax_configuration.da
 import 'package:inventrix/features/taxation/domain/entities/tax_types.dart';
 import 'package:inventrix/features/taxation/presentation/support/tax_labels.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Opens a form as a bottom sheet.
 Future<void> showTaxFormSheet(BuildContext context, Widget form) =>

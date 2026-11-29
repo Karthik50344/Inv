@@ -57,7 +57,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Current schema version. Increment with every schema change and add a
   /// migration step plus a migration test.
-  static const int currentSchemaVersion = 14;
+  static const int currentSchemaVersion = 15;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -84,6 +84,9 @@ class AppDatabase extends _$AppDatabase {
       }
       await _addCreditLimitColumns();
       for (final statement in kSchemaExtraStatementsV14) {
+        await customStatement(statement);
+      }
+      for (final statement in kSchemaExtraStatementsV15) {
         await customStatement(statement);
       }
       await _seedPaymentMethods();
@@ -214,6 +217,11 @@ class AppDatabase extends _$AppDatabase {
           await customStatement(statement);
         }
       }
+      if (from < 15) {
+        for (final statement in kSchemaExtraStatementsV15) {
+          await customStatement(statement);
+        }
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -324,7 +332,7 @@ class AppDatabase extends _$AppDatabase {
           'tc-$id',
           rate.read<String>('name'),
           'MIG-$id',
-          exempt ? 'exempt' : 'standard_rated',
+          if (exempt) 'exempt' else 'standard_rated',
           active,
           now,
           now,

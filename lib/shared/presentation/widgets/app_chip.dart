@@ -1,7 +1,7 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:inventrix/app/theme/app_radius.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/app/theme/app_theme_extensions.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A selectable filter chip ("All items 1,420", "Low stock 8").
 ///

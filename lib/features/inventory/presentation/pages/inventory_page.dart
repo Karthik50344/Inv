@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/route_names.dart';
@@ -13,6 +12,7 @@ import 'package:inventrix/features/inventory/presentation/bloc/inventory_state.d
 import 'package:inventrix/features/inventory/presentation/widgets/stock_status_chip.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Current stock for every product, with valuation and low/out filters.
 ///
@@ -206,7 +206,6 @@ class _ValuationCard extends StatelessWidget {
         0,
       ),
       child: AppCard(
-        padding: const EdgeInsets.all(AppSpacing.s16),
         child: Row(
           children: [
             Expanded(

@@ -1,6 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:inventrix/app/theme/app_radius.dart';
 import 'package:inventrix/core/formatters/date_formatter.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Opens the Material date picker, themed by the app.
 ///

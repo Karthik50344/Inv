@@ -1,12 +1,12 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
-import 'package:inventrix/features/suppliers/presentation/bloc/supplier_form_cubit.dart';
 import 'package:inventrix/features/products/presentation/bloc/product_form_state.dart';
+import 'package:inventrix/features/suppliers/presentation/bloc/supplier_form_cubit.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
 import 'package:inventrix/shared/presentation/widgets/party_form_fields.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Create/edit supplier form. Pops with `true` after a successful save.
 class SupplierFormPage extends StatefulWidget {

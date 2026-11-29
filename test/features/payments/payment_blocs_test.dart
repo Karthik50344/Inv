@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/core/result/result.dart';
-import 'package:inventrix/shared/domain/value_objects/currency_config.dart';
 import 'package:inventrix/features/payments/domain/entities/party_type.dart';
 import 'package:inventrix/features/payments/domain/entities/payment_kind.dart';
 import 'package:inventrix/features/payments/domain/services/party_directory.dart';
@@ -12,6 +11,7 @@ import 'package:inventrix/features/payments/presentation/bloc/payment_methods_cu
 import 'package:inventrix/features/payments/presentation/bloc/payments_bloc.dart';
 import 'package:inventrix/features/products/presentation/bloc/product_detail_cubit.dart';
 import 'package:inventrix/shared/domain/enums/invoice_kind.dart';
+import 'package:inventrix/shared/domain/value_objects/currency_config.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 
 import '../../support/fakes.dart';
@@ -72,8 +72,8 @@ void main() {
     });
 
     test('auto-allocates oldest first and shows the credit', () async {
-      f.addSale('old', '60', date: DateTime.utc(2026, 1, 1));
-      f.addSale('new', '60', date: DateTime.utc(2026, 2, 1));
+      f.addSale('old', '60', date: DateTime.utc(2026));
+      f.addSale('new', '60', date: DateTime.utc(2026, 2));
       final c = form();
       await c.load(type: PartyType.customer, partyId: 'c1');
       c.setAmount('150');

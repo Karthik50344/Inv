@@ -1,7 +1,7 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:inventrix/app/theme/app_colors.dart';
 import 'package:inventrix/app/theme/app_radius.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Material component themes, all derived from [AppPalette].
 ///

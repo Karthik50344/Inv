@@ -401,8 +401,8 @@ void main() {
         kind: 'x',
         title: 'T',
         generatedAt: DateTime.utc(2026),
-        tables: [
-          const ReportTable(
+        tables: const [
+          ReportTable(
             title: 'R',
             columns: [ReportColumn('A')],
             rows: [

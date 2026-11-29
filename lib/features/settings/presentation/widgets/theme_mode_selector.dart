@@ -1,7 +1,7 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/app/theme/app_theme_extensions.dart';
 import 'package:inventrix/shared/domain/value_objects/display_formats.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Three-way System / Light / Dark choice for the app theme.
 ///

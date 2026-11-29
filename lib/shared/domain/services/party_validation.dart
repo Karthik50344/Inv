@@ -162,7 +162,7 @@ Result<PartyFields> validatePartyDraft(
     )
     ..add(
       'notes',
-      Validators.optionalText(draft.notes, label: 'Notes', maxLength: 500),
+      Validators.optionalText(draft.notes, label: 'Notes'),
     );
 
   var opening = currency.zero();

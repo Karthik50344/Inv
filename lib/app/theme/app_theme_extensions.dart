@@ -1,7 +1,7 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:inventrix/app/theme/app_colors.dart';
 import 'package:inventrix/app/theme/app_shadows.dart';
 import 'package:inventrix/app/theme/app_typography.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A meaning (success, warning, ...) expressed as four colors, so badges,
 /// chips, banners and icons all use the same combinations.

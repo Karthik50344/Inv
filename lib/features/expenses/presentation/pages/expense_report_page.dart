@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/app/theme/app_theme_extensions.dart';
@@ -7,9 +6,9 @@ import 'package:inventrix/features/expenses/domain/entities/expense_report.dart'
 import 'package:inventrix/features/expenses/domain/services/expense_period.dart';
 import 'package:inventrix/features/expenses/presentation/bloc/expense_report_cubit.dart';
 import 'package:inventrix/features/expenses/presentation/widgets/expense_formatters.dart';
-import 'package:inventrix/shared/presentation/snackbar.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Posted expenses by category for a period.
 class ExpenseReportPage extends StatelessWidget {

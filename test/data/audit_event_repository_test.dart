@@ -165,7 +165,7 @@ void main() {
             entityId: 'u9',
             action: 'created',
             summary: 'Created unit',
-            occurredAt: DateTime.utc(2026, 6, 1),
+            occurredAt: DateTime.utc(2026, 6),
           ),
         );
         expect(audited.isSuccess, isTrue);
@@ -288,7 +288,7 @@ void main() {
   });
 
   test('the outbox is durable and flushes into the chain', () async {
-    await repo.enqueue('q1', draft(entityId: 'late'), DateTime.utc(2026, 6, 1));
+    await repo.enqueue('q1', draft(entityId: 'late'), DateTime.utc(2026, 6));
     expect((await repo.queued()).valueOrNull, hasLength(1));
     expect((await recorder.flushOutbox()).valueOrNull, 1);
     expect((await repo.queued()).valueOrNull, isEmpty);

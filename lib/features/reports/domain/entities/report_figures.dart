@@ -343,6 +343,31 @@ final class CashFigures extends Equatable {
   ];
 }
 
+/// Documents that were saved but are not posted yet: they do not touch the
+/// stock or the balances until they are posted.
+final class PendingFigures extends Equatable {
+  /// Creates figures.
+  const PendingFigures({required this.sales, required this.purchases});
+
+  /// No pending documents.
+  static const PendingFigures none = PendingFigures(sales: 0, purchases: 0);
+
+  /// Sales invoices that are drafts or waiting for approval.
+  final int sales;
+
+  /// Purchase invoices that are drafts or waiting for approval.
+  final int purchases;
+
+  /// All pending documents.
+  int get total => sales + purchases;
+
+  /// Whether nothing is pending.
+  bool get isEmpty => total == 0;
+
+  @override
+  List<Object?> get props => [sales, purchases];
+}
+
 /// One stock ledger entry in the movement report.
 final class MovementRow extends Equatable {
   /// Creates a row.

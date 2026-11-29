@@ -10,7 +10,7 @@ import 'package:inventrix/shared/domain/value_objects/quantity.dart';
 Money inr(int minor) =>
     Money.fromMinor(minor, currencyCode: 'INR', decimalPlaces: 2);
 
-final DateTime kJune2026 = DateTime.utc(2026, 6, 1);
+final DateTime kJune2026 = DateTime.utc(2026, 6);
 
 const String kProfile = 'p1';
 const String kCategory = 'c1';

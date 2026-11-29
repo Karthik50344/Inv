@@ -40,7 +40,7 @@ final class PdfInvoiceRenderer implements InvoicePdfRenderer {
               pw.SizedBox(height: 12),
               pw.Text(
                 layout.statusNote!,
-                style: pw.TextStyle(
+                style: const pw.TextStyle(
                   fontSize: 14,
                   fontWeight: pw.FontWeight.bold,
                   color: PdfColors.red800,
@@ -51,7 +51,7 @@ final class PdfInvoiceRenderer implements InvoicePdfRenderer {
               pw.SizedBox(height: 12),
               pw.Text(
                 'Notes',
-                style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+                style: const pw.TextStyle(fontWeight: pw.FontWeight.bold),
               ),
               pw.Text(layout.notes!),
             ],
@@ -90,7 +90,7 @@ final class PdfInvoiceRenderer implements InvoicePdfRenderer {
       if (logo != null)
         pw.Padding(
           padding: const pw.EdgeInsets.only(right: 12),
-          child: pw.Image(logo, height: 56, fit: pw.BoxFit.contain),
+          child: pw.Image(logo, height: 56),
         ),
       pw.Expanded(
         child: pw.Column(
@@ -98,7 +98,7 @@ final class PdfInvoiceRenderer implements InvoicePdfRenderer {
           children: [
             pw.Text(
               layout.businessName,
-              style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold),
+              style: const pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold),
             ),
             for (final line in layout.businessLines) pw.Text(line),
           ],
@@ -106,7 +106,7 @@ final class PdfInvoiceRenderer implements InvoicePdfRenderer {
       ),
       pw.Text(
         layout.title,
-        style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
+        style: const pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
       ),
     ],
   );
@@ -123,7 +123,7 @@ final class PdfInvoiceRenderer implements InvoicePdfRenderer {
                 width: 90,
                 child: pw.Text(
                   field.label,
-                  style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+                  style: const pw.TextStyle(fontWeight: pw.FontWeight.bold),
                 ),
               ),
               pw.Expanded(child: pw.Text(field.value)),
@@ -136,7 +136,7 @@ final class PdfInvoiceRenderer implements InvoicePdfRenderer {
   pw.Widget _items(InvoiceLayout layout) => pw.TableHelper.fromTextArray(
     headers: layout.columns,
     data: layout.rows,
-    headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 9),
+    headerStyle: const pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 9),
     cellStyle: const pw.TextStyle(fontSize: 9),
     headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),
     columnWidths: {

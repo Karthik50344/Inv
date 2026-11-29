@@ -6,11 +6,11 @@ import 'package:inventrix/core/services/transaction_runner.dart';
 import 'package:inventrix/features/credit/domain/entities/credit_override.dart';
 import 'package:inventrix/features/credit/domain/services/credit_limit_guard.dart';
 import 'package:inventrix/features/customers/domain/repositories/customer_repository.dart';
-import 'package:inventrix/features/payments/domain/entities/party_type.dart';
 import 'package:inventrix/features/inventory/domain/entities/stock_movement.dart';
 import 'package:inventrix/features/inventory/domain/entities/stock_movement_type.dart';
 import 'package:inventrix/features/inventory/domain/repositories/inventory_repository.dart';
 import 'package:inventrix/features/inventory/domain/services/stock_calculator.dart';
+import 'package:inventrix/features/payments/domain/entities/party_type.dart';
 import 'package:inventrix/features/products/domain/repositories/product_repository.dart';
 import 'package:inventrix/features/sales/domain/entities/sales_invoice.dart';
 import 'package:inventrix/features/sales/domain/entities/sales_line.dart';
@@ -78,10 +78,15 @@ final class PostSale {
   /// A sale to a customer with a credit limit that would take their balance
   /// over it fails with `CreditLimitExceededFailure` unless a
   /// [creditOverride] with a reason is given (then the override is recorded
-  /// in the same transaction). Walk-in sales have no customer and no limit.
+  /// in the same transaction). Sales without a customer have no limit.
+  ///
+  /// [settledAtOnce] means the whole total is paid in this same transaction
+  /// (a counter sale), so the balance never rises and the credit limit is
+  /// not checked.
   Future<Result<SalesInvoice>> call(
     String id, {
     CreditOverrideRequest? creditOverride,
+    bool settledAtOnce = false,
   }) => _transactions.runResult(() async {
     // 1. Validate the document and its status.
     final invoice = (await _sales.getById(id)).getOrThrow();
@@ -118,7 +123,7 @@ final class PostSale {
 
     // 2b. Credit limit (before the sale is posted: the balance only counts
     // posted invoices, so this invoice is not yet in it).
-    if (customerId != null) {
+    if (customerId != null && !settledAtOnce) {
       await _credit.enforce(
         type: PartyType.customer,
         partyId: customerId,

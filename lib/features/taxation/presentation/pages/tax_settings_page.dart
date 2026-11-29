@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/route_paths.dart';
@@ -6,9 +5,9 @@ import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/features/taxation/domain/entities/tax_configuration.dart';
 import 'package:inventrix/features/taxation/domain/entities/tax_preferences.dart';
 import 'package:inventrix/features/taxation/presentation/bloc/tax_settings_cubit.dart';
-import 'package:inventrix/shared/presentation/snackbar.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The tax settings home: what is set up, what is missing, and the way to
 /// every tax list.

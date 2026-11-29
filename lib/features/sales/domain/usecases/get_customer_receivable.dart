@@ -1,7 +1,7 @@
 import 'package:inventrix/core/result/result.dart';
+import 'package:inventrix/features/customers/domain/repositories/customer_repository.dart';
 import 'package:inventrix/features/sales/domain/entities/customer_receivable.dart';
 import 'package:inventrix/features/sales/domain/repositories/sales_repository.dart';
-import 'package:inventrix/features/customers/domain/repositories/customer_repository.dart';
 
 /// Computes what the business owes a customer: the opening balance plus the
 /// customer's posted sale invoices (payments arrive in Phase 6).

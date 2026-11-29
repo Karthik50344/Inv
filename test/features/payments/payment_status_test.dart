@@ -113,8 +113,8 @@ void main() {
   group('AllocationPlanner.oldestFirst', () {
     final invoices = [
       invoice('new', '50', '0', DateTime.utc(2026, 3, 5)),
-      invoice('old', '80', '30', DateTime.utc(2026, 2, 1)),
-      invoice('done', '10', '10', DateTime.utc(2026, 1, 1)),
+      invoice('old', '80', '30', DateTime.utc(2026, 2)),
+      invoice('done', '10', '10', DateTime.utc(2026)),
     ];
 
     test('fills the oldest first and skips settled invoices', () {

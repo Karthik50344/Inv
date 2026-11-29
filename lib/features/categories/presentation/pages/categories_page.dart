@@ -1,13 +1,13 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/app/theme/app_theme_extensions.dart';
-import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
 import 'package:inventrix/features/categories/domain/entities/category.dart';
 import 'package:inventrix/features/categories/presentation/bloc/category_cubit.dart';
 import 'package:inventrix/features/categories/presentation/bloc/category_state.dart';
 import 'package:inventrix/features/categories/presentation/widgets/category_form_dialog.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
+import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 enum _CategoryAction { edit, archive, restore }
 

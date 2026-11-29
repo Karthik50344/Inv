@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventrix/core/errors/failure.dart';
-import 'package:inventrix/features/backup/data/services/file_restore_swapper.dart';
 import 'package:inventrix/features/backup/data/services/backup_envelope.dart';
 import 'package:inventrix/features/backup/data/services/encrypted_backup_packager.dart';
+import 'package:inventrix/features/backup/data/services/file_restore_swapper.dart';
 import 'package:inventrix/features/backup/data/services/zip_backup_packager.dart';
 import 'package:inventrix/features/backup/domain/entities/backup_kind.dart';
 import 'package:inventrix/features/backup/domain/entities/restore_journal.dart';
@@ -95,7 +95,7 @@ void main() {
     storage.database.writeAsStringSync(content);
     final record = (await create()).valueOrNull!;
     storage.database.writeAsStringSync(after);
-    return (await storage.locations.resolveBackup(record.storedPath!));
+    return storage.locations.resolveBackup(record.storedPath!);
   }
 
   group('CreateBackup', () {

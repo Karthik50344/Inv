@@ -1,9 +1,8 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventrix/features/customers/domain/usecases/create_customer.dart';
 import 'package:inventrix/features/payments/domain/entities/party_type.dart';
-import 'package:inventrix/features/payments/domain/entities/payment_method.dart';
 import 'package:inventrix/features/payments/domain/entities/payment_inputs.dart';
+import 'package:inventrix/features/payments/domain/entities/payment_method.dart';
 import 'package:inventrix/features/payments/domain/usecases/get_open_invoices.dart';
 import 'package:inventrix/features/payments/domain/usecases/record_payment.dart';
 import 'package:inventrix/features/payments/presentation/pages/outstanding_page.dart';
@@ -14,6 +13,7 @@ import 'package:inventrix/features/sales/domain/entities/sales_totals.dart';
 import 'package:inventrix/shared/domain/enums/document_status.dart';
 import 'package:inventrix/shared/domain/services/party_validation.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/test_locator.dart';
 import '../../support/widget_helpers.dart';

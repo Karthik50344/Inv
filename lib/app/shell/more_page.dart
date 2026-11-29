@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/more_destinations.dart';
 import 'package:inventrix/app/theme/app_dimensions.dart';
@@ -8,6 +7,7 @@ import 'package:inventrix/app/theme/app_theme_extensions.dart';
 import 'package:inventrix/shared/presentation/widgets/app_app_bar.dart';
 import 'package:inventrix/shared/presentation/widgets/app_card.dart';
 import 'package:inventrix/shared/presentation/widgets/app_section_header.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The "More" tab: everything outside the four main tabs, in three groups.
 class MorePage extends StatelessWidget {

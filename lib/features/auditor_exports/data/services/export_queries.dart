@@ -25,11 +25,11 @@ abstract final class ExportQueries {
     final vars = <Variable<Object>>[];
     if (p.fromMs != null) {
       parts.add('$column >= ?');
-      vars.add(Variable<int>(p.fromMs!));
+      vars.add(Variable<int>(p.fromMs));
     }
     if (p.toMsInclusive != null) {
       parts.add('$column <= ?');
-      vars.add(Variable<int>(p.toMsInclusive!));
+      vars.add(Variable<int>(p.toMsInclusive));
     }
     return (parts.isEmpty ? '1 = 1' : parts.join(' AND '), vars);
   }
@@ -109,7 +109,9 @@ abstract final class ExportQueries {
           ExportQuery('payments/payments.csv', 'SELECT * FROM payments WHERE $w2 ORDER BY payment_date, number', v2),
           ExportQuery(
             'payments/payment_allocations.csv',
-            'SELECT a.* FROM payment_allocations a JOIN payments p ON p.id = a.payment_id '
+            'SELECT a.*, p.currency_code AS currency_code, '
+                'p.decimal_places AS decimal_places '
+                'FROM payment_allocations a JOIN payments p ON p.id = a.payment_id '
                 'WHERE $where ORDER BY p.payment_date, p.number, a.id',
             vars,
           ),
@@ -239,7 +241,9 @@ abstract final class ExportQueries {
       ExportQuery('$folder/$header.csv', 'SELECT * FROM $header WHERE $where ORDER BY $dateColumn, $orderBy', vars),
       ExportQuery(
         '$folder/$lines.csv',
-        'SELECT i.* FROM $lines i JOIN $header h ON h.id = i.$lineFk '
+        'SELECT i.*, h.currency_code AS currency_code, '
+            'h.decimal_places AS decimal_places '
+            'FROM $lines i JOIN $header h ON h.id = i.$lineFk '
             'WHERE $hw ORDER BY h.$dateColumn, h.$orderBy, i.line_no',
         hv,
       ),
@@ -295,12 +299,13 @@ abstract final class ExportQueries {
 
     final detailVars = <Variable<Object>>[...v, ...v];
     final detail =
-        'SELECT c.*, h.number AS document_number, h.invoice_date AS document_date '
+        'SELECT c.*, h.number AS document_number, h.invoice_date AS document_date, '
+        'h.currency_code AS currency_code, h.decimal_places AS decimal_places '
         'FROM invoice_item_tax_components c '
         "JOIN sales_invoice_items i ON c.document_type = 'sales' AND i.id = c.item_id "
         'JOIN sales_invoices h ON h.id = i.invoice_id WHERE $r1 '
         'UNION ALL '
-        'SELECT c.*, h.number, h.invoice_date '
+        'SELECT c.*, h.number, h.invoice_date, h.currency_code, h.decimal_places '
         'FROM invoice_item_tax_components c '
         "JOIN purchase_invoice_items i ON c.document_type = 'purchase' AND i.id = c.item_id "
         'JOIN purchase_invoices h ON h.id = i.invoice_id WHERE $r1';

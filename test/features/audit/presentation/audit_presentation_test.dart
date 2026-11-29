@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventrix/app/theme/app_theme.dart';
 import 'package:inventrix/core/errors/failure.dart';
@@ -16,6 +15,7 @@ import 'package:inventrix/features/audit/presentation/support/audit_labels.dart'
 import 'package:inventrix/features/audit/presentation/widgets/audit_event_tile.dart';
 import 'package:inventrix/features/audit/presentation/widgets/value_diff.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../audit_test_support.dart';
 
@@ -103,7 +103,7 @@ Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 20));
 void main() {
   group('labels', () {
     test('events read as plain words', () {
-      expect(AuditLabels.title(event('x', entity: 'sales_invoice', action: 'voided')), 'Sales invoice voided');
+      expect(AuditLabels.title(event('x', action: 'voided')), 'Sales invoice voided');
       expect(AuditLabels.title(event('x', entity: 'product_classification', action: 'primary_changed')), 'Product classification primary changed');
       expect(AuditLabels.entity('something_new'), 'something new');
       expect(AuditLabels.action('file_deleted'), 'File deleted');

@@ -20,7 +20,7 @@ void main() {
   const audit = ManifestAudit(chainStatus: 'intact', eventsChecked: 3, checkpointSequence: 3, checkpointHash: 'abc');
   final request = ExportRequest(
     period: ExportPeriod.financialYear(2025),
-    datasets: {ExportDataset.products, ExportDataset.salesInvoices},
+    datasets: const {ExportDataset.products, ExportDataset.salesInvoices},
     format: ExportFormat.zip,
   );
 
@@ -71,7 +71,7 @@ void main() {
     expect((json['audit']! as Map)['checkpointHash'], 'abc');
     expect((json['notes']! as List).join(' '), contains('One attachment was missing.'));
     expect((json['integrity']! as Map)['signature'], isNull);
-    expect(((json['integrity']! as Map)['signatureNote']! as String), contains('not prove who'));
+    expect((json['integrity']! as Map)['signatureNote']! as String, contains('not prove who'));
   });
 
   test('every file is listed with its real SHA-256', () {

@@ -22,7 +22,7 @@ void main() {
     expect(s.taxCategoryId, kCategory);
     expect(s.treatment, 'standard_rated');
     expect(s.pricingMode, 'exclusive');
-    expect(s.transactionDate, DateTime.utc(2026, 6, 1));
+    expect(s.transactionDate, DateTime.utc(2026, 6));
     expect(s.placeOfSupply, 'IN-KA');
     expect(s.ruleIds, ['r']);
     expect(s.components.map((c) => c.name), ['CGST', 'SGST']);

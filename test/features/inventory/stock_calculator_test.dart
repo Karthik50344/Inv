@@ -99,7 +99,7 @@ void main() {
         position: base,
         quantity: units(11),
       );
-      final failure = r.failureOrNull as InsufficientStockFailure;
+      final failure = r.failureOrNull! as InsufficientStockFailure;
       expect(failure.productId, 'p1');
       expect(failure.requestedMilli, 11000);
       expect(failure.availableMilli, 10000);

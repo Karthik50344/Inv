@@ -1,9 +1,9 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:inventrix/app/app.dart';
 import 'package:inventrix/app/runtime/inventrix_runtime.dart';
 import 'package:inventrix/app/runtime/startup_failure_app.dart';
 import 'package:inventrix/app/theme/app_theme.dart';
 import 'package:inventrix/core/constants/app_constants.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Root widget: shows the app, a neutral "working" screen while a restore
 /// replaces the data, or the start-up failure screen.

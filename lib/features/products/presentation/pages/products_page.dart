@@ -1,16 +1,15 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/route_names.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/app/theme/app_theme_extensions.dart';
-import 'package:inventrix/features/products/domain/entities/product.dart';
 import 'package:inventrix/features/products/presentation/bloc/product_bloc.dart';
 import 'package:inventrix/features/products/presentation/bloc/product_event.dart';
 import 'package:inventrix/features/products/presentation/bloc/product_state.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
 import 'package:inventrix/shared/presentation/widgets/stored_image.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Product list with search, category filter and archive toggle.
 class ProductsPage extends StatelessWidget {
@@ -115,7 +114,7 @@ class ProductsPage extends StatelessWidget {
             itemCount: state.products.length,
             separatorBuilder: (_, _) => AppSpacing.gap8,
             itemBuilder: (context, index) {
-              final Product product = state.products[index];
+              final product = state.products[index];
               final unit = state.units[product.unitId];
               final tokens = context.appColors;
               final theme = Theme.of(context);

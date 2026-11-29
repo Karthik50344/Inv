@@ -2,6 +2,9 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/core/utils/decimal_text.dart';
+import 'package:inventrix/features/customers/domain/entities/customer.dart';
+import 'package:inventrix/features/customers/domain/repositories/customer_repository.dart';
+import 'package:inventrix/features/customers/domain/usecases/ensure_walk_in_customer.dart';
 import 'package:inventrix/features/products/domain/entities/product.dart';
 import 'package:inventrix/features/products/domain/entities/product_filter.dart';
 import 'package:inventrix/features/products/domain/entities/unit_of_measure.dart';
@@ -9,7 +12,6 @@ import 'package:inventrix/features/products/domain/repositories/product_reposito
 import 'package:inventrix/features/products/domain/repositories/unit_repository.dart';
 import 'package:inventrix/features/products/presentation/bloc/product_form_state.dart';
 import 'package:inventrix/features/sales/domain/entities/sales_input.dart';
-import 'package:inventrix/features/sales/domain/entities/sales_invoice.dart';
 import 'package:inventrix/features/sales/domain/entities/sales_line.dart';
 import 'package:inventrix/features/sales/domain/entities/sales_totals.dart';
 import 'package:inventrix/features/sales/domain/repositories/sales_repository.dart';
@@ -17,8 +19,6 @@ import 'package:inventrix/features/sales/domain/services/sales_line_builder.dart
 import 'package:inventrix/features/sales/domain/services/sales_stock_check.dart';
 import 'package:inventrix/features/sales/domain/usecases/save_sales_draft.dart';
 import 'package:inventrix/features/settings/domain/repositories/settings_repository.dart';
-import 'package:inventrix/features/customers/domain/entities/customer.dart';
-import 'package:inventrix/features/customers/domain/repositories/customer_repository.dart';
 import 'package:inventrix/shared/domain/value_objects/currency_config.dart';
 import 'package:inventrix/shared/domain/value_objects/discount.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
@@ -71,6 +71,16 @@ final class SalesFormState extends Equatable {
 
   /// Chosen customer.
   final String? customerId;
+
+  /// Whether this is a counter sale: the built-in walk-in customer is
+  /// chosen (or, in older drafts, no customer at all).
+  bool get isWalkIn => customerId == null || customerId == Customer.walkInId;
+
+  /// The registered customers: every customer except the built-in walk-in.
+  List<Customer> get registeredCustomers => [
+    for (final c in customers)
+      if (!c.isWalkIn) c,
+  ];
 
   /// Invoice date.
   final DateTime? invoiceDate;
@@ -187,6 +197,7 @@ class SalesFormCubit extends Cubit<SalesFormState> {
     required SalesLineBuilder lineBuilder,
     required SalesStockCheck stockCheck,
     required SaveSalesDraft saveDraft,
+    EnsureWalkInCustomer? ensureWalkIn,
   }) : _sales = sales,
        _customers = customers,
        _products = products,
@@ -195,6 +206,7 @@ class SalesFormCubit extends Cubit<SalesFormState> {
        _builder = lineBuilder,
        _stockCheck = stockCheck,
        _save = saveDraft,
+       _ensureWalkIn = ensureWalkIn,
        super(const SalesFormState());
 
   final SalesRepository _sales;
@@ -205,10 +217,15 @@ class SalesFormCubit extends Cubit<SalesFormState> {
   final SalesLineBuilder _builder;
   final SalesStockCheck _stockCheck;
   final SaveSalesDraft _save;
+  final EnsureWalkInCustomer? _ensureWalkIn;
 
   /// Loads reference data and, with [saleId], the draft to edit.
   Future<void> load({String? saleId}) async {
     emit(const SalesFormState());
+    // The built-in customer of counter sales must exist before the list is
+    // read. Failing to create it only means the form offers registered
+    // customers.
+    await _ensureWalkIn?.call();
     final customers = await _customers.search();
     final products = await _products.search(const ProductFilter());
     final units = await _units.search(includeArchived: true);
@@ -269,8 +286,29 @@ class SalesFormCubit extends Cubit<SalesFormState> {
         }
       }
     }
+    // A new sale, or an older draft without a customer, is a counter sale
+    // to the built-in walk-in customer.
+    if (next.customerId == null &&
+        next.customers.any((c) => c.id == Customer.walkInId)) {
+      next = next.copyWith(customerId: Customer.walkInId);
+    }
     emit(next);
     await _recalculate();
+  }
+
+  /// Switches to a counter sale to the built-in walk-in customer.
+  void chooseWalkIn() => emit(state.copyWith(customerId: Customer.walkInId));
+
+  /// Switches to a registered customer: keeps the one already chosen, else
+  /// the first of the list. Does nothing when there are none.
+  void chooseRegistered() {
+    if (!state.isWalkIn) {
+      return;
+    }
+    final registered = state.registeredCustomers;
+    if (registered.isNotEmpty) {
+      emit(state.copyWith(customerId: registered.first.id));
+    }
   }
 
   /// Chooses the customer; `null` records a walk-in sale.
@@ -390,7 +428,7 @@ class SalesFormCubit extends Cubit<SalesFormState> {
       return;
     }
     result.when(
-      success: (SalesInvoice invoice) => emit(
+      success: (invoice) => emit(
         state.copyWith(
           submitStatus: SubmitStatus.success,
           saleId: invoice.id,

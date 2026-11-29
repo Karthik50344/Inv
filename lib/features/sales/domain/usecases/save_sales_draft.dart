@@ -5,6 +5,8 @@ import 'package:inventrix/core/services/id_generator.dart';
 import 'package:inventrix/core/services/transaction_runner.dart';
 import 'package:inventrix/core/validators/field_errors.dart';
 import 'package:inventrix/core/validators/validators.dart';
+import 'package:inventrix/features/customers/domain/entities/customer.dart';
+import 'package:inventrix/features/customers/domain/repositories/customer_repository.dart';
 import 'package:inventrix/features/sales/domain/entities/sales_input.dart';
 import 'package:inventrix/features/sales/domain/entities/sales_invoice.dart';
 import 'package:inventrix/features/sales/domain/entities/sales_line.dart';
@@ -13,8 +15,6 @@ import 'package:inventrix/features/sales/domain/repositories/sales_repository.da
 import 'package:inventrix/features/sales/domain/services/sales_line_builder.dart';
 import 'package:inventrix/features/sales/domain/services/sales_stock_check.dart';
 import 'package:inventrix/features/settings/domain/repositories/settings_repository.dart';
-import 'package:inventrix/features/customers/domain/entities/customer.dart';
-import 'package:inventrix/features/customers/domain/repositories/customer_repository.dart';
 import 'package:inventrix/shared/domain/audit/audit_entry.dart';
 import 'package:inventrix/shared/domain/audit/audit_log_repository.dart';
 import 'package:inventrix/shared/domain/enums/document_status.dart';
@@ -72,22 +72,25 @@ final class SaveSalesDraft {
     final errors = FieldErrors();
     Customer? customer;
     final customerId = input.customerId?.trim() ?? '';
-    // No customer is a walk-in sale.
-    if (customerId.isNotEmpty) {
-      final found = await _customers.getById(customerId);
-      customer = found.valueOrNull;
-      final failure = found.failureOrNull;
-      if (failure != null) {
-        if (failure is! NotFoundFailure) {
-          return Result.failure(failure);
-        }
-        errors.add('customerId', 'This customer no longer exists.');
-      } else if (customer!.isArchived) {
-        errors.add(
-          'customerId',
-          'This customer is archived. Restore it before selling to them.',
-        );
+    // No customer chosen is a counter sale: it goes to the built-in walk-in
+    // customer. (Only a database without that customer, which cannot happen
+    // after start-up, falls back to a sale without a customer.)
+    final chosenId = customerId.isEmpty ? Customer.walkInId : customerId;
+    final found = await _customers.getById(chosenId);
+    customer = found.valueOrNull;
+    final failure = found.failureOrNull;
+    if (failure != null) {
+      if (failure is! NotFoundFailure) {
+        return Result.failure(failure);
       }
+      if (customerId.isNotEmpty) {
+        errors.add('customerId', 'This customer no longer exists.');
+      }
+    } else if (customer!.isArchived) {
+      errors.add(
+        'customerId',
+        'This customer is archived. Restore it before selling to them.',
+      );
     }
 
     final invoiceDate = input.invoiceDate == null
@@ -113,7 +116,7 @@ final class SaveSalesDraft {
       )
       ..add(
         'notes',
-        Validators.optionalText(input.notes, label: 'Notes', maxLength: 500),
+        Validators.optionalText(input.notes, label: 'Notes'),
       );
 
     final lines = <SalesLine>[];

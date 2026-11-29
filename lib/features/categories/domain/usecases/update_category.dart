@@ -1,9 +1,9 @@
 import 'package:inventrix/core/result/result.dart';
 import 'package:inventrix/core/services/clock.dart';
+import 'package:inventrix/core/validators/validators.dart';
 import 'package:inventrix/features/categories/domain/entities/category.dart';
 import 'package:inventrix/features/categories/domain/repositories/category_repository.dart';
 import 'package:inventrix/features/categories/domain/usecases/create_category.dart';
-import 'package:inventrix/core/validators/validators.dart';
 
 /// Updates a category's name and description.
 final class UpdateCategory {

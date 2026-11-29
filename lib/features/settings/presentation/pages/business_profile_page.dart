@@ -1,5 +1,4 @@
 import 'package:file_picker/file_picker.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/route_paths.dart';
@@ -10,6 +9,7 @@ import 'package:inventrix/features/settings/presentation/bloc/settings_cubit.dar
 import 'package:inventrix/features/settings/presentation/bloc/settings_state.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
 import 'package:inventrix/shared/presentation/widgets/stored_image.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Name, logo, address and contact details printed on invoices.
 ///

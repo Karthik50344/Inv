@@ -61,7 +61,7 @@ void main() {
       total,
       refund,
       method,
-      method == null ? null : 'Cash',
+      if (method == null) null else 'Cash',
       key,
     ],
   );
@@ -159,22 +159,22 @@ void main() {
         ),
         isA<Failure>(),
       );
-      await item('b', returnId: 'r2', qty: 1000, net: 400, tax: 80);
+      await item('b', returnId: 'r2', net: 400, tax: 80);
     });
 
     test('net and tax cannot exceed the invoiced line either', () async {
-      await item('a', qty: 1000, net: 900, tax: 100);
+      await item('a', net: 900, tax: 100);
       await header('r2', number: 'SRN-000002', key: 'k2');
       expect(
         await failureOf(
-          () => item('b', returnId: 'r2', qty: 1000, net: 200, tax: 10),
+          () => item('b', returnId: 'r2', net: 200, tax: 10),
         ),
         isA<Failure>(),
       );
     });
 
     test('a line of another invoice is rejected', () async {
-      await insertSalesItem(db, 'l2', invoiceId: 'i2', productId: 'p1');
+      await insertSalesItem(db, 'l2', invoiceId: 'i2');
       expect(
         await failureOf(() => item('a', invoiceItemId: 'l2')),
         isA<Failure>(),

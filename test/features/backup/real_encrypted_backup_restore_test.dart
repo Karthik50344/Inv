@@ -1,11 +1,11 @@
 import 'dart:io';
 
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventrix/core/database/app_database.dart';
 import 'package:inventrix/core/database/sqlcipher_gateway_impl.dart';
 import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/core/security/database_key.dart';
-import 'package:drift/native.dart';
 import 'package:inventrix/features/backup/data/services/app_storage_locations.dart';
 import 'package:inventrix/features/backup/data/services/backup_envelope.dart';
 import 'package:inventrix/features/backup/data/services/drift_database_snapshotter.dart';
@@ -130,7 +130,7 @@ void main() {
   });
   tearDown(() => dir.delete(recursive: true));
 
-  test('backup on phone A restores on phone B under B\'s own key', () async {
+  test("backup on phone A restores on phone B under B's own key", () async {
     final a = _Phone(Directory('${dir.path}/a'), keyA);
     await a.start('ledger-of-phone-A');
     final casesA = _Cases(a, clock);

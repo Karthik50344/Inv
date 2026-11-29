@@ -1,8 +1,8 @@
 import 'package:equatable/equatable.dart';
 import 'package:inventrix/features/product_classification/domain/entities/product_classification.dart';
 import 'package:inventrix/features/taxation/domain/entities/line_tax_snapshot.dart';
-import 'package:inventrix/shared/domain/value_objects/line_amounts.dart';
 import 'package:inventrix/shared/domain/value_objects/discount.dart';
+import 'package:inventrix/shared/domain/value_objects/line_amounts.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
 import 'package:inventrix/shared/domain/value_objects/quantity.dart';
 

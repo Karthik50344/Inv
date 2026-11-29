@@ -1,12 +1,11 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/core/formatters/date_formatter.dart';
 import 'package:inventrix/features/audit/domain/entities/audit_verification.dart';
 import 'package:inventrix/features/audit/presentation/bloc/audit_integrity_cubit.dart';
-import 'package:inventrix/shared/presentation/snackbar.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Checks that no audit event was changed, removed or reordered, and lets
 /// the user keep or compare a checkpoint outside the device.

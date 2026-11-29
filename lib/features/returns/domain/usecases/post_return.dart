@@ -20,7 +20,6 @@ import 'package:inventrix/features/returns/domain/services/returnable_invoice_lo
 import 'package:inventrix/shared/domain/audit/audit_entry.dart';
 import 'package:inventrix/shared/domain/audit/audit_log_repository.dart';
 import 'package:inventrix/shared/domain/enums/invoice_kind.dart';
-import 'package:inventrix/shared/domain/services/document_kind.dart';
 import 'package:inventrix/shared/domain/services/document_sequence_repository.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
 import 'package:inventrix/shared/domain/value_objects/quantity.dart';
@@ -91,7 +90,6 @@ final class PostReturn {
     final notesError = Validators.optionalText(
       input.notes,
       label: 'Notes',
-      maxLength: 500,
     );
     if (notesError != null) {
       return Result.failure(
@@ -257,10 +255,12 @@ final class PostReturn {
 
   /// Decides how much of the return is paid out in cash.
   ///
-  /// A return of a walk-in sale has no account to credit, so its whole
-  /// value is handed back. For everyone else the cash refund is whatever
-  /// the user asked for (default none), up to the money paid beyond what
-  /// is still owed; the rest stays as credit on the account.
+  /// A return of a walk-in sale has no account to credit, so everything that
+  /// was paid for it is handed back (the whole value for a sale from before
+  /// the walk-in customer existed; for the walk-in customer, what was paid
+  /// beyond what is still owed). For everyone else the cash refund is
+  /// whatever the user asked for (default none), up to the money paid beyond
+  /// what is still owed; the rest stays as credit on the account.
   Future<ReturnRefund?> _planRefund(
     ReturnableInvoice invoice,
     Money total,
@@ -268,7 +268,7 @@ final class PostReturn {
   ) async {
     final Money amount;
     if (invoice.isWalkIn) {
-      amount = total;
+      amount = invoice.refundCapacity(total);
     } else {
       final text = input.refundAmount.trim();
       if (text.isEmpty) {

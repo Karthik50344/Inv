@@ -1,3 +1,4 @@
+import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/core/result/result.dart';
 import 'package:inventrix/core/services/clock.dart';
 import 'package:inventrix/features/customers/domain/repositories/customer_repository.dart';
@@ -20,6 +21,13 @@ final class ArchiveCustomer {
     final customer = loaded.valueOrNull;
     if (customer == null) {
       return Result.failure(loaded.failureOrNull!);
+    }
+    if (customer.isWalkIn) {
+      return const Result.failure(
+        ValidationFailure(
+          'The walk-in customer is built in and cannot be archived.',
+        ),
+      );
     }
     if (customer.isArchived) {
       return const Result.success(null);

@@ -1,16 +1,16 @@
-import 'package:inventrix/features/credit/presentation/widgets/party_credit_card.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:inventrix/features/payments/domain/entities/party_type.dart';
-import 'package:inventrix/features/payments/presentation/widgets/party_balance_card.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/route_names.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/app/theme/app_theme_extensions.dart';
 import 'package:inventrix/core/formatters/money_formatter.dart';
+import 'package:inventrix/features/credit/presentation/widgets/party_credit_card.dart';
 import 'package:inventrix/features/customers/presentation/bloc/customer_detail_cubit.dart';
+import 'package:inventrix/features/payments/domain/entities/party_type.dart';
+import 'package:inventrix/features/payments/presentation/widgets/party_balance_card.dart';
 import 'package:inventrix/features/products/presentation/bloc/product_detail_cubit.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Read-only customer details with edit and archive actions.
 class CustomerDetailPage extends StatelessWidget {
@@ -35,7 +35,8 @@ class CustomerDetailPage extends StatelessWidget {
           appBar: AppAppBar(
             title: item?.name ?? 'Customer',
             actions: [
-              if (item != null) ...[
+              // The built-in walk-in customer cannot be edited or archived.
+              if (item != null && !item.isWalkIn) ...[
                 AppIconButton(
                   key: const Key('edit_customer'),
                   tooltip: 'Edit',
@@ -113,15 +114,56 @@ class _Details extends StatelessWidget {
       item.postalCode,
     ].whereType<String>().join(', ');
     final facts = <(String, String?)>[
+      if (!item.isWalkIn) ...[
       ('Phone', item.phone),
       ('Email', item.email),
       ('Address', address.isEmpty ? null : address),
       ('Tax ID', item.taxId),
       ('Opening balance', formatter.format(item.openingBalance)),
+      ],
     ];
     return ListView(
       padding: AppSpacing.page,
       children: [
+        if (item.isWalkIn) ...[
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: EdgeInsets.only(bottom: AppSpacing.s12),
+              child: AppBadge(label: 'Built-in'),
+            ),
+          ),
+          AppCard(
+            key: const Key('walk_in_info'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Counter sales to customers who are not registered go to '
+                  'this account. Each one is paid when it is posted, so no '
+                  'balance builds up.',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: tokens.textSecondary,
+                  ),
+                ),
+                SwitchListTile(
+                  key: const Key('walk_in_credit_switch'),
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Allow sales on credit'),
+                  subtitle: const Text(
+                    'Unpaid walk-in sales then stay outstanding on this '
+                    'account.',
+                  ),
+                  value: state.walkInCreditAllowed,
+                  onChanged: (value) => context
+                      .read<CustomerDetailCubit>()
+                      .setWalkInCreditAllowed(allowed: value),
+                ),
+              ],
+            ),
+          ),
+          AppSpacing.gap12,
+        ],
         if (item.isArchived)
           const Align(
             alignment: Alignment.centerLeft,
@@ -130,7 +172,8 @@ class _Details extends StatelessWidget {
               child: AppBadge(label: 'Archived'),
             ),
           ),
-        AppCard(
+        if (facts.isNotEmpty)
+          AppCard(
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.s16,
             vertical: AppSpacing.s4,

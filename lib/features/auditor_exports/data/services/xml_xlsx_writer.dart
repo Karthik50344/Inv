@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+import 'package:inventrix/features/auditor_exports/domain/entities/export_money.dart';
 import 'package:inventrix/features/auditor_exports/domain/entities/export_table.dart';
 import 'package:inventrix/features/auditor_exports/domain/repositories/export_ports.dart';
 
@@ -28,8 +29,8 @@ final class XmlXlsxWriter implements XlsxWriter {
     for (var i = 0; i < sheets.length; i++) {
       archive.addFile(_file('xl/worksheets/sheet${i + 1}.xml', _sheet(sheets[i])));
     }
-    final List<int>? encoded = ZipEncoder().encode(archive);
-    return Uint8List.fromList(encoded ?? const <int>[]);
+    final List<int> encoded = ZipEncoder().encode(archive);
+    return Uint8List.fromList(encoded);
   }
 
   ArchiveFile _file(String name, String text) =>
@@ -84,13 +85,23 @@ final class XmlXlsxWriter implements XlsxWriter {
 
   static const String _styles =
       '$_header<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+      '<numFmts count="5"><numFmt numFmtId="164" formatCode="0"/>'
+      '<numFmt numFmtId="165" formatCode="0.0"/>'
+      '<numFmt numFmtId="166" formatCode="0.00"/>'
+      '<numFmt numFmtId="167" formatCode="0.000"/>'
+      '<numFmt numFmtId="168" formatCode="0.0000"/></numFmts>'
       '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font>'
       '<font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'
       '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'
       '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
       '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-      '<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
-      '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>'
+      '<cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+      '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+      '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
+      '<xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
+      '<xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
+      '<xf numFmtId="167" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
+      '<xf numFmtId="168" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>'
       '</styleSheet>';
 
   String _sheet(ExportTable table) {
@@ -124,7 +135,11 @@ final class XmlXlsxWriter implements XlsxWriter {
         continue;
       }
       final ref = '${_column(c)}$number';
-      if (value is int || (value is double && value.isFinite)) {
+      if (value is ExportMoney) {
+        // A real number cell, shown with the decimals of its currency (style
+        // 2 + decimals is the matching `0.00`-style format).
+        out.write('<c r="$ref" s="${2 + value.decimalPlaces}"><v>$value</v></c>');
+      } else if (value is int || (value is double && value.isFinite)) {
         out.write('<c r="$ref"><v>$value</v></c>');
       } else {
         out.write(

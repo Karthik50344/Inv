@@ -1,6 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/app/theme/app_theme_extensions.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// One destination of the bottom bar or rail.
 class AppNavItem {

@@ -200,9 +200,9 @@ final class DriftProductClassificationRepository
           'MAX(classification_type) AS t, '
           'COUNT(DISTINCT product_id) AS n '
           'FROM product_classifications '
-          "WHERE (? = '' OR lower(classification_code) LIKE ? ESCAPE '\\' "
+          r"WHERE (? = '' OR lower(classification_code) LIKE ? ESCAPE '\' "
           "OR lower(COALESCE(classification_description, '')) LIKE ? "
-          "ESCAPE '\\' OR classification_system LIKE ? ESCAPE '\\') "
+          r"ESCAPE '\' OR classification_system LIKE ? ESCAPE '\') "
           'GROUP BY classification_system, classification_code '
           'ORDER BY n DESC, c ASC LIMIT ?',
           variables: [

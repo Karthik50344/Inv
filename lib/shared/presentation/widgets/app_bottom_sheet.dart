@@ -1,5 +1,5 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shows a modal bottom sheet with the app look and returns what it pops.
 ///

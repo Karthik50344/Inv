@@ -1,5 +1,5 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:inventrix/app/theme/app_theme_extensions.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Opens a filter sheet; shows how many filters are active.
 class AppFilterButton extends StatelessWidget {

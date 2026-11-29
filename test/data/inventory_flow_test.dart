@@ -206,7 +206,7 @@ void main() {
     () async {
       await opening(productId: 'p1', quantity: '10', unitCost: '5');
       await h.db.customStatement(
-        "UPDATE inventory_balances SET quantity_on_hand_milli = 99000 "
+        'UPDATE inventory_balances SET quantity_on_hand_milli = 99000 '
         "WHERE product_id = 'p1'",
       );
       final report = (await reconcile()).valueOrNull!;

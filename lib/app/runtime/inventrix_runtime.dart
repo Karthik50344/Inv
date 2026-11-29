@@ -14,6 +14,7 @@ import 'package:inventrix/features/backup/data/services/file_restore_swapper.dar
 import 'package:inventrix/features/backup/domain/entities/restore_notice.dart';
 import 'package:inventrix/features/backup/domain/repositories/app_runtime.dart';
 import 'package:inventrix/features/backup/domain/usecases/recover_restore.dart';
+import 'package:inventrix/features/customers/domain/usecases/ensure_walk_in_customer.dart';
 import 'package:inventrix/features/settings/presentation/bloc/settings_cubit.dart';
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
@@ -111,6 +112,13 @@ final class InventrixRuntime extends ChangeNotifier implements AppRuntime {
       await _locator<AppDatabase>().initialize();
       await opening.assertEncryptedOnDisk();
       try {
+        // The built-in customer of counter sales. Created only when missing.
+        await _locator<EnsureWalkInCustomer>()();
+      } on Object catch (error, stackTrace) {
+        // The sales form creates it on demand too; never block start-up.
+        _log.warning('Could not prepare the walk-in customer', error, stackTrace);
+      }
+      try {
         _notice = await _locator<ReconcileRestoreJournal>()();
       } on Object catch (error, stackTrace) {
         // The history is informative; never block start-up on it.
@@ -193,7 +201,7 @@ Future<DatabaseOpening> _openSecureDatabase() async {
   final opener = EncryptedDatabaseOpener(
     // Same file as before encryption existed, so existing data is found.
     path: p.join(documents.path, '${AppConstants.databaseName}.sqlite'),
-    keys: SecretKeyManager(SecureStorageSecretStore()),
+    keys: const SecretKeyManager(SecureStorageSecretStore()),
     gateway: const Sqlite3SqlcipherGateway(),
   );
   final session = await opener.open();

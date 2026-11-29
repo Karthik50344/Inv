@@ -1,7 +1,7 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/app/theme/app_theme_extensions.dart';
 import 'package:inventrix/shared/presentation/widgets/app_button.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Error placeholder with a message and, optionally, a retry button.
 class ErrorState extends StatelessWidget {

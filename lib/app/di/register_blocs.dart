@@ -1,3 +1,6 @@
+import 'package:inventrix/features/customers/domain/repositories/walk_in_credit_policy.dart';
+import 'package:inventrix/features/customers/domain/usecases/ensure_walk_in_customer.dart';
+import 'package:inventrix/features/sales/domain/usecases/post_walk_in_sale.dart';
 import 'package:inventrix/features/credit/domain/services/credit_limit_guard.dart';
 import 'package:inventrix/features/credit/domain/usecases/get_party_credit_summary.dart';
 import 'package:inventrix/features/credit/domain/usecases/set_credit_limit.dart';
@@ -257,6 +260,7 @@ void registerBlocs(GetIt g) {
         archiveCustomer: g<ArchiveCustomer>(),
         restoreCustomer: g<RestoreCustomer>(),
         getReceivable: g<GetCustomerReceivable>(),
+        walkInPolicy: g<WalkInCreditPolicy>(),
       ),
     )
     ..registerFactory(
@@ -325,6 +329,7 @@ void registerBlocs(GetIt g) {
         lineBuilder: g<SalesLineBuilder>(),
         stockCheck: g<SalesStockCheck>(),
         saveDraft: g<SaveSalesDraft>(),
+        ensureWalkIn: g<EnsureWalkInCustomer>(),
       ),
     )
     ..registerFactory(
@@ -334,6 +339,9 @@ void registerBlocs(GetIt g) {
         transition: g<TransitionSale>(),
         post: g<PostSale>(),
         credit: g<CreditLimitGuard>(),
+        postWalkIn: g<PostWalkInSale>(),
+        paymentMethods: g<PaymentMethodRepository>(),
+        walkInPolicy: g<WalkInCreditPolicy>(),
         voidSale: g<VoidSale>(),
         shareInvoice: g<ShareInvoicePdf>(),
       ),

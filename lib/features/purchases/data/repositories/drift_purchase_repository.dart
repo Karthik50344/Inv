@@ -4,13 +4,13 @@ import 'package:inventrix/core/database/database_failure_mapper.dart';
 import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/core/result/result.dart';
 import 'package:inventrix/core/utils/epoch.dart';
-import 'package:inventrix/features/taxation/data/tax_snapshot_persistence.dart';
 import 'package:inventrix/features/purchases/data/mappers/purchase_mapper.dart';
 import 'package:inventrix/features/purchases/domain/entities/purchase_filter.dart';
 import 'package:inventrix/features/purchases/domain/entities/purchase_invoice.dart';
 import 'package:inventrix/features/purchases/domain/entities/purchase_summary.dart';
 import 'package:inventrix/features/purchases/domain/repositories/purchase_repository.dart';
 import 'package:inventrix/features/settings/domain/repositories/settings_repository.dart';
+import 'package:inventrix/features/taxation/data/tax_snapshot_persistence.dart';
 import 'package:inventrix/shared/domain/enums/document_status.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
 
@@ -52,9 +52,9 @@ final class DriftPurchaseRepository implements PurchaseRepository {
         if (text.isNotEmpty) {
           final pattern = '%${_escapeLike(text)}%';
           where.add(
-            "(lower(COALESCE(i.number, '')) LIKE ? ESCAPE '\\' "
-            "OR lower(i.supplier_name) LIKE ? ESCAPE '\\' "
-            "OR lower(COALESCE(i.supplier_reference, '')) LIKE ? ESCAPE '\\')",
+            r"(lower(COALESCE(i.number, '')) LIKE ? ESCAPE '\' "
+            r"OR lower(i.supplier_name) LIKE ? ESCAPE '\' "
+            r"OR lower(COALESCE(i.supplier_reference, '')) LIKE ? ESCAPE '\')",
           );
           variables.addAll([
             Variable.withString(pattern),

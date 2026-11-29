@@ -52,7 +52,7 @@ final class DriftUnitRepository implements UnitRepository {
       guardDatabase(() async {
         final table = _db.units;
         final count = table.id.count();
-        Expression<bool> predicate = table.symbol.lower().equalsExp(
+        var predicate = table.symbol.lower().equalsExp(
           Variable<String>(symbol).lower(),
         );
         if (excludeId != null) {
@@ -72,7 +72,7 @@ final class DriftUnitRepository implements UnitRepository {
   }) => guardDatabase(() async {
     final products = _db.products;
     final count = products.id.count();
-    Expression<bool> predicate = products.unitId.equals(unitId);
+    var predicate = products.unitId.equals(unitId);
     if (activeOnly) {
       predicate = predicate & products.archivedAt.isNull();
     }

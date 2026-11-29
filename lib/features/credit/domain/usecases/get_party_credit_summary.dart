@@ -2,13 +2,12 @@ import 'package:inventrix/core/result/result.dart';
 import 'package:inventrix/core/services/clock.dart';
 import 'package:inventrix/features/credit/domain/entities/party_credit_summary.dart';
 import 'package:inventrix/features/credit/domain/repositories/credit_repository.dart';
-import 'package:inventrix/features/payments/domain/entities/open_invoice.dart';
-import 'package:inventrix/features/payments/domain/entities/payment_filter.dart';
 import 'package:inventrix/features/payments/domain/entities/party_type.dart';
+import 'package:inventrix/features/payments/domain/entities/payment_filter.dart';
 import 'package:inventrix/features/payments/domain/repositories/payment_repository.dart';
 import 'package:inventrix/features/payments/domain/services/invoice_ledger.dart';
+import 'package:inventrix/features/payments/domain/services/overdue_calculator.dart';
 import 'package:inventrix/features/payments/domain/usecases/get_party_balance.dart';
-import 'package:inventrix/shared/domain/value_objects/money.dart';
 
 /// Builds the credit summary of one customer or supplier from the existing
 /// balance, invoice ledger and payment history.
@@ -75,30 +74,11 @@ final class GetPartyCreditSummary {
       PartyCreditSummary(
         balance: balance,
         limit: limitResult.valueOrNull,
-        overdue: _overdue(open, now, balance.opening),
+        overdue: OverdueCalculator.overdue(open, now, balance.opening),
         openInvoices: open,
         payments: payments,
         overrides: overrides,
       ),
     );
-  }
-
-  /// Sum of the outstanding amount of invoices whose due date is before
-  /// today (the same day rule as `PaymentStatusCalculator`).
-  static Money _overdue(List<OpenInvoice> open, DateTime now, Money like) {
-    var total = like - like;
-    final today = _day(now);
-    for (final invoice in open) {
-      final due = invoice.dueDate;
-      if (due != null && _day(due).isBefore(today)) {
-        total += invoice.outstanding;
-      }
-    }
-    return total;
-  }
-
-  static DateTime _day(DateTime value) {
-    final utc = value.toUtc();
-    return DateTime.utc(utc.year, utc.month, utc.day);
   }
 }

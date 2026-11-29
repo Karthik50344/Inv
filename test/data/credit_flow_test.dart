@@ -1,6 +1,3 @@
-import '../support/fakes.dart';
-import 'data_test_support.dart';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventrix/core/database/drift_transaction_runner.dart';
 import 'package:inventrix/core/errors/failure.dart';
@@ -55,6 +52,9 @@ import 'package:inventrix/shared/domain/enums/invoice_kind.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
 import 'package:inventrix/shared/domain/value_objects/quantity.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
+
+import '../support/fakes.dart';
+import 'data_test_support.dart';
 
 /// Keeps every entry it is given (the legacy table drops reason/metadata, the
 /// production hash-chained recorder stores them).
@@ -119,8 +119,8 @@ void main() {
     final r = await saveSale(
       SalesDraftInput(
         customerId: customer,
-        invoiceDate: DateTime.utc(2026, 2, 1),
-        dueDate: DateTime.utc(2026, 3, 1),
+        invoiceDate: DateTime.utc(2026, 2),
+        dueDate: DateTime.utc(2026, 3),
         lines: [
           SalesLineInput(productId: 'p1', quantity: '$qty', unitPrice: '10'),
         ],
@@ -133,8 +133,8 @@ void main() {
     final r = await savePurchase(
       PurchaseDraftInput(
         supplierId: 's1',
-        invoiceDate: DateTime.utc(2026, 2, 1),
-        dueDate: DateTime.utc(2026, 3, 1),
+        invoiceDate: DateTime.utc(2026, 2),
+        dueDate: DateTime.utc(2026, 3),
         lines: [
           PurchaseLineInput(productId: 'p1', quantity: '$qty', unitPrice: '10'),
         ],
@@ -504,7 +504,7 @@ void main() {
       await limit(PartyType.customer, 'c1', '50');
       final id = await sale(10);
       await h.db.customStatement(
-        "CREATE TRIGGER boom BEFORE INSERT ON credit_overrides "
+        'CREATE TRIGGER boom BEFORE INSERT ON credit_overrides '
         "BEGIN SELECT RAISE(ABORT, 'boom'); END",
       );
       final r = await postSale(
@@ -519,8 +519,8 @@ void main() {
     test('walk-in sales have no customer and no limit', () async {
       final r = await saveSale(
         SalesDraftInput(
-          invoiceDate: DateTime.utc(2026, 2, 1),
-          lines: [
+          invoiceDate: DateTime.utc(2026, 2),
+          lines: const [
             SalesLineInput(productId: 'p1', quantity: '10', unitPrice: '10'),
           ],
         ),
@@ -687,7 +687,7 @@ void main() {
               sku: line.sku,
               unitSymbol: 'pcs',
               unitDecimalPlaces: 0,
-              quantity: Quantity.fromMilli(4000),
+              quantity: const Quantity.fromMilli(4000),
               net: inr(40),
               tax: inr(0),
               restocked: false,
@@ -719,7 +719,7 @@ void main() {
         DocumentStatus.draft,
       );
       expect((await inventory.getBalance('p1')).valueOrNull!.quantityOnHand,
-          Quantity.fromMilli(1020000)); // 1000 + 20 bought, none from #2
+          const Quantity.fromMilli(1020000)); // 1000 + 20 bought, none from #2
     });
 
     test('paying the supplier frees credit; override is recorded', () async {

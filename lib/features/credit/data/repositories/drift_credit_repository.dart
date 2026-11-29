@@ -43,8 +43,8 @@ final class DriftCreditRepository implements CreditRepository {
       }
       final currency = (await _settings.getCurrencyConfig()).valueOrNull;
       if (currency == null) {
-        return Result.failure(
-          const DatabaseFailure('The currency settings could not be read.'),
+        return const Result.failure(
+          DatabaseFailure('The currency settings could not be read.'),
         );
       }
       final stored = rows.single.readNullable<String>('credit_limit_currency');

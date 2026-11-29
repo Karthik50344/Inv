@@ -1,8 +1,3 @@
-import '../support/credit_fakes.dart';
-import '../support/fakes.dart';
-import '../support/payment_guard_fake.dart';
-import 'data_test_support.dart';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventrix/core/database/drift_transaction_runner.dart';
 import 'package:inventrix/core/errors/failure.dart';
@@ -29,6 +24,11 @@ import 'package:inventrix/shared/domain/enums/document_status.dart';
 import 'package:inventrix/shared/domain/value_objects/discount.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
 import 'package:inventrix/shared/domain/value_objects/quantity.dart';
+
+import '../support/credit_fakes.dart';
+import '../support/fakes.dart';
+import '../support/payment_guard_fake.dart';
+import 'data_test_support.dart';
 
 /// Audit repository that can be switched to fail, to prove atomicity.
 class _SwitchableAudit implements AuditLogRepository {
@@ -168,7 +168,7 @@ void main() {
 
   test('a draft round-trips with its lines and snapshots', () async {
     final id = await draft([
-      PurchaseLineInput(
+      const PurchaseLineInput(
         productId: 'p1',
         quantity: '3',
         unitPrice: '12.50',
@@ -202,7 +202,7 @@ void main() {
   });
 
   test('posting updates stock, ledger, number and audit together', () async {
-    final id = await draft([line('10', price: '10'), line('4', id: 'p2')]);
+    final id = await draft([line('10'), line('4', id: 'p2')]);
     final posted = (await post(id)).valueOrNull!;
     expect(posted.status, DocumentStatus.posted);
     expect(posted.number, 'PUR-000001');
@@ -211,7 +211,7 @@ void main() {
     expect(await count('stock_movements'), 2);
     final movement = await h.db
         .customSelect(
-          "SELECT source_type, source_id, source_line_id FROM stock_movements "
+          'SELECT source_type, source_id, source_line_id FROM stock_movements '
           "WHERE product_id = 'p1'",
         )
         .getSingle();
@@ -281,7 +281,7 @@ void main() {
   });
 
   test('voiding reverses stock and keeps the document', () async {
-    final id = await draft([line('10', price: '10')]);
+    final id = await draft([line('10')]);
     (await post(id)).valueOrNull!;
     final voided = (await voidPurchase(id, reason: 'Wrong')).valueOrNull!;
     expect(voided.status, DocumentStatus.voided);
