@@ -70,6 +70,17 @@ final class PurchaseFormState extends Equatable {
   /// Chosen supplier.
   final String? supplierId;
 
+  /// The state of the chosen supplier; it decides whether the purchase is
+  /// taxed as coming from within the business state or from another.
+  String? get supplierState {
+    for (final s in suppliers) {
+      if (s.id == supplierId) {
+        return s.state;
+      }
+    }
+    return null;
+  }
+
   /// Invoice date.
   final DateTime? invoiceDate;
 
@@ -268,7 +279,11 @@ class PurchaseFormCubit extends Cubit<PurchaseFormState> {
   }
 
   /// Chooses the supplier.
-  void setSupplier(String? id) => emit(state.copyWith(supplierId: id));
+  void setSupplier(String? id) {
+    emit(state.copyWith(supplierId: id));
+    // The supplier's state decides the tax (same state or another).
+    _recalculate();
+  }
 
   /// Sets the invoice date.
   void setInvoiceDate(DateTime date) => emit(
@@ -302,6 +317,7 @@ class PurchaseFormCubit extends Cubit<PurchaseFormState> {
       lineId: 'preview',
       currency: currency,
       date: state.invoiceDate,
+      supplierState: state.supplierState,
     );
     final failure = built.failureOrNull;
     if (failure != null) {
@@ -394,6 +410,7 @@ class PurchaseFormCubit extends Cubit<PurchaseFormState> {
         lineId: 'preview-$i',
         currency: currency,
         date: state.invoiceDate,
+        supplierState: state.supplierState,
       );
       previews.add(built.valueOrNull);
     }

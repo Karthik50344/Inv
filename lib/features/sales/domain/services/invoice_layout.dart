@@ -108,6 +108,7 @@ final class InvoiceLayout extends Equatable {
       businessName: business.name,
       businessLines: [
         if (business.address != null) ...business.address!.split('\n'),
+        if (business.locationLine != null) business.locationLine!,
         if (business.phone != null) 'Phone: ${business.phone}',
         if (business.email != null) 'Email: ${business.email}',
         if (business.taxId != null) 'Tax ID: ${business.taxId}',

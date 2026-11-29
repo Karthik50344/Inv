@@ -57,7 +57,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Current schema version. Increment with every schema change and add a
   /// migration step plus a migration test.
-  static const int currentSchemaVersion = 15;
+  static const int currentSchemaVersion = 16;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -89,6 +89,7 @@ class AppDatabase extends _$AppDatabase {
       for (final statement in kSchemaExtraStatementsV15) {
         await customStatement(statement);
       }
+      await _addMissingColumns(kCreditUnlimitedColumnsV16);
       await _seedPaymentMethods();
       await _seedExpenseCategories();
       await _seedDefaultSettings();
@@ -222,6 +223,9 @@ class AppDatabase extends _$AppDatabase {
           await customStatement(statement);
         }
       }
+      if (from < 16) {
+        await _addMissingColumns(kCreditUnlimitedColumnsV16);
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -272,8 +276,15 @@ class AppDatabase extends _$AppDatabase {
   /// 13 -> 14 (also run on fresh installs): adds the credit limit columns to
   /// customers and suppliers if they are missing. Existing rows get `NULL`
   /// (no limit), so nothing changes for existing data.
-  Future<void> _addCreditLimitColumns() async {
-    for (final (table, column, definition) in kCreditLimitColumnsV14) {
+  Future<void> _addCreditLimitColumns() =>
+      _addMissingColumns(kCreditLimitColumnsV14);
+
+  /// Adds each `(table, column, definition)` that is not there yet, so a
+  /// migration can run twice.
+  Future<void> _addMissingColumns(
+    Iterable<(String table, String column, String definition)> columns,
+  ) async {
+    for (final (table, column, definition) in columns) {
       if (!await _hasColumn(table, column)) {
         await customStatement(
           'ALTER TABLE $table ADD COLUMN $column $definition',

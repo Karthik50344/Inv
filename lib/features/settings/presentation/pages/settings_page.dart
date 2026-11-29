@@ -107,6 +107,13 @@ class _SettingsPageState extends State<SettingsPage> {
               onTap: () => context.pushNamed(RouteNames.settingsNumbering),
             ),
             SettingsTile(
+              key: const Key('settings_credit_limits'),
+              icon: Icons.account_balance_wallet_outlined,
+              title: 'Default credit limits',
+              subtitle: 'For customers and suppliers without their own limit',
+              onTap: () => context.pushNamed(RouteNames.settingsCreditLimits),
+            ),
+            SettingsTile(
               key: const Key('settings_methods'),
               icon: Icons.payments_outlined,
               title: 'Payment methods',

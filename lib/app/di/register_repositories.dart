@@ -1,15 +1,28 @@
-import 'package:inventrix/features/customers/data/repositories/drift_walk_in_credit_policy.dart';
-import 'package:inventrix/features/customers/domain/repositories/walk_in_credit_policy.dart';
-import 'package:inventrix/features/credit/data/repositories/drift_credit_repository.dart';
-import 'package:inventrix/features/credit/domain/repositories/credit_repository.dart';
 import 'package:get_it/get_it.dart';
 import 'package:inventrix/core/database/app_database.dart';
 import 'package:inventrix/core/services/clock.dart';
 import 'package:inventrix/core/services/id_generator.dart';
+import 'package:inventrix/features/audit/data/repositories/audit_event_log_repository.dart';
+import 'package:inventrix/features/audit/data/repositories/drift_audit_event_repository.dart';
+import 'package:inventrix/features/audit/data/repositories/drift_audit_query_repository.dart';
+import 'package:inventrix/features/audit/data/services/settings_audit_actor_provider.dart';
+import 'package:inventrix/features/audit/data/services/sha256_audit_hasher.dart';
+import 'package:inventrix/features/audit/domain/repositories/audit_actor_provider.dart';
+import 'package:inventrix/features/audit/domain/repositories/audit_event_repository.dart';
+import 'package:inventrix/features/audit/domain/repositories/audit_operator_repository.dart';
+import 'package:inventrix/features/audit/domain/repositories/audit_query_repository.dart';
+import 'package:inventrix/features/audit/domain/services/audit_canonical.dart';
+import 'package:inventrix/features/audit/domain/services/audit_recorder.dart';
 import 'package:inventrix/features/categories/data/repositories/drift_category_repository.dart';
 import 'package:inventrix/features/categories/domain/repositories/category_repository.dart';
+import 'package:inventrix/features/credit/data/repositories/drift_credit_defaults_repository.dart';
+import 'package:inventrix/features/credit/data/repositories/drift_credit_repository.dart';
+import 'package:inventrix/features/credit/domain/repositories/credit_defaults_repository.dart';
+import 'package:inventrix/features/credit/domain/repositories/credit_repository.dart';
 import 'package:inventrix/features/customers/data/repositories/drift_customer_repository.dart';
+import 'package:inventrix/features/customers/data/repositories/drift_walk_in_credit_policy.dart';
 import 'package:inventrix/features/customers/domain/repositories/customer_repository.dart';
+import 'package:inventrix/features/customers/domain/repositories/walk_in_credit_policy.dart';
 import 'package:inventrix/features/expenses/data/repositories/drift_expense_category_repository.dart';
 import 'package:inventrix/features/expenses/data/repositories/drift_expense_repository.dart';
 import 'package:inventrix/features/expenses/data/repositories/file_attachment_storage.dart';
@@ -22,6 +35,8 @@ import 'package:inventrix/features/payments/data/repositories/drift_payment_meth
 import 'package:inventrix/features/payments/data/repositories/drift_payment_repository.dart';
 import 'package:inventrix/features/payments/domain/repositories/payment_method_repository.dart';
 import 'package:inventrix/features/payments/domain/repositories/payment_repository.dart';
+import 'package:inventrix/features/product_classification/data/repositories/drift_product_classification_repository.dart';
+import 'package:inventrix/features/product_classification/domain/repositories/product_classification_repository.dart';
 import 'package:inventrix/features/products/data/repositories/drift_product_repository.dart';
 import 'package:inventrix/features/products/data/repositories/drift_unit_repository.dart';
 import 'package:inventrix/features/products/data/repositories/file_image_storage.dart';
@@ -55,26 +70,13 @@ import 'package:inventrix/features/settings/domain/repositories/numbering_reposi
 import 'package:inventrix/features/settings/domain/repositories/preferences_repository.dart';
 import 'package:inventrix/features/settings/domain/repositories/settings_repository.dart';
 import 'package:inventrix/features/settings/domain/repositories/tax_rate_repository.dart';
-import 'package:inventrix/features/audit/data/repositories/audit_event_log_repository.dart';
-import 'package:inventrix/features/audit/data/repositories/drift_audit_event_repository.dart';
-import 'package:inventrix/features/audit/data/repositories/drift_audit_query_repository.dart';
-import 'package:inventrix/features/audit/domain/repositories/audit_query_repository.dart';
-import 'package:inventrix/features/audit/data/services/settings_audit_actor_provider.dart';
-import 'package:inventrix/features/audit/domain/repositories/audit_operator_repository.dart';
-import 'package:inventrix/features/audit/data/services/sha256_audit_hasher.dart';
-import 'package:inventrix/features/audit/domain/repositories/audit_actor_provider.dart';
-import 'package:inventrix/features/audit/domain/repositories/audit_event_repository.dart';
-import 'package:inventrix/features/audit/domain/services/audit_canonical.dart';
-import 'package:inventrix/features/audit/domain/services/audit_recorder.dart';
-import 'package:inventrix/features/product_classification/data/repositories/drift_product_classification_repository.dart';
-import 'package:inventrix/features/product_classification/domain/repositories/product_classification_repository.dart';
+import 'package:inventrix/features/suppliers/data/repositories/drift_supplier_repository.dart';
+import 'package:inventrix/features/suppliers/domain/repositories/supplier_repository.dart';
 import 'package:inventrix/features/taxation/data/repositories/drift_tax_config_repository.dart';
 import 'package:inventrix/features/taxation/data/repositories/drift_tax_repository.dart';
 import 'package:inventrix/features/taxation/domain/repositories/tax_config_repository.dart';
 import 'package:inventrix/features/taxation/domain/repositories/tax_repository.dart';
 import 'package:inventrix/features/taxation/domain/services/tax_calculator.dart';
-import 'package:inventrix/features/suppliers/data/repositories/drift_supplier_repository.dart';
-import 'package:inventrix/features/suppliers/domain/repositories/supplier_repository.dart';
 import 'package:inventrix/shared/data/drift_audit_log_repository.dart';
 import 'package:inventrix/shared/data/drift_document_sequence_repository.dart';
 import 'package:inventrix/shared/domain/audit/audit_log_repository.dart';
@@ -200,6 +202,12 @@ void registerRepositories(GetIt locator) {
     )
     ..registerLazySingleton<SalesRepository>(
       () => DriftSalesRepository(
+        locator<AppDatabase>(),
+        locator<SettingsRepository>(),
+      ),
+    )
+    ..registerLazySingleton<CreditDefaultsRepository>(
+      () => DriftCreditDefaultsRepository(
         locator<AppDatabase>(),
         locator<SettingsRepository>(),
       ),

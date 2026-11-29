@@ -5,6 +5,7 @@ import 'package:inventrix/core/services/id_generator.dart';
 import 'package:inventrix/features/credit/domain/entities/credit_check.dart';
 import 'package:inventrix/features/credit/domain/entities/credit_override.dart';
 import 'package:inventrix/features/credit/domain/repositories/credit_repository.dart';
+import 'package:inventrix/features/credit/domain/services/credit_limit_resolver.dart';
 import 'package:inventrix/features/credit/domain/services/credit_policy.dart';
 import 'package:inventrix/features/payments/domain/entities/party_type.dart';
 import 'package:inventrix/features/payments/domain/usecases/get_party_balance.dart';
@@ -51,17 +52,20 @@ final class DefaultCreditLimitGuard implements CreditLimitGuard {
   const DefaultCreditLimitGuard({
     required GetPartyBalance balances,
     required CreditRepository credits,
+    required CreditLimitResolver limits,
     required AuditLogRepository audit,
     required IdGenerator ids,
     required Clock clock,
   }) : _balances = balances,
        _credits = credits,
+       _limits = limits,
        _audit = audit,
        _ids = ids,
        _clock = clock;
 
   final GetPartyBalance _balances;
   final CreditRepository _credits;
+  final CreditLimitResolver _limits;
   final AuditLogRepository _audit;
   final IdGenerator _ids;
   final Clock _clock;
@@ -77,8 +81,10 @@ final class DefaultCreditLimitGuard implements CreditLimitGuard {
     if (balance == null) {
       return Result.failure(balanceResult.failureOrNull!);
     }
-    final limitResult = await _credits.limitOf(type, partyId);
-    if (limitResult.isFailure) {
+    // The own limit, else unlimited, else the default of its kind.
+    final limitResult = await _limits.resolve(type, partyId);
+    final effective = limitResult.valueOrNull;
+    if (effective == null) {
       return Result.failure(limitResult.failureOrNull!);
     }
     return Result.success(
@@ -86,7 +92,7 @@ final class DefaultCreditLimitGuard implements CreditLimitGuard {
         partyType: type,
         partyId: partyId,
         partyName: balance.partyName,
-        limit: limitResult.valueOrNull,
+        limit: effective.limit,
         balance: balance.balance,
         increase: increase,
       ),

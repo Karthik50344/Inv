@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/app/theme/app_theme_extensions.dart';
 import 'package:inventrix/core/formatters/money_formatter.dart';
+import 'package:inventrix/features/credit/domain/entities/effective_credit_limit.dart';
 import 'package:inventrix/features/credit/domain/entities/party_credit_summary.dart';
 import 'package:inventrix/features/credit/presentation/bloc/party_credit_cubit.dart';
 import 'package:inventrix/features/credit/presentation/widgets/credit_dialogs.dart';
@@ -137,7 +138,12 @@ class _Body extends StatelessWidget {
             ),
           row(
             isCustomer ? 'Credit limit' : 'Credit limit (most we may owe)',
-            limit == null ? 'No limit' : formatter.format(limit),
+            switch (summary.limitSource) {
+              CreditLimitSource.unlimited => 'Unlimited',
+              CreditLimitSource.defaultLimit =>
+                '${formatter.format(limit!)} (default)',
+              _ => limit == null ? 'No limit' : formatter.format(limit),
+            },
             key: const Key('credit_limit'),
           ),
           if (available != null)
@@ -176,14 +182,16 @@ class _Body extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: AppButton(
               key: const Key('set_credit_limit'),
-              label: limit == null ? 'Set credit limit' : 'Change credit limit',
+              label: summary.limitSource == CreditLimitSource.none
+                  ? 'Set credit limit'
+                  : 'Change credit limit',
               variant: AppButtonVariant.outlined,
               size: AppButtonSize.small,
               onPressed: state.busy
                   ? null
                   : () async {
                       final cubit = context.read<PartyCreditCubit>();
-                      final text = await showCreditLimitDialog(
+                      final choice = await showCreditLimitDialog(
                         context,
                         title: 'Credit limit',
                         explanation: isCustomer
@@ -195,10 +203,22 @@ class _Body extends StatelessWidget {
                                   'Purchases that would take us over it are '
                                   'blocked unless you override with a reason. '
                                   'Existing invoices are not changed.',
-                        initial: limit?.toPlainString() ?? '',
+                        initialMode: switch (summary.limitSource) {
+                          CreditLimitSource.own => CreditLimitMode.custom,
+                          CreditLimitSource.unlimited =>
+                            CreditLimitMode.unlimited,
+                          _ => CreditLimitMode.useDefault,
+                        },
+                        defaultLabel:
+                            summary.limitSource == CreditLimitSource.defaultLimit
+                            ? formatter.format(limit!)
+                            : null,
+                        initial: summary.limitSource == CreditLimitSource.own
+                            ? limit!.toPlainString()
+                            : '',
                       );
-                      if (text != null) {
-                        await cubit.saveLimit(text);
+                      if (choice != null) {
+                        await cubit.saveMode(choice.mode, amount: choice.amount);
                       }
                     },
             ),

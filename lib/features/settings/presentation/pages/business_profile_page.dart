@@ -29,6 +29,9 @@ class BusinessProfilePage extends StatefulWidget {
 class _BusinessProfilePageState extends State<BusinessProfilePage> {
   late final TextEditingController _name;
   late final TextEditingController _address;
+  late final TextEditingController _city;
+  late final TextEditingController _state;
+  late final TextEditingController _postal;
   late final TextEditingController _phone;
   late final TextEditingController _email;
   late final TextEditingController _taxId;
@@ -40,6 +43,9 @@ class _BusinessProfilePageState extends State<BusinessProfilePage> {
     final b = context.read<SettingsCubit>().state.business;
     _name = TextEditingController(text: b?.name);
     _address = TextEditingController(text: b?.address);
+    _city = TextEditingController(text: b?.city);
+    _state = TextEditingController(text: b?.state);
+    _postal = TextEditingController(text: b?.postalCode);
     _phone = TextEditingController(text: b?.phone);
     _email = TextEditingController(text: b?.email);
     _taxId = TextEditingController(text: b?.taxId);
@@ -50,6 +56,9 @@ class _BusinessProfilePageState extends State<BusinessProfilePage> {
   void dispose() {
     _name.dispose();
     _address.dispose();
+    _city.dispose();
+    _state.dispose();
+    _postal.dispose();
     _phone.dispose();
     _email.dispose();
     _taxId.dispose();
@@ -73,6 +82,9 @@ class _BusinessProfilePageState extends State<BusinessProfilePage> {
       BusinessProfileInput(
         name: _name.text,
         address: _address.text,
+        city: _city.text,
+        state: _state.text,
+        postalCode: _postal.text,
         phone: _phone.text,
         email: _email.text,
         taxId: _taxId.text,
@@ -172,6 +184,42 @@ class _BusinessProfilePageState extends State<BusinessProfilePage> {
                 label: 'Address',
                 errorText: errors['address'],
                 textCapitalization: TextCapitalization.sentences,
+              ),
+              AppSpacing.gap12,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: AppTextField(
+                      key: const Key('business_city'),
+                      controller: _city,
+                      label: 'City',
+                      errorText: errors['city'],
+                      textCapitalization: TextCapitalization.words,
+                    ),
+                  ),
+                  AppSpacing.hGap12,
+                  Expanded(
+                    child: AppTextField(
+                      key: const Key('business_postal_code'),
+                      controller: _postal,
+                      label: 'Postal code',
+                      errorText: errors['postalCode'],
+                    ),
+                  ),
+                ],
+              ),
+              AppSpacing.gap12,
+              AppTextField(
+                key: const Key('business_state'),
+                controller: _state,
+                label: 'State',
+                hint: 'Karnataka or KA',
+                helper:
+                    'Used to tax a sale as within your state or to another '
+                    'state (for example CGST + SGST or IGST).',
+                errorText: errors['state'],
+                textCapitalization: TextCapitalization.words,
               ),
               AppSpacing.gap12,
               AppTextField(

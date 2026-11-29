@@ -132,6 +132,7 @@ final class SaveSalesDraft {
           lineId: _ids.newId(),
           currency: currency,
           date: invoiceDate,
+          customerState: customer?.state,
         );
         final line = built.valueOrNull;
         if (line != null) {

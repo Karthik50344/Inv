@@ -1,23 +1,10 @@
-import 'package:inventrix/features/customers/domain/repositories/walk_in_credit_policy.dart';
-import 'package:inventrix/features/customers/domain/usecases/ensure_walk_in_customer.dart';
-import 'package:inventrix/features/sales/domain/usecases/post_walk_in_sale.dart';
-import 'package:inventrix/features/credit/domain/services/credit_limit_guard.dart';
-import 'package:inventrix/features/credit/domain/usecases/get_party_credit_summary.dart';
-import 'package:inventrix/features/credit/domain/usecases/set_credit_limit.dart';
-import 'package:inventrix/features/credit/presentation/bloc/party_credit_cubit.dart';
 import 'package:get_it/get_it.dart';
+import 'package:inventrix/core/services/clock.dart';
+import 'package:inventrix/core/services/id_generator.dart';
 import 'package:inventrix/features/audit/domain/repositories/audit_operator_repository.dart';
-import 'package:inventrix/features/audit/domain/usecases/save_audit_operator_name.dart';
-import 'package:inventrix/features/taxation/domain/repositories/tax_config_repository.dart';
-import 'package:inventrix/features/taxation/domain/usecases/tax_config_editor.dart';
-import 'package:inventrix/features/taxation/presentation/bloc/tax_settings_cubit.dart';
-import 'package:inventrix/features/product_classification/domain/repositories/product_classification_repository.dart';
-import 'package:inventrix/features/product_classification/domain/usecases/classification_use_cases.dart';
-import 'package:inventrix/features/products/domain/usecases/set_product_tax_treatment.dart';
-import 'package:inventrix/features/products/presentation/bloc/product_tax_cubit.dart';
-import 'package:inventrix/features/taxation/domain/repositories/tax_repository.dart';
 import 'package:inventrix/features/audit/domain/repositories/audit_query_repository.dart';
 import 'package:inventrix/features/audit/domain/services/audit_canonical.dart';
+import 'package:inventrix/features/audit/domain/usecases/save_audit_operator_name.dart';
 import 'package:inventrix/features/audit/domain/usecases/verify_audit_chain.dart';
 import 'package:inventrix/features/audit/presentation/bloc/audit_center_cubit.dart';
 import 'package:inventrix/features/audit/presentation/bloc/audit_event_cubit.dart';
@@ -26,17 +13,23 @@ import 'package:inventrix/features/audit/presentation/bloc/audit_log_cubit.dart'
 import 'package:inventrix/features/auditor_exports/domain/repositories/export_ports.dart';
 import 'package:inventrix/features/auditor_exports/domain/usecases/export_history_use_cases.dart';
 import 'package:inventrix/features/auditor_exports/presentation/bloc/export_history_cubit.dart';
-import 'package:inventrix/core/services/clock.dart';
-import 'package:inventrix/core/services/id_generator.dart';
 import 'package:inventrix/features/categories/domain/repositories/category_repository.dart';
 import 'package:inventrix/features/categories/domain/usecases/archive_category.dart';
 import 'package:inventrix/features/categories/domain/usecases/create_category.dart';
 import 'package:inventrix/features/categories/domain/usecases/restore_category.dart';
 import 'package:inventrix/features/categories/domain/usecases/update_category.dart';
 import 'package:inventrix/features/categories/presentation/bloc/category_cubit.dart';
+import 'package:inventrix/features/credit/domain/services/credit_limit_guard.dart';
+import 'package:inventrix/features/credit/domain/usecases/default_credit_limits.dart';
+import 'package:inventrix/features/credit/domain/usecases/get_party_credit_summary.dart';
+import 'package:inventrix/features/credit/domain/usecases/set_credit_limit.dart';
+import 'package:inventrix/features/credit/presentation/bloc/default_credit_limits_cubit.dart';
+import 'package:inventrix/features/credit/presentation/bloc/party_credit_cubit.dart';
 import 'package:inventrix/features/customers/domain/repositories/customer_repository.dart';
+import 'package:inventrix/features/customers/domain/repositories/walk_in_credit_policy.dart';
 import 'package:inventrix/features/customers/domain/usecases/archive_customer.dart';
 import 'package:inventrix/features/customers/domain/usecases/create_customer.dart';
+import 'package:inventrix/features/customers/domain/usecases/ensure_walk_in_customer.dart';
 import 'package:inventrix/features/customers/domain/usecases/restore_customer.dart';
 import 'package:inventrix/features/customers/domain/usecases/update_customer.dart';
 import 'package:inventrix/features/customers/presentation/bloc/customer_bloc.dart';
@@ -82,6 +75,8 @@ import 'package:inventrix/features/payments/presentation/bloc/payment_detail_cub
 import 'package:inventrix/features/payments/presentation/bloc/payment_form_cubit.dart';
 import 'package:inventrix/features/payments/presentation/bloc/payment_methods_cubit.dart';
 import 'package:inventrix/features/payments/presentation/bloc/payments_bloc.dart';
+import 'package:inventrix/features/product_classification/domain/repositories/product_classification_repository.dart';
+import 'package:inventrix/features/product_classification/domain/usecases/classification_use_cases.dart';
 import 'package:inventrix/features/products/domain/repositories/image_storage.dart';
 import 'package:inventrix/features/products/domain/repositories/product_repository.dart';
 import 'package:inventrix/features/products/domain/repositories/unit_repository.dart';
@@ -92,11 +87,13 @@ import 'package:inventrix/features/products/domain/usecases/create_product.dart'
 import 'package:inventrix/features/products/domain/usecases/create_unit.dart';
 import 'package:inventrix/features/products/domain/usecases/restore_product.dart';
 import 'package:inventrix/features/products/domain/usecases/restore_unit.dart';
+import 'package:inventrix/features/products/domain/usecases/set_product_tax_treatment.dart';
 import 'package:inventrix/features/products/domain/usecases/update_product.dart';
 import 'package:inventrix/features/products/domain/usecases/update_unit.dart';
 import 'package:inventrix/features/products/presentation/bloc/product_bloc.dart';
 import 'package:inventrix/features/products/presentation/bloc/product_detail_cubit.dart';
 import 'package:inventrix/features/products/presentation/bloc/product_form_cubit.dart';
+import 'package:inventrix/features/products/presentation/bloc/product_tax_cubit.dart';
 import 'package:inventrix/features/products/presentation/bloc/unit_cubit.dart';
 import 'package:inventrix/features/purchases/domain/repositories/purchase_repository.dart';
 import 'package:inventrix/features/purchases/domain/services/purchase_line_builder.dart';
@@ -123,6 +120,7 @@ import 'package:inventrix/features/sales/domain/services/sales_line_builder.dart
 import 'package:inventrix/features/sales/domain/services/sales_stock_check.dart';
 import 'package:inventrix/features/sales/domain/usecases/get_customer_receivable.dart';
 import 'package:inventrix/features/sales/domain/usecases/post_sale.dart';
+import 'package:inventrix/features/sales/domain/usecases/post_walk_in_sale.dart';
 import 'package:inventrix/features/sales/domain/usecases/save_sales_draft.dart';
 import 'package:inventrix/features/sales/domain/usecases/share_invoice_pdf.dart';
 import 'package:inventrix/features/sales/domain/usecases/transition_sale.dart';
@@ -153,6 +151,10 @@ import 'package:inventrix/features/suppliers/domain/usecases/update_supplier.dar
 import 'package:inventrix/features/suppliers/presentation/bloc/supplier_bloc.dart';
 import 'package:inventrix/features/suppliers/presentation/bloc/supplier_detail_cubit.dart';
 import 'package:inventrix/features/suppliers/presentation/bloc/supplier_form_cubit.dart';
+import 'package:inventrix/features/taxation/domain/repositories/tax_config_repository.dart';
+import 'package:inventrix/features/taxation/domain/repositories/tax_repository.dart';
+import 'package:inventrix/features/taxation/domain/usecases/tax_config_editor.dart';
+import 'package:inventrix/features/taxation/presentation/bloc/tax_settings_cubit.dart';
 
 /// Registers BLoCs and Cubits as factories: every screen gets a fresh one.
 void registerBlocs(GetIt g) {
@@ -384,6 +386,9 @@ void registerBlocs(GetIt g) {
     )
     ..registerFactory(() => OutstandingCubit(getBalance: g<GetPartyBalance>()))
     ..registerFactory(() => PartyBalanceCubit(getBalance: g<GetPartyBalance>()))
+    ..registerFactory(
+      () => DefaultCreditLimitsCubit(limits: g<DefaultCreditLimits>()),
+    )
     ..registerFactory(
       () => PartyCreditCubit(
         getSummary: g<GetPartyCreditSummary>(),

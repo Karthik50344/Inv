@@ -62,6 +62,7 @@ abstract final class RouteNames {
   static const String settingsBusiness = 'settingsBusiness';
   static const String settingsRegional = 'settingsRegional';
   static const String settingsNumbering = 'settingsNumbering';
+  static const String settingsCreditLimits = 'settingsCreditLimits';
   static const String taxRates = 'taxRates';
   static const String saleNew = 'saleNew';
   static const String saleDetail = 'saleDetail';

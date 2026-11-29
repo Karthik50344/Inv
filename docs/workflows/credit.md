@@ -65,3 +65,22 @@ and overrides. Before posting, the sale/purchase screen shows a warning or an
 Full, partial and multi-invoice settlement, allocation, payment date, method,
 receipt/reference, audit trail and reversal already exist in `RecordPayment`
 and the settlement screens. They feed the card through the same ledger.
+
+## Default credit limits
+
+Settings -> **Default credit limits** holds one default for customers and one for suppliers (empty = no default).
+
+A customer or supplier is in one of three states (`CreditLimitResolver` is the only place that decides):
+
+| State | Stored as | Effect |
+|---|---|---|
+| Follows the default (the normal state, also for every existing party) | no own limit, `credit_limit_unlimited = 0` | the default of its kind applies; no default means no limit |
+| Own limit | `credit_limit_minor` set | that limit, even if higher or lower than the default; `0` means no credit |
+| Unlimited | `credit_limit_unlimited = 1` | no limit, whatever the default is |
+
+Order: own limit, else unlimited, else default, else none. Customers and suppliers never share a default.
+Changing a default affects only documents posted afterwards and only parties that follow it; existing invoices and balances are
+never touched, so lowering a default below a balance simply blocks further credit (as for an own limit).
+The default is stored in `app_settings` with its currency; if the currency was changed since, reading it fails with a clear
+message instead of silently meaning "no limit". Schema 16 adds the `credit_limit_unlimited` column. Changes are audited
+(`default_credit_limit_set/removed`, `credit_limit_unlimited`).

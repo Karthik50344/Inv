@@ -5,6 +5,7 @@ import 'package:inventrix/features/taxation/domain/entities/tax_calculation.dart
 import 'package:inventrix/features/taxation/domain/entities/tax_types.dart';
 import 'package:inventrix/features/taxation/domain/repositories/tax_repository.dart';
 import 'package:inventrix/features/taxation/domain/services/product_tax_classifier.dart';
+import 'package:inventrix/features/taxation/domain/services/region_resolver.dart';
 import 'package:inventrix/features/taxation/domain/services/tax_calculator.dart';
 import 'package:inventrix/shared/domain/value_objects/discount.dart';
 import 'package:inventrix/shared/domain/value_objects/line_amounts.dart';
@@ -55,6 +56,14 @@ final class TaxLineService {
 
   /// Calculates the tax of a line. The discount is resolved against the
   /// line gross exactly as `LineCalculator` does.
+  ///
+  /// [counterpartyState] is the state of the customer (sales) or supplier
+  /// (purchases) as typed on their record. It decides whether the supply is
+  /// within the business state (intra) or to another state (inter): for a
+  /// sale the place of supply is the customer's state, for a purchase the
+  /// supplier is in that state and the place of supply is the business
+  /// state. Blank means "the same state as the business", which is also the
+  /// case for walk-in customers.
   Future<Result<TaxedLine?>> calculate({
     required String? productTaxCategoryId,
     required String? productTaxOverrideId,
@@ -64,6 +73,7 @@ final class TaxLineService {
     required Quantity quantity,
     required bool priceIncludesTax,
     required Discount discount,
+    String? counterpartyState,
   }) async {
     if (productTaxCategoryId == null && productTaxOverrideId == null) {
       return const Result.success(null);
@@ -80,6 +90,30 @@ final class TaxLineService {
     if (configuration == null) {
       return Result.failure(loadedConfig.failureOrNull!);
     }
+
+    // Business and counterparty are compared as region codes, so "Karnataka"
+    // and "KA" are the same state.
+    final country = context.sellerLocation.countryCode;
+    final ownRegion =
+        RegionResolver.codeOf(
+          context.sellerState,
+          countryCode: country,
+          jurisdictions: configuration.jurisdictions,
+        ) ??
+        context.sellerLocation.regionCode;
+    final own = TaxLocation(countryCode: country, regionCode: ownRegion);
+    final partnerRegion = RegionResolver.codeOf(
+      counterpartyState,
+      countryCode: country,
+      jurisdictions: configuration.jurisdictions,
+    );
+    final partner = TaxLocation(
+      countryCode: country,
+      regionCode: partnerRegion ?? ownRegion,
+    );
+    final supplierSide =
+        type == TaxTransactionType.purchase ||
+        type == TaxTransactionType.purchaseReturn;
 
     final category = ProductTaxClassifier.resolve(
       configuration: configuration,
@@ -115,8 +149,8 @@ final class TaxLineService {
         pricingMode: priceIncludesTax
             ? PricingMode.inclusive
             : PricingMode.exclusive,
-        sellerLocation: context.sellerLocation,
-        placeOfSupply: context.sellerLocation,
+        sellerLocation: supplierSide ? partner : own,
+        placeOfSupply: supplierSide ? own : partner,
         grossAmount: gross,
         quantity: quantity,
         discount: discountAmount,

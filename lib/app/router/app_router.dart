@@ -29,7 +29,9 @@ import 'package:inventrix/features/backup/presentation/bloc/backup_event.dart';
 import 'package:inventrix/features/backup/presentation/pages/backup_page.dart';
 import 'package:inventrix/features/categories/presentation/bloc/category_cubit.dart';
 import 'package:inventrix/features/categories/presentation/pages/categories_page.dart';
+import 'package:inventrix/features/credit/presentation/bloc/default_credit_limits_cubit.dart';
 import 'package:inventrix/features/credit/presentation/bloc/party_credit_cubit.dart';
+import 'package:inventrix/features/credit/presentation/pages/default_credit_limits_page.dart';
 import 'package:inventrix/features/customers/presentation/bloc/customer_bloc.dart';
 import 'package:inventrix/features/customers/presentation/bloc/customer_detail_cubit.dart';
 import 'package:inventrix/features/customers/presentation/bloc/customer_event.dart';
@@ -475,6 +477,14 @@ abstract final class AppRouter {
                           path: 'numbering',
                           name: RouteNames.settingsNumbering,
                           builder: (context, state) => const NumberingPage(),
+                        ),
+                        GoRoute(
+                          path: 'credit-limits',
+                          name: RouteNames.settingsCreditLimits,
+                          builder: (context, state) => BlocProvider(
+                            create: (_) => di<DefaultCreditLimitsCubit>()..load(),
+                            child: const DefaultCreditLimitsPage(),
+                          ),
                         ),
                         GoRoute(
                           path: 'tax-rates',

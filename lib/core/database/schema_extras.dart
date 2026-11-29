@@ -532,3 +532,21 @@ const List<String> kSchemaExtraStatementsV15 = [
       'OR NEW.created_at IS NOT OLD.created_at) '
       "BEGIN SELECT RAISE(ABORT, 'the walk-in customer cannot be changed'); END",
 ];
+
+/// Columns added by schema version 16: a party can be marked "unlimited" on
+/// purpose, which differs from having no limit of its own (that follows the
+/// default credit limit). `0` is the normal state, so every existing row
+/// keeps following the default.
+const List<(String table, String column, String definition)>
+kCreditUnlimitedColumnsV16 = [
+  (
+    'customers',
+    'credit_limit_unlimited',
+    'INTEGER NOT NULL DEFAULT 0 CHECK (credit_limit_unlimited IN (0, 1))',
+  ),
+  (
+    'suppliers',
+    'credit_limit_unlimited',
+    'INTEGER NOT NULL DEFAULT 0 CHECK (credit_limit_unlimited IN (0, 1))',
+  ),
+];

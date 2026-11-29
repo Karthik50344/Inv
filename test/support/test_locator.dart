@@ -20,6 +20,7 @@ import 'package:inventrix/features/backup/domain/usecases/restore_backup.dart';
 import 'package:inventrix/features/backup/presentation/bloc/backup_bloc.dart';
 import 'package:inventrix/features/categories/domain/entities/category.dart';
 import 'package:inventrix/features/categories/domain/repositories/category_repository.dart';
+import 'package:inventrix/features/credit/domain/repositories/credit_defaults_repository.dart';
 import 'package:inventrix/features/credit/domain/repositories/credit_repository.dart';
 import 'package:inventrix/features/customers/domain/repositories/customer_repository.dart';
 import 'package:inventrix/features/expenses/domain/repositories/attachment_storage.dart';
@@ -105,6 +106,9 @@ class TestWiring {
       ..registerSingleton<InvoiceReturnLookup>(returns)
       ..registerSingleton<InvoiceReturnGuard>(returns)
       ..registerSingleton<CreditRepository>(FakeCreditRepository())
+      ..registerSingleton<CreditDefaultsRepository>(
+        FakeCreditDefaultsRepository(),
+      )
       ..registerSingleton<TransactionRunner>(transactions);
     registerUseCases(locator);
     registerBlocs(locator);

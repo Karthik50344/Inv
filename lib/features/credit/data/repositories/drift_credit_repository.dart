@@ -10,8 +10,9 @@ import 'package:inventrix/features/settings/domain/repositories/settings_reposit
 import 'package:inventrix/shared/domain/value_objects/money.dart';
 
 /// [CreditRepository] with plain SQL on the columns and table added in
-/// schema 14 (they are created by `kSchemaExtraStatementsV14`, like the
-/// triggers, and are not part of the generated table classes).
+/// schema 14 and 16 (created by `kSchemaExtraStatementsV14` and
+/// `kCreditUnlimitedColumnsV16`, and not part of the generated table
+/// classes).
 final class DriftCreditRepository implements CreditRepository {
   /// Creates the repository.
   DriftCreditRepository(this._db, this._settings);
@@ -72,12 +73,55 @@ final class DriftCreditRepository implements CreditRepository {
     try {
       final changed = await _db.customUpdate(
         'UPDATE ${_table(type)} SET credit_limit_minor = ?, '
-        'credit_limit_currency = ? WHERE id = ?',
+        'credit_limit_currency = ?, credit_limit_unlimited = 0 WHERE id = ?',
         variables: [
           Variable<int>(limit?.minorUnits),
           Variable<String>(limit?.currencyCode),
           Variable<String>(partyId),
         ],
+        updates: const {},
+      );
+      if (changed == 0) {
+        return Result.failure(
+          NotFoundFailure('${type.label} $partyId was not found.'),
+        );
+      }
+      return const Result.success(null);
+    } on Object catch (error, stackTrace) {
+      return Result.failure(mapDatabaseError(error, stackTrace));
+    }
+  }
+
+  @override
+  Future<Result<bool>> isUnlimited(PartyType type, String partyId) async {
+    try {
+      final rows = await _db
+          .customSelect(
+            'SELECT credit_limit_unlimited FROM ${_table(type)} WHERE id = ?',
+            variables: [Variable<String>(partyId)],
+          )
+          .get();
+      if (rows.isEmpty) {
+        return Result.failure(
+          NotFoundFailure('${type.label} $partyId was not found.'),
+        );
+      }
+      return Result.success(
+        rows.single.read<int>('credit_limit_unlimited') == 1,
+      );
+    } on Object catch (error, stackTrace) {
+      return Result.failure(mapDatabaseError(error, stackTrace));
+    }
+  }
+
+  @override
+  Future<Result<void>> setUnlimited(PartyType type, String partyId) async {
+    try {
+      final changed = await _db.customUpdate(
+        'UPDATE ${_table(type)} SET credit_limit_minor = NULL, '
+        'credit_limit_currency = NULL, credit_limit_unlimited = 1 '
+        'WHERE id = ?',
+        variables: [Variable<String>(partyId)],
         updates: const {},
       );
       if (changed == 0) {

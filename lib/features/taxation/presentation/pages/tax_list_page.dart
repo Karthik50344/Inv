@@ -304,7 +304,6 @@ class TaxPreferencesPage extends StatefulWidget {
 
 class _TaxPreferencesPageState extends State<TaxPreferencesPage> {
   final _country = TextEditingController();
-  final _region = TextEditingController();
   bool _registered = true;
   bool _filled = false;
   Map<String, String> _errors = const {};
@@ -313,7 +312,6 @@ class _TaxPreferencesPageState extends State<TaxPreferencesPage> {
   @override
   void dispose() {
     _country.dispose();
-    _region.dispose();
     super.dispose();
   }
 
@@ -323,7 +321,9 @@ class _TaxPreferencesPageState extends State<TaxPreferencesPage> {
     final failure = await cubit.savePreferences(
       TaxPreferences(
         countryCode: _country.text.trim().isEmpty ? null : _country.text.trim().toUpperCase(),
-        regionCode: _region.text.trim().isEmpty ? null : _region.text.trim().toUpperCase(),
+        // The business state now lives in the business profile; an older
+        // value is kept as it is (it is only used while that is blank).
+        regionCode: cubit.state.preferences.regionCode,
         sellerRegistered: _registered,
       ),
     );
@@ -351,7 +351,6 @@ class _TaxPreferencesPageState extends State<TaxPreferencesPage> {
           if (!_filled) {
             _filled = true;
             _country.text = state.preferences.countryCode ?? '';
-            _region.text = state.preferences.regionCode ?? '';
             _registered = state.preferences.sellerRegistered;
           }
           return AppContentWidth(
@@ -367,7 +366,12 @@ class _TaxPreferencesPageState extends State<TaxPreferencesPage> {
                 AppSpacing.gap16,
                 AppTextField(label: 'Country code', hint: 'IN', controller: _country, errorText: _errors['countryCode'], textCapitalization: TextCapitalization.characters),
                 AppSpacing.gap12,
-                AppTextField(label: 'State or region code (optional)', hint: 'KA', controller: _region, errorText: _errors['regionCode'], textCapitalization: TextCapitalization.characters),
+                Text(
+                  'Your state is set in Settings > Business profile. It decides '
+                  'whether a sale is taxed as within your state or to another '
+                  'state.',
+                  style: theme.textTheme.bodySmall,
+                ),
                 AppSpacing.gap12,
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
@@ -380,8 +384,10 @@ class _TaxPreferencesPageState extends State<TaxPreferencesPage> {
                 AppButton(label: 'Save', loading: _saving, expand: true, onPressed: _saving ? null : () => _save(context)),
                 AppSpacing.gap16,
                 Text(
-                  'Until customers have their own locations, the place of '
-                  'supply is taken to be your own location.',
+                  'The place of supply is the state of the customer (for a '
+                  'purchase, the supplier is in the state of the supplier). '
+                  'For walk-in sales, or a customer or supplier without a '
+                  'state, it is your own state.',
                   style: theme.textTheme.bodySmall,
                 ),
               ],

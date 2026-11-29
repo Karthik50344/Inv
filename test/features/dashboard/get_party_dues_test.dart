@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:inventrix/features/credit/domain/services/credit_limit_resolver.dart';
 import 'package:inventrix/features/credit/domain/usecases/get_party_credit_summary.dart';
 import 'package:inventrix/features/dashboard/domain/usecases/get_party_dues.dart';
 import 'package:inventrix/features/payments/domain/entities/party_type.dart';
@@ -25,11 +26,16 @@ class _Fixture {
       settings: pay.settings,
       clock: pay.clock,
     );
+    final credits = FakeCreditRepository();
     credit = GetPartyCreditSummary(
       balances: pay.balances,
       ledger: pay.ledger,
       payments: pay.payments,
-      credits: FakeCreditRepository(),
+      credits: credits,
+      limits: CreditLimitResolver(
+        credits: credits,
+        defaults: FakeCreditDefaultsRepository(),
+      ),
       clock: pay.clock,
     );
   }

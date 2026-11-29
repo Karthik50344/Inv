@@ -2,15 +2,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:inventrix/core/database/drift_transaction_runner.dart';
 import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/core/result/result.dart';
+import 'package:inventrix/features/credit/data/repositories/drift_credit_defaults_repository.dart';
 import 'package:inventrix/features/credit/data/repositories/drift_credit_repository.dart';
 import 'package:inventrix/features/credit/domain/entities/credit_check.dart';
 import 'package:inventrix/features/credit/domain/entities/credit_override.dart';
+import 'package:inventrix/features/credit/domain/entities/effective_credit_limit.dart';
 import 'package:inventrix/features/credit/domain/services/credit_limit_guard.dart';
+import 'package:inventrix/features/credit/domain/services/credit_limit_resolver.dart';
+import 'package:inventrix/features/credit/domain/usecases/default_credit_limits.dart';
 import 'package:inventrix/features/credit/domain/usecases/get_party_credit_summary.dart';
 import 'package:inventrix/features/credit/domain/usecases/set_credit_limit.dart';
 import 'package:inventrix/features/credit/presentation/bloc/party_credit_cubit.dart';
 import 'package:inventrix/features/customers/data/repositories/drift_customer_repository.dart';
 import 'package:inventrix/features/customers/domain/entities/customer.dart';
+import 'package:inventrix/features/customers/domain/repositories/customer_repository.dart';
 import 'package:inventrix/features/inventory/data/repositories/drift_inventory_repository.dart';
 import 'package:inventrix/features/inventory/domain/services/stock_operation_support.dart';
 import 'package:inventrix/features/inventory/domain/usecases/adjust_stock.dart';
@@ -99,6 +104,10 @@ void main() {
   late ReversePayment reverse;
   late GetPartyBalance balances;
   late GetPartyCreditSummary summary;
+  late DriftCreditDefaultsRepository defaults;
+  late CreditLimitResolver limits;
+  late DefaultCreditLimits setDefault;
+  late CustomerRepository customers;
   late SetCreditLimit setLimit;
   late CreditLimitGuard guard;
   late InvoiceLedger ledger;
@@ -187,7 +196,7 @@ void main() {
     returns = DriftReturnRepository(h.db);
     credits = DriftCreditRepository(h.db, h.settings);
     audit = _RecordingAudit(DriftAuditLogRepository(h.db));
-    final customers = DriftCustomerRepository(h.db, h.settings);
+    customers = DriftCustomerRepository(h.db, h.settings);
     final suppliers = DriftSupplierRepository(h.db, h.settings);
     final methods = DriftPaymentMethodRepository(h.db);
     final tx = DriftTransactionRunner(h.db);
@@ -208,9 +217,20 @@ void main() {
       returns: returns,
       settings: h.settings,
     );
+    defaults = DriftCreditDefaultsRepository(h.db, h.settings);
+    limits = CreditLimitResolver(credits: credits, defaults: defaults);
+    setDefault = DefaultCreditLimits(
+      defaults: defaults,
+      settings: h.settings,
+      audit: audit,
+      transactions: tx,
+      ids: ids,
+      clock: clock,
+    );
     guard = DefaultCreditLimitGuard(
       balances: balances,
       credits: credits,
+      limits: limits,
       audit: audit,
       ids: ids,
       clock: clock,
@@ -220,6 +240,7 @@ void main() {
       ledger: ledger,
       payments: payments,
       credits: credits,
+      limits: limits,
       clock: clock,
     );
     setLimit = SetCreditLimit(
@@ -944,5 +965,157 @@ void main() {
     );
     expect(s.outstanding - s.advance, s.balance.balance);
     expect(s.balance.balance, inr(200 - 40 - 25));
+  });
+
+  group('default credit limit', () {
+    Future<void> defaultFor(PartyType type, String text) async {
+      final r = await setDefault.set(type, text);
+      expect(r.isSuccess, isTrue, reason: '$r');
+    }
+
+    test('applies to a customer without a limit of its own', () async {
+      await defaultFor(PartyType.customer, '250');
+      expect((await postSale(await sale(10))).isSuccess, isTrue); // 100
+      expect((await postSale(await sale(10))).isSuccess, isTrue); // 200
+      final failure = await blocked(postSale(await sale(10))); // 300 > 250
+      expect(failure.limitMinor, 25000);
+      final s = (await summary(PartyType.customer, 'c1')).valueOrNull!;
+      expect(s.limit, inr(250));
+      expect(s.limitSource, CreditLimitSource.defaultLimit);
+      expect(s.available, inr(50));
+    });
+
+    test('applies to a supplier, separately from customers', () async {
+      await defaultFor(PartyType.supplier, '300');
+      // customers have no default: no limit
+      expect((await postSale(await sale(50))).isSuccess, isTrue);
+      expect((await postPurchase(await purchase(20))).isSuccess, isTrue); // 200
+      final failure = await blocked(postPurchase(await purchase(20)));
+      expect(failure.partyIsCustomer, isFalse);
+      expect(failure.limitMinor, 30000);
+    });
+
+    test('a limit of its own beats the default', () async {
+      await defaultFor(PartyType.customer, '250');
+      await limit(PartyType.customer, 'c1', '1000');
+      expect((await postSale(await sale(50))).isSuccess, isTrue); // 500
+      final s = (await summary(PartyType.customer, 'c1')).valueOrNull!;
+      expect(s.limit, inr(1000));
+      expect(s.limitSource, CreditLimitSource.own);
+    });
+
+    test('a lower limit of its own also beats a higher default', () async {
+      await defaultFor(PartyType.customer, '1000');
+      await limit(PartyType.customer, 'c1', '100');
+      await blocked(postSale(await sale(20)));
+    });
+
+    test('unlimited beats the default', () async {
+      await defaultFor(PartyType.customer, '100');
+      expect((await setLimit.unlimited(PartyType.customer, 'c1')).isSuccess, isTrue);
+      expect((await postSale(await sale(50))).isSuccess, isTrue);
+      final s = (await summary(PartyType.customer, 'c1')).valueOrNull!;
+      expect(s.limit, isNull);
+      expect(s.limitSource, CreditLimitSource.unlimited);
+    });
+
+    test('removing the own limit goes back to the default', () async {
+      await defaultFor(PartyType.customer, '250');
+      await limit(PartyType.customer, 'c1', '1000');
+      await limit(PartyType.customer, 'c1', '');
+      final s = (await summary(PartyType.customer, 'c1')).valueOrNull!;
+      expect(s.limitSource, CreditLimitSource.defaultLimit);
+      expect(s.limit, inr(250));
+    });
+
+    test('setting an own limit after unlimited clears unlimited', () async {
+      await setLimit.unlimited(PartyType.customer, 'c1');
+      await limit(PartyType.customer, 'c1', '500');
+      expect((await credits.isUnlimited(PartyType.customer, 'c1')).valueOrNull, isFalse);
+      expect((await summary(PartyType.customer, 'c1')).valueOrNull!.limitSource,
+          CreditLimitSource.own);
+    });
+
+    test('changing the default changes parties that follow it only', () async {
+      await defaultFor(PartyType.customer, '250');
+      await customers.create(
+        Customer(
+          id: 'c2',
+          name: 'Own Limit Ltd',
+          openingBalance: inr(0),
+          createdAt: t0,
+          updatedAt: t0,
+        ),
+      );
+      await limit(PartyType.customer, 'c2', '100');
+      await defaultFor(PartyType.customer, '900');
+      final c1 = (await summary(PartyType.customer, 'c1')).valueOrNull!;
+      final c2 = (await summary(PartyType.customer, 'c2')).valueOrNull!;
+      expect(c1.limit, inr(900));
+      expect(c2.limit, inr(100));
+    });
+
+    test('lowering the default never changes existing balances', () async {
+      expect((await postSale(await sale(30))).isSuccess, isTrue); // 300
+      await defaultFor(PartyType.customer, '100');
+      expect(await balanceOf(PartyType.customer, 'c1'), inr(300));
+      final s = (await summary(PartyType.customer, 'c1')).valueOrNull!;
+      expect(s.isOverLimit, isTrue);
+      await blocked(postSale(await sale(1)));
+    });
+
+    test('removing the default means no limit again', () async {
+      await defaultFor(PartyType.customer, '100');
+      await defaultFor(PartyType.customer, '');
+      expect((await postSale(await sale(50))).isSuccess, isTrue);
+      expect((await setDefault.get(PartyType.customer)).valueOrNull, isNull);
+    });
+
+    test('a zero default means no credit', () async {
+      await defaultFor(PartyType.customer, '0');
+      await blocked(postSale(await sale(1)));
+    });
+
+    test('existing parties follow the default without any migration', () async {
+      // c1 was created before any default existed and has no own limit.
+      await defaultFor(PartyType.customer, '50');
+      await blocked(postSale(await sale(10)));
+    });
+
+    test('invalid defaults are rejected and keep the old one', () async {
+      await defaultFor(PartyType.customer, '100');
+      for (final bad in ['abc', '-5', '99999999999999999']) {
+        final r = await setDefault.set(PartyType.customer, bad);
+        expect(r.failureOrNull, isA<ValidationFailure>(), reason: bad);
+      }
+      expect((await setDefault.get(PartyType.customer)).valueOrNull, inr(100));
+    });
+
+    test('a default in another currency fails instead of reading as none', () async {
+      await defaultFor(PartyType.customer, '100');
+      await h.db.customStatement(
+        "UPDATE app_settings SET value = 'USD' WHERE key = 'currency_code'",
+      );
+      final r = await setDefault.get(PartyType.customer);
+      expect(r.failureOrNull, isA<ValidationFailure>());
+      expect(
+        (await summary(PartyType.customer, 'c1')).failureOrNull,
+        isA<ValidationFailure>(),
+      );
+    });
+
+    test('changes are audited', () async {
+      await defaultFor(PartyType.customer, '100');
+      await defaultFor(PartyType.customer, '100'); // unchanged: no entry
+      await defaultFor(PartyType.customer, '');
+      await setLimit.unlimited(PartyType.customer, 'c1');
+      await setLimit.unlimited(PartyType.customer, 'c1'); // unchanged
+      final actions = audit.entries.map((e) => e.action).toList();
+      expect(
+        actions.where((a) => a.startsWith('default_credit_limit')).toList(),
+        ['default_credit_limit_set', 'default_credit_limit_removed'],
+      );
+      expect(actions.where((a) => a == 'credit_limit_unlimited').length, 1);
+    });
   });
 }

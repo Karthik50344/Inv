@@ -43,7 +43,9 @@ final class SalesLineBuilder {
   final TaxLineService? _taxLines;
   final ProductClassificationRepository? _classifications;
 
-  /// Builds the line. Invalid input fails with a `ValidationFailure` whose
+  /// Builds the line. [customerState] is the state of the customer (blank for
+  /// a walk-in sale); it decides intra- versus inter-state tax. Invalid
+  /// input fails with a `ValidationFailure` whose
   /// `fieldErrors` use the keys `product`, `quantity`, `unitPrice` and
   /// `discount`.
   Future<Result<SalesLine>> build({
@@ -52,6 +54,7 @@ final class SalesLineBuilder {
     required String lineId,
     required CurrencyConfig currency,
     DateTime? date,
+    String? customerState,
   }) async {
     final productResult = await _products.getById(input.productId);
     final product = productResult.valueOrNull;
@@ -125,6 +128,7 @@ final class SalesLineBuilder {
             quantity: quantity,
             priceIncludesTax: product.priceIncludesTax,
             discount: discount,
+            counterpartyState: customerState,
           );
     if (taxed.isFailure) {
       return Result.failure(taxed.failureOrNull!);

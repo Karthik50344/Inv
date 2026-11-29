@@ -5,6 +5,7 @@ import 'package:inventrix/core/result/result.dart';
 import 'package:inventrix/core/services/clock.dart';
 import 'package:inventrix/core/services/id_generator.dart';
 import 'package:inventrix/core/utils/epoch.dart';
+import 'package:inventrix/features/settings/data/repositories/business_location_settings.dart';
 import 'package:inventrix/features/settings/domain/entities/business_profile.dart';
 import 'package:inventrix/features/settings/domain/repositories/business_profile_repository.dart';
 
@@ -30,9 +31,13 @@ final class DriftBusinessProfileRepository
     if (row == null || row.name.trim().isEmpty) {
       return null;
     }
+    final place = await BusinessLocationSettings(_db).read();
     return BusinessProfile(
       name: row.name,
       address: row.address,
+      city: place.city,
+      state: place.state,
+      postalCode: place.postalCode,
       phone: row.phone,
       email: row.email,
       taxId: row.taxId,
@@ -61,6 +66,11 @@ final class DriftBusinessProfileRepository
                 updatedAt: now,
               ),
             );
+        await BusinessLocationSettings(_db).write(
+          city: profile.city,
+          state: profile.state,
+          postalCode: profile.postalCode,
+        );
         return;
       }
       await (_db.update(
@@ -75,6 +85,11 @@ final class DriftBusinessProfileRepository
           logoPath: Value(profile.logoPath),
           updatedAt: Value(now),
         ),
+      );
+      await BusinessLocationSettings(_db).write(
+        city: profile.city,
+        state: profile.state,
+        postalCode: profile.postalCode,
       );
     }),
   );

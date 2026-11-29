@@ -6,6 +6,9 @@ final class BusinessProfileInput extends Equatable {
   const BusinessProfileInput({
     required this.name,
     this.address = '',
+    this.city = '',
+    this.state = '',
+    this.postalCode = '',
     this.phone = '',
     this.email = '',
     this.taxId = '',
@@ -17,6 +20,15 @@ final class BusinessProfileInput extends Equatable {
 
   /// Postal address, may span several lines.
   final String address;
+
+  /// City or town.
+  final String city;
+
+  /// State or region (a name or a code).
+  final String state;
+
+  /// Postal or PIN code.
+  final String postalCode;
 
   /// Phone number.
   final String phone;
@@ -31,5 +43,15 @@ final class BusinessProfileInput extends Equatable {
   final String? logoPath;
 
   @override
-  List<Object?> get props => [name, address, phone, email, taxId, logoPath];
+  List<Object?> get props => [
+    name,
+    address,
+    city,
+    state,
+    postalCode,
+    phone,
+    email,
+    taxId,
+    logoPath,
+  ];
 }

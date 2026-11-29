@@ -33,7 +33,8 @@ final class DriftTaxRepository implements TaxRepository {
     final settings = await _db
         .customSelect(
           'SELECT key, value FROM app_settings WHERE key IN '
-          "('tax_country_code', 'tax_region_code', 'tax_seller_registered')",
+          "('tax_country_code', 'tax_region_code', 'tax_seller_registered', "
+          "'business_state')",
         )
         .get();
     final values = {
@@ -51,6 +52,7 @@ final class DriftTaxRepository implements TaxRepository {
         regionCode: (region == null || region.isEmpty) ? null : region,
       ),
       isSellerTaxRegistered: values['tax_seller_registered'] != 'false',
+      sellerState: values['business_state'],
     );
   });
 

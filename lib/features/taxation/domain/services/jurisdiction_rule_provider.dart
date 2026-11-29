@@ -78,8 +78,9 @@ final class IndiaGstRuleProvider extends DefaultJurisdictionRuleProvider {
     }
     if (input.sellerLocation.regionCode == null || place.regionCode == null) {
       return const ValidationFailure(
-        'Choose the seller state and the place of supply state: GST depends '
-        'on whether they are the same.',
+        'GST depends on whether the supplier and the place of supply are in '
+        'the same state. Set your business state in Settings > Business '
+        'profile (and the state of the customer or supplier).',
       );
     }
     return null;

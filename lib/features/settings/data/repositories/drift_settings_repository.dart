@@ -5,6 +5,7 @@ import 'package:inventrix/core/database/database_failure_mapper.dart';
 import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/core/result/result.dart';
 import 'package:inventrix/core/utils/epoch.dart';
+import 'package:inventrix/features/settings/data/repositories/business_location_settings.dart';
 import 'package:inventrix/features/settings/domain/entities/business_profile.dart';
 import 'package:inventrix/features/settings/domain/entities/setting_keys.dart';
 import 'package:inventrix/features/settings/domain/repositories/settings_repository.dart';
@@ -105,9 +106,13 @@ final class DriftSettingsRepository implements SettingsRepository {
         if (row == null || row.name.trim().isEmpty) {
           return BusinessProfile.placeholder;
         }
+        final place = await BusinessLocationSettings(_db).read();
         return BusinessProfile(
           name: row.name,
           address: row.address,
+          city: place.city,
+          state: place.state,
+          postalCode: place.postalCode,
           phone: row.phone,
           email: row.email,
           taxId: row.taxId,

@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/route_paths.dart';
@@ -7,9 +6,9 @@ import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/features/product_classification/domain/entities/product_classification.dart';
 import 'package:inventrix/features/products/presentation/bloc/product_tax_cubit.dart';
 import 'package:inventrix/features/taxation/domain/entities/tax_types.dart';
-import 'package:inventrix/shared/presentation/snackbar.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// How one product is taxed (inherited, assigned or overridden, and the
 /// treatment) and its classification codes (HSN / SAC / HS / custom).
@@ -327,7 +326,7 @@ class _ClassificationSheetState extends State<_ClassificationSheet> {
     final cubit = context.read<ProductTaxCubit>();
     setState(() => _saving = true);
     final system = _isCustom ? _custom.text : _system;
-    final Failure? failure = widget.existing == null
+    final failure = widget.existing == null
         ? await cubit.addClassification(
             system: system,
             code: _code.text,
@@ -378,7 +377,7 @@ class _ClassificationSheetState extends State<_ClassificationSheet> {
                 ButtonSegment(value: 'hs', label: Text('HS')),
                 ButtonSegment(value: 'custom', label: Text('Other')),
               ],
-              selected: {_isCustom ? 'custom' : _system},
+              selected: {if (_isCustom) 'custom' else _system},
               onSelectionChanged: (s) => _chooseSystem(s.first),
             ),
             if (_isCustom) ...[

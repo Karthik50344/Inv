@@ -605,4 +605,42 @@ void main() {
     expect(await count(db, 'customers'), 1);
     await db.close();
   });
+
+  test('upgrading 15 -> 16 adds the unlimited flag, existing parties follow the default', () async {
+    var db = AppDatabase(NativeDatabase(file));
+    await db.initialize();
+    await insertCustomer(db, 'c1');
+    await insertSupplier(db, 's1');
+    await db.customStatement(
+      'UPDATE customers SET credit_limit_minor = 5000, '
+      "credit_limit_currency = 'INR' WHERE id = 'c1'",
+    );
+    // Simulate a version-15 database: no unlimited columns yet.
+    await db.customStatement('ALTER TABLE customers DROP COLUMN credit_limit_unlimited');
+    await db.customStatement('ALTER TABLE suppliers DROP COLUMN credit_limit_unlimited');
+    await db.customStatement('PRAGMA user_version = 15');
+    await db.close();
+
+    db = AppDatabase(NativeDatabase(file));
+    await db.initialize();
+    for (final table in ['customers', 'suppliers']) {
+      final rows = await db
+          .customSelect('SELECT credit_limit_unlimited AS u FROM $table')
+          .get();
+      expect(rows.single.read<int>('u'), 0, reason: table);
+    }
+    // The own limit that existed is untouched.
+    final limit = await db
+        .customSelect("SELECT credit_limit_minor AS m FROM customers WHERE id = 'c1'")
+        .getSingle();
+    expect(limit.read<int>('m'), 5000);
+    // The flag only accepts 0 and 1.
+    final bad = await failureOf(
+      () => db.customStatement(
+        "UPDATE customers SET credit_limit_unlimited = 2 WHERE id = 'c1'",
+      ),
+    );
+    expect(bad, isA<ValidationFailure>());
+    await db.close();
+  });
 }

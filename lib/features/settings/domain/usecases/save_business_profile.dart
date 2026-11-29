@@ -58,6 +58,22 @@ final class SaveBusinessProfile {
           maxLength: 300,
         ),
       )
+      ..add(
+        'city',
+        Validators.optionalText(input.city, label: 'City', maxLength: 60),
+      )
+      ..add(
+        'state',
+        Validators.optionalText(input.state, label: 'State', maxLength: 60),
+      )
+      ..add(
+        'postalCode',
+        Validators.optionalText(
+          input.postalCode,
+          label: 'Postal code',
+          maxLength: 12,
+        ),
+      )
       ..add('phone', Validators.optionalPhone(input.phone))
       ..add('email', Validators.optionalEmail(input.email))
       ..add(
@@ -74,6 +90,9 @@ final class SaveBusinessProfile {
     final profile = BusinessProfile(
       name: input.name.trim(),
       address: blankToNull(input.address),
+      city: blankToNull(input.city),
+      state: blankToNull(input.state),
+      postalCode: blankToNull(input.postalCode),
       phone: blankToNull(input.phone),
       email: blankToNull(input.email),
       taxId: blankToNull(input.taxId),
@@ -86,6 +105,9 @@ final class SaveBusinessProfile {
       final changedFields = <String>[
         if (previous?.name != profile.name) 'name',
         if (previous?.address != profile.address) 'address',
+        if (previous?.city != profile.city) 'city',
+        if (previous?.state != profile.state) 'state',
+        if (previous?.postalCode != profile.postalCode) 'postalCode',
         if (previous?.phone != profile.phone) 'phone',
         if (previous?.email != profile.email) 'email',
         if (previous?.taxId != profile.taxId) 'taxId',

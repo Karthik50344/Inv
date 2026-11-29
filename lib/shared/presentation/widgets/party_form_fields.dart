@@ -181,7 +181,14 @@ class PartyFormFields extends StatelessWidget {
         ),
         field('address', controllers.address, 'Address', maxLines: 2),
         field('city', controllers.city, 'City'),
-        field('state', controllers.state, 'State'),
+        field(
+          'state',
+          controllers.state,
+          'State',
+          helperText:
+              'Used for tax: the same state as your business is taxed as '
+              'local, another state as inter-state. Empty counts as your state.',
+        ),
         field(
           'postalCode',
           controllers.postalCode,

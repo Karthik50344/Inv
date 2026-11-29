@@ -52,6 +52,7 @@ final class PurchaseLineBuilder {
     required String lineId,
     required CurrencyConfig currency,
     DateTime? date,
+    String? supplierState,
   }) async {
     final productResult = await _products.getById(input.productId);
     final product = productResult.valueOrNull;
@@ -125,6 +126,7 @@ final class PurchaseLineBuilder {
             quantity: quantity,
             priceIncludesTax: product.priceIncludesTax,
             discount: discount,
+            counterpartyState: supplierState,
           );
     if (taxed.isFailure) {
       return Result.failure(taxed.failureOrNull!);

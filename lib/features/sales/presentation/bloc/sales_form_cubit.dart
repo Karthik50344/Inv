@@ -76,6 +76,17 @@ final class SalesFormState extends Equatable {
   /// chosen (or, in older drafts, no customer at all).
   bool get isWalkIn => customerId == null || customerId == Customer.walkInId;
 
+  /// The state of the chosen customer (blank for a walk-in sale); it decides
+  /// whether the sale is taxed as within the business state or to another.
+  String? get customerState {
+    for (final c in customers) {
+      if (c.id == customerId) {
+        return c.state;
+      }
+    }
+    return null;
+  }
+
   /// The registered customers: every customer except the built-in walk-in.
   List<Customer> get registeredCustomers => [
     for (final c in customers)
@@ -297,7 +308,10 @@ class SalesFormCubit extends Cubit<SalesFormState> {
   }
 
   /// Switches to a counter sale to the built-in walk-in customer.
-  void chooseWalkIn() => emit(state.copyWith(customerId: Customer.walkInId));
+  void chooseWalkIn() {
+    emit(state.copyWith(customerId: Customer.walkInId));
+    _recalculate();
+  }
 
   /// Switches to a registered customer: keeps the one already chosen, else
   /// the first of the list. Does nothing when there are none.
@@ -308,15 +322,20 @@ class SalesFormCubit extends Cubit<SalesFormState> {
     final registered = state.registeredCustomers;
     if (registered.isNotEmpty) {
       emit(state.copyWith(customerId: registered.first.id));
+      _recalculate();
     }
   }
 
   /// Chooses the customer; `null` records a walk-in sale.
-  void setCustomer(String? id) => emit(
-    id == null
-        ? state.copyWith(clearCustomer: true)
-        : state.copyWith(customerId: id),
-  );
+  void setCustomer(String? id) {
+    emit(
+      id == null
+          ? state.copyWith(clearCustomer: true)
+          : state.copyWith(customerId: id),
+    );
+    // The customer's state decides the tax (same state or another).
+    _recalculate();
+  }
 
   /// Sets the invoice date.
   void setInvoiceDate(DateTime date) => emit(
@@ -350,6 +369,7 @@ class SalesFormCubit extends Cubit<SalesFormState> {
       lineId: 'preview',
       currency: currency,
       date: state.invoiceDate,
+      customerState: state.customerState,
     );
     final failure = built.failureOrNull;
     if (failure != null) {
@@ -463,6 +483,7 @@ class SalesFormCubit extends Cubit<SalesFormState> {
         lineId: 'preview-$i',
         currency: currency,
         date: state.invoiceDate,
+        customerState: state.customerState,
       );
       previews.add(built.valueOrNull);
     }

@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:inventrix/features/credit/domain/entities/credit_override.dart';
+import 'package:inventrix/features/credit/domain/entities/effective_credit_limit.dart';
 import 'package:inventrix/features/payments/domain/entities/open_invoice.dart';
 import 'package:inventrix/features/payments/domain/entities/party_balance.dart';
 import 'package:inventrix/features/payments/domain/entities/payment.dart';
@@ -16,13 +17,18 @@ final class PartyCreditSummary extends Equatable {
     required this.openInvoices,
     required this.payments,
     required this.overrides,
+    this.limitSource = CreditLimitSource.none,
   });
 
   /// The ledger figures.
   final PartyBalance balance;
 
-  /// The credit limit; `null` means no limit.
+  /// The credit limit that applies; `null` means no limit.
   final Money? limit;
+
+  /// Where [limit] comes from: the party's own limit, the default, or an
+  /// explicit "unlimited".
+  final CreditLimitSource limitSource;
 
   /// Outstanding amount of posted invoices whose due date has passed.
   /// The opening balance has no due date and is not counted here.
@@ -85,6 +91,7 @@ final class PartyCreditSummary extends Equatable {
   List<Object?> get props => [
     balance,
     limit,
+    limitSource,
     overdue,
     openInvoices,
     payments,

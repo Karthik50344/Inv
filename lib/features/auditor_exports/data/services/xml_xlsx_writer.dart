@@ -29,7 +29,7 @@ final class XmlXlsxWriter implements XlsxWriter {
     for (var i = 0; i < sheets.length; i++) {
       archive.addFile(_file('xl/worksheets/sheet${i + 1}.xml', _sheet(sheets[i])));
     }
-    final List<int> encoded = ZipEncoder().encode(archive);
+    final encoded = ZipEncoder().encode(archive);
     return Uint8List.fromList(encoded);
   }
 
@@ -110,7 +110,7 @@ final class XmlXlsxWriter implements XlsxWriter {
     );
     var rowNumber = 1;
     out.write(_row(rowNumber++, table.headers, header: true));
-    final capacity = _maxRows - 1;
+    const capacity = _maxRows - 1;
     final take = table.rows.length > capacity ? capacity - 1 : table.rows.length;
     for (var i = 0; i < take; i++) {
       out.write(_row(rowNumber++, table.rows[i]));

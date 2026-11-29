@@ -2,6 +2,7 @@ import 'package:inventrix/core/result/result.dart';
 import 'package:inventrix/core/services/clock.dart';
 import 'package:inventrix/features/credit/domain/entities/party_credit_summary.dart';
 import 'package:inventrix/features/credit/domain/repositories/credit_repository.dart';
+import 'package:inventrix/features/credit/domain/services/credit_limit_resolver.dart';
 import 'package:inventrix/features/payments/domain/entities/party_type.dart';
 import 'package:inventrix/features/payments/domain/entities/payment_filter.dart';
 import 'package:inventrix/features/payments/domain/repositories/payment_repository.dart';
@@ -18,17 +19,20 @@ final class GetPartyCreditSummary {
     required InvoiceLedger ledger,
     required PaymentRepository payments,
     required CreditRepository credits,
+    required CreditLimitResolver limits,
     required Clock clock,
   }) : _balances = balances,
        _ledger = ledger,
        _payments = payments,
        _credits = credits,
+       _limits = limits,
        _clock = clock;
 
   final GetPartyBalance _balances;
   final InvoiceLedger _ledger;
   final PaymentRepository _payments;
   final CreditRepository _credits;
+  final CreditLimitResolver _limits;
   final Clock _clock;
 
   /// The summary of [partyId].
@@ -53,8 +57,9 @@ final class GetPartyCreditSummary {
     if (payments == null) {
       return Result.failure(paymentsResult.failureOrNull!);
     }
-    final limitResult = await _credits.limitOf(type, partyId);
-    if (limitResult.isFailure) {
+    final limitResult = await _limits.resolve(type, partyId);
+    final effective = limitResult.valueOrNull;
+    if (effective == null) {
       return Result.failure(limitResult.failureOrNull!);
     }
     final overridesResult = await _credits.overridesOf(type, partyId);
@@ -73,7 +78,8 @@ final class GetPartyCreditSummary {
     return Result.success(
       PartyCreditSummary(
         balance: balance,
-        limit: limitResult.valueOrNull,
+        limit: effective.limit,
+        limitSource: effective.source,
         overdue: OverdueCalculator.overdue(open, now, balance.opening),
         openInvoices: open,
         payments: payments,

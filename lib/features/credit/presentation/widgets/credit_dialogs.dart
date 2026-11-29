@@ -1,20 +1,43 @@
 import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/core/formatters/money_formatter.dart';
 import 'package:inventrix/features/credit/domain/entities/credit_override.dart';
+import 'package:inventrix/features/credit/presentation/bloc/party_credit_cubit.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Asks for a credit limit. Resolves to `null` if cancelled, `''` to remove
-/// the limit, otherwise the typed amount.
-Future<String?> showCreditLimitDialog(
+/// What the user chose in the credit limit dialog.
+final class CreditLimitChoice {
+  /// Creates a choice.
+  const CreditLimitChoice(this.mode, [this.amount = '']);
+
+  /// How the party gets its limit.
+  final CreditLimitMode mode;
+
+  /// The typed amount (only for [CreditLimitMode.custom]).
+  final String amount;
+}
+
+/// Asks how a party gets its credit limit: the default, an amount of its
+/// own, or unlimited. Resolves to `null` if cancelled.
+///
+/// [defaultLabel] is the current default limit as text (or `null` when
+/// there is none) so the user sees what "use the default" means.
+Future<CreditLimitChoice?> showCreditLimitDialog(
   BuildContext context, {
   required String title,
   required String explanation,
+  required CreditLimitMode initialMode,
+  String? defaultLabel,
   String initial = '',
-}) => showDialog<String>(
+}) => showDialog<CreditLimitChoice>(
   context: context,
-  builder: (_) =>
-      _LimitDialog(title: title, explanation: explanation, initial: initial),
+  builder: (_) => _LimitDialog(
+    title: title,
+    explanation: explanation,
+    initialMode: initialMode,
+    defaultLabel: defaultLabel,
+    initial: initial,
+  ),
 );
 
 /// Explains that a document would exceed the credit limit and asks for the
@@ -31,11 +54,15 @@ class _LimitDialog extends StatefulWidget {
   const _LimitDialog({
     required this.title,
     required this.explanation,
+    required this.initialMode,
+    required this.defaultLabel,
     required this.initial,
   });
 
   final String title;
   final String explanation;
+  final CreditLimitMode initialMode;
+  final String? defaultLabel;
   final String initial;
 
   @override
@@ -46,6 +73,7 @@ class _LimitDialogState extends State<_LimitDialog> {
   late final TextEditingController _controller = TextEditingController(
     text: widget.initial,
   );
+  late CreditLimitMode _mode = widget.initialMode;
 
   @override
   void dispose() {
@@ -55,24 +83,57 @@ class _LimitDialogState extends State<_LimitDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final defaultText = widget.defaultLabel == null
+        ? 'There is no default limit, so there is no limit.'
+        : 'The default limit is ${widget.defaultLabel}.';
     return AlertDialog(
       title: Text(widget.title),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(widget.explanation),
-          const SizedBox(height: 12),
-          TextField(
-            key: const Key('credit_limit_field'),
-            controller: _controller,
-            autofocus: true,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
-              labelText: 'Credit limit (leave empty for no limit)',
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(widget.explanation),
+            const SizedBox(height: 12),
+            SegmentedButton<CreditLimitMode>(
+              key: const Key('credit_limit_mode'),
+              segments: const [
+                ButtonSegment(
+                  value: CreditLimitMode.useDefault,
+                  label: Text('Default'),
+                ),
+                ButtonSegment(
+                  value: CreditLimitMode.custom,
+                  label: Text('Custom'),
+                ),
+                ButtonSegment(
+                  value: CreditLimitMode.unlimited,
+                  label: Text('Unlimited'),
+                ),
+              ],
+              selected: {_mode},
+              onSelectionChanged: (selection) =>
+                  setState(() => _mode = selection.first),
             ),
-          ),
-        ],
+            const SizedBox(height: 12),
+            if (_mode == CreditLimitMode.custom)
+              TextField(
+                key: const Key('credit_limit_field'),
+                controller: _controller,
+                autofocus: true,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: const InputDecoration(labelText: 'Credit limit'),
+              )
+            else if (_mode == CreditLimitMode.useDefault)
+              Text(defaultText, key: const Key('credit_limit_default_info'))
+            else
+              const Text(
+                'No limit will be applied, even if a default limit is set.',
+              ),
+          ],
+        ),
       ),
       actions: [
         TextButton(
@@ -81,7 +142,12 @@ class _LimitDialogState extends State<_LimitDialog> {
         ),
         FilledButton(
           key: const Key('credit_limit_save'),
-          onPressed: () => Navigator.of(context).pop(_controller.text.trim()),
+          onPressed: () => Navigator.of(context).pop(
+            CreditLimitChoice(
+              _mode,
+              _mode == CreditLimitMode.custom ? _controller.text.trim() : '',
+            ),
+          ),
           child: const Text('Save'),
         ),
       ],

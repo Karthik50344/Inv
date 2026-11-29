@@ -125,6 +125,7 @@ final class SavePurchaseDraft {
           lineId: _ids.newId(),
           currency: currency,
           date: invoiceDate,
+          supplierState: supplier?.state,
         );
         final line = built.valueOrNull;
         if (line != null) {
