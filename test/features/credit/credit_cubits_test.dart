@@ -1,169 +1,207 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:inventrix/core/errors/failure.dart';
-import 'package:inventrix/core/result/result.dart';
 import 'package:inventrix/features/credit/domain/entities/credit_check.dart';
-import 'package:inventrix/features/credit/domain/entities/credit_override.dart';
 import 'package:inventrix/features/credit/domain/services/credit_limit_guard.dart';
+import 'package:inventrix/features/credit/domain/services/credit_limit_resolver.dart';
 import 'package:inventrix/features/payments/domain/entities/party_type.dart';
-import 'package:inventrix/features/products/presentation/bloc/product_detail_cubit.dart';
-import 'package:inventrix/features/sales/domain/entities/sales_input.dart';
-import 'package:inventrix/features/sales/presentation/bloc/sales_detail_cubit.dart';
-import 'package:inventrix/shared/domain/enums/document_status.dart';
-import 'package:inventrix/shared/domain/value_objects/money.dart';
+import 'package:inventrix/features/payments/domain/services/party_directory.dart';
+import 'package:inventrix/features/payments/presentation/bloc/payment_form_cubit.dart';
 
-import '../../support/sales_fakes.dart';
+import '../../support/credit_fakes.dart';
+import '../../support/payment_fakes.dart';
 
-Money inr(int minor) =>
-    Money.fromMinor(minor, currencyCode: 'INR', decimalPlaces: 2);
-
-/// A guard for a customer at 90 % of a 1 000.00 limit: previews as a warning
-/// for a small document and blocks posting unless overridden.
-class _LimitedGuard implements CreditLimitGuard {
-  CreditOverrideRequest? usedOverride;
-  CreditStatus previewStatus = CreditStatus.warning;
-
-  CreditCheck _check(Money increase, CreditStatus status) => CreditCheck(
-    partyType: PartyType.customer,
-    partyId: 'c1',
-    partyName: 'Acme',
-    limit: inr(100000),
-    balance: inr(90000),
-    increase: increase,
-    status: status,
-  );
-
-  @override
-  Future<Result<CreditCheck>> preview({
-    required PartyType type,
-    required String partyId,
-    required Money increase,
-  }) async => Result.success(_check(increase, previewStatus));
-
-  @override
-  Future<CreditCheck> enforce({
-    required PartyType type,
-    required String partyId,
-    required Money increase,
-    required String documentType,
-    required String documentId,
-    CreditOverrideRequest? override,
-  }) async {
-    if (override == null) {
-      throw FailureException(
-        CreditLimitExceededFailure(
-          'Acme would owe more than the limit.',
-          partyIsCustomer: true,
-          partyName: 'Acme',
-          currencyCode: 'INR',
-          decimalPlaces: 2,
-          limitMinor: 100000,
-          balanceMinor: 90000,
-          increaseMinor: increase.minorUnits,
-        ),
-      );
-    }
-    usedOverride = override;
-    return _check(increase, CreditStatus.exceeded);
-  }
-}
-
+/// The credit limit is reported when a payment is entered and recorded, not
+/// when a sale or purchase is posted: a sale of 5,250 with 250 paid leaves
+/// 5,000 owed, which is over a limit of 2,000.
 void main() {
-  late SalesFixture f;
-  late _LimitedGuard guard;
-  late String productId;
+  late PaymentFixture f;
+  late FakeCreditRepository credits;
+  late FakeCreditDefaultsRepository defaults;
 
-  setUp(() async {
-    guard = _LimitedGuard();
-    f = SalesFixture(credit: guard);
-    productId = (await f.addProduct(selling: '10')).id;
-    await f.stockUp(productId, '1000');
+  setUp(() {
+    f = PaymentFixture();
+    credits = FakeCreditRepository();
+    defaults = FakeCreditDefaultsRepository();
   });
 
-  SalesDetailCubit build({bool withGuard = true}) => SalesDetailCubit(
-    sales: f.sales,
+  PaymentFormCubit form({bool withGuard = true}) => PaymentFormCubit(
+    parties: PartyDirectory(customers: f.customers, suppliers: f.suppliers),
+    methods: f.methods,
+    openInvoices: f.open,
+    recordPayment: f.record,
     settings: f.settings,
-    transition: f.transition,
-    post: f.post,
-    voidSale: f.voidSale,
-    shareInvoice: f.shareInvoice,
-    credit: withGuard ? guard : null,
+    ids: f.ids,
+    clock: f.clock,
+    credit: withGuard
+        ? DefaultCreditLimitGuard(
+            balances: f.balances,
+            limits: CreditLimitResolver(credits: credits, defaults: defaults),
+          )
+        : null,
   );
 
-  Future<String> draft() async => (await f.draft([
-    SalesLineInput(productId: productId, quantity: '3'),
-  ])).id;
+  Future<PaymentFormCubit> customerForm() async {
+    final c = form();
+    await c.load(type: PartyType.customer, partyId: 'c1');
+    return c;
+  }
 
-  group('SalesDetailCubit credit limit', () {
-    test('a draft shows the credit warning before posting', () async {
-      final cubit = build();
-      await cubit.load(await draft());
-      expect(cubit.state.credit!.status, CreditStatus.warning);
-      expect(cubit.state.credit!.increase, inr(3000));
-      await cubit.close();
+  Future<void> typed(PaymentFormCubit c, String amount) async {
+    c.setAmount(amount);
+    await pumpEventQueue();
+  }
+
+  group('while the payment is entered', () {
+    test('warns when what is still owed is over the limit', () async {
+      f.addSale('i1', '5250');
+      await credits.setLimit(PartyType.customer, 'c1', f.money('2000'));
+      final c = await customerForm();
+      await typed(c, '250');
+      final check = c.state.creditCheck!;
+      expect(check.status, CreditStatus.exceeded);
+      expect(check.projected, f.money('5000'));
+      expect(check.overBy, f.money('3000'));
+      await c.close();
     });
 
-    test('without a guard there is no preview', () async {
-      final cubit = build(withGuard: false);
-      await cubit.load(await draft());
-      expect(cubit.state.credit, isNull);
-      await cubit.close();
+    test('no warning once the payment brings it within the limit', () async {
+      f.addSale('i1', '5250');
+      await credits.setLimit(PartyType.customer, 'c1', f.money('2000'));
+      final c = await customerForm();
+      await typed(c, '4000'); // 1,250 left: 62 % of the limit
+      expect(c.state.creditCheck, isNull);
+      await c.close();
     });
 
-    test('a walk-in sale has no preview', () async {
-      final walkIn = await f.draft([
-        SalesLineInput(productId: productId, quantity: '1'),
-      ], customerId: null);
-      final cubit = build();
-      await cubit.load(walkIn.id);
-      expect(cubit.state.credit, isNull);
-      await cubit.close();
+    test('warns when close to the limit', () async {
+      f.addSale('i1', '5250');
+      await credits.setLimit(PartyType.customer, 'c1', f.money('2000'));
+      final c = await customerForm();
+      await typed(c, '3500'); // 1,750 left: 87 % of the limit
+      expect(c.state.creditCheck!.status, CreditStatus.warning);
+      await c.close();
     });
 
-    test('a blocked post offers an override and keeps the draft', () async {
-      final cubit = build();
-      await cubit.load(await draft());
-      await cubit.post();
-      expect(cubit.state.creditBlock, isA<CreditLimitExceededFailure>());
-      expect(cubit.state.message, isNull);
-      expect(cubit.state.invoice!.status, DocumentStatus.draft);
-      expect(cubit.state.busy, isFalse);
-      await cubit.close();
+    test('follows the amount typed', () async {
+      f.addSale('i1', '5250');
+      await credits.setLimit(PartyType.customer, 'c1', f.money('2000'));
+      final c = await customerForm();
+      await typed(c, '250');
+      expect(c.state.creditCheck, isNotNull);
+      await typed(c, '4000');
+      expect(c.state.creditCheck, isNull);
+      await typed(c, '300');
+      expect(c.state.creditCheck!.projected, f.money('4950'));
+      await c.close();
     });
 
-    test('posting with an override succeeds and clears the warning', () async {
-      final cubit = build();
-      await cubit.load(await draft());
-      await cubit.post();
-      const request = CreditOverrideRequest(reason: 'Pays on Friday');
-      await cubit.post(creditOverride: request);
-      expect(cubit.state.invoice!.status, DocumentStatus.posted);
-      expect(cubit.state.creditBlock, isNull);
-      expect(cubit.state.credit, isNull);
-      expect(guard.usedOverride, request);
-      expect(cubit.state.message, 'Posted. Stock has been reduced.');
-      await cubit.close();
+    test('the default limit applies when the customer has none', () async {
+      f.addSale('i1', '5250');
+      defaults.defaults[PartyType.customer] = f.money('2000');
+      final c = await customerForm();
+      await typed(c, '250');
+      expect(c.state.creditCheck!.status, CreditStatus.exceeded);
+      await c.close();
     });
 
-    test('other failures still show as a message, not an override', () async {
-      final cubit = build();
-      final id = await draft();
-      await cubit.load(id);
-      f.products.items[productId] = f.products.items[productId]!.archived(
-        f.clock.now(),
-      );
-      await cubit.post(
-        creditOverride: const CreditOverrideRequest(reason: 'whatever'),
-      );
-      expect(cubit.state.creditBlock, isNull);
-      expect(cubit.state.message, contains('archived'));
-      await cubit.close();
+    test('no limit means no warning', () async {
+      f.addSale('i1', '5250');
+      final c = await customerForm();
+      await typed(c, '250');
+      expect(c.state.creditCheck, isNull);
+      await c.close();
     });
 
-    test('DetailStatus is loaded after the preview', () async {
-      final cubit = build();
-      await cubit.load(await draft());
-      expect(cubit.state.status, DetailStatus.loaded);
-      await cubit.close();
+    test('unlimited means no warning even with a default', () async {
+      f.addSale('i1', '5250');
+      defaults.defaults[PartyType.customer] = f.money('2000');
+      await credits.setUnlimited(PartyType.customer, 'c1');
+      final c = await customerForm();
+      await typed(c, '250');
+      expect(c.state.creditCheck, isNull);
+      await c.close();
+    });
+
+    test('a supplier is checked against what we owe them', () async {
+      f.addPurchase('p1', '5250');
+      await credits.setLimit(PartyType.supplier, 's1', f.money('2000'));
+      final c = form();
+      await c.load(type: PartyType.supplier, partyId: 's1');
+      await typed(c, '250');
+      final check = c.state.creditCheck!;
+      expect(check.partyType, PartyType.supplier);
+      expect(check.status, CreditStatus.exceeded);
+      expect(check.projected, f.money('5000'));
+      await c.close();
+    });
+
+    test('without a guard there is no warning', () async {
+      f.addSale('i1', '5250');
+      await credits.setLimit(PartyType.customer, 'c1', f.money('2000'));
+      final c = form(withGuard: false);
+      await c.load(type: PartyType.customer, partyId: 'c1');
+      await typed(c, '250');
+      expect(c.state.creditCheck, isNull);
+      await c.close();
+    });
+
+    test('typing keeps a validation message that is showing', () async {
+      f.addSale('i1', '5250');
+      await credits.setLimit(PartyType.customer, 'c1', f.money('2000'));
+      final c = await customerForm();
+      await c.submit(); // no amount: field error
+      expect(c.state.fieldErrors['amount'], isNotNull);
+      c.setReference('R1');
+      await pumpEventQueue();
+      expect(c.state.fieldErrors['amount'], isNotNull);
+      await c.close();
+    });
+  });
+
+  group('after the payment is recorded', () {
+    test('it is saved, never blocked, and says what is still owed', () async {
+      f.addSale('i1', '5250');
+      await credits.setLimit(PartyType.customer, 'c1', f.money('2000'));
+      final c = await customerForm();
+      await typed(c, '250');
+      await c.submit();
+      expect(c.state.status, PaymentFormStatus.saved);
+      expect(c.state.saved, isNotNull);
+      final note = c.state.creditNote!;
+      expect(note, contains('still owes'));
+      expect(note, contains('over the credit limit'));
+      await c.close();
+    });
+
+    test('no note when what is left is within the limit', () async {
+      f.addSale('i1', '5250');
+      await credits.setLimit(PartyType.customer, 'c1', f.money('2000'));
+      final c = await customerForm();
+      await typed(c, '4000');
+      await c.submit();
+      expect(c.state.status, PaymentFormStatus.saved);
+      expect(c.state.creditNote, isNull);
+      await c.close();
+    });
+
+    test('a supplier note says we still owe them', () async {
+      f.addPurchase('p1', '5250');
+      await credits.setLimit(PartyType.supplier, 's1', f.money('2000'));
+      final c = form();
+      await c.load(type: PartyType.supplier, partyId: 's1');
+      await typed(c, '250');
+      await c.submit();
+      expect(c.state.creditNote, contains('We still owe'));
+      await c.close();
+    });
+
+    test('no note without a limit', () async {
+      f.addSale('i1', '5250');
+      final c = await customerForm();
+      await typed(c, '250');
+      await c.submit();
+      expect(c.state.status, PaymentFormStatus.saved);
+      expect(c.state.creditNote, isNull);
+      await c.close();
     });
   });
 }

@@ -1,21 +1,22 @@
+import '../support/fakes.dart';
+import 'data_test_support.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventrix/core/database/drift_transaction_runner.dart';
 import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/core/result/result.dart';
 import 'package:inventrix/features/credit/data/repositories/drift_credit_defaults_repository.dart';
-import 'package:inventrix/features/credit/data/repositories/drift_credit_repository.dart';
-import 'package:inventrix/features/credit/domain/entities/credit_check.dart';
-import 'package:inventrix/features/credit/domain/entities/credit_override.dart';
-import 'package:inventrix/features/credit/domain/entities/effective_credit_limit.dart';
-import 'package:inventrix/features/credit/domain/services/credit_limit_guard.dart';
 import 'package:inventrix/features/credit/domain/services/credit_limit_resolver.dart';
 import 'package:inventrix/features/credit/domain/usecases/default_credit_limits.dart';
+import 'package:inventrix/features/credit/domain/entities/effective_credit_limit.dart';
+import 'package:inventrix/features/credit/data/repositories/drift_credit_repository.dart';
+import 'package:inventrix/features/credit/domain/entities/credit_check.dart';
+import 'package:inventrix/features/credit/domain/services/credit_limit_guard.dart';
 import 'package:inventrix/features/credit/domain/usecases/get_party_credit_summary.dart';
 import 'package:inventrix/features/credit/domain/usecases/set_credit_limit.dart';
 import 'package:inventrix/features/credit/presentation/bloc/party_credit_cubit.dart';
 import 'package:inventrix/features/customers/data/repositories/drift_customer_repository.dart';
 import 'package:inventrix/features/customers/domain/entities/customer.dart';
-import 'package:inventrix/features/customers/domain/repositories/customer_repository.dart';
 import 'package:inventrix/features/inventory/data/repositories/drift_inventory_repository.dart';
 import 'package:inventrix/features/inventory/domain/services/stock_operation_support.dart';
 import 'package:inventrix/features/inventory/domain/usecases/adjust_stock.dart';
@@ -57,9 +58,6 @@ import 'package:inventrix/shared/domain/enums/invoice_kind.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
 import 'package:inventrix/shared/domain/value_objects/quantity.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
-
-import '../support/fakes.dart';
-import 'data_test_support.dart';
 
 /// Keeps every entry it is given (the legacy table drops reason/metadata, the
 /// production hash-chained recorder stores them).
@@ -107,10 +105,10 @@ void main() {
   late DriftCreditDefaultsRepository defaults;
   late CreditLimitResolver limits;
   late DefaultCreditLimits setDefault;
-  late CustomerRepository customers;
   late SetCreditLimit setLimit;
   late CreditLimitGuard guard;
   late InvoiceLedger ledger;
+  late DriftCustomerRepository customers;
   var keys = 0;
 
   Money inr(num amount) => Money.fromMinor(
@@ -128,8 +126,8 @@ void main() {
     final r = await saveSale(
       SalesDraftInput(
         customerId: customer,
-        invoiceDate: DateTime.utc(2026, 2),
-        dueDate: DateTime.utc(2026, 3),
+        invoiceDate: DateTime.utc(2026, 2, 1),
+        dueDate: DateTime.utc(2026, 3, 1),
         lines: [
           SalesLineInput(productId: 'p1', quantity: '$qty', unitPrice: '10'),
         ],
@@ -142,8 +140,8 @@ void main() {
     final r = await savePurchase(
       PurchaseDraftInput(
         supplierId: 's1',
-        invoiceDate: DateTime.utc(2026, 2),
-        dueDate: DateTime.utc(2026, 3),
+        invoiceDate: DateTime.utc(2026, 2, 1),
+        dueDate: DateTime.utc(2026, 3, 1),
         lines: [
           PurchaseLineInput(productId: 'p1', quantity: '$qty', unitPrice: '10'),
         ],
@@ -178,11 +176,17 @@ void main() {
     expect(r.isSuccess, isTrue);
   }
 
-  Future<CreditLimitExceededFailure> blocked(Future<Result<dynamic>> r) async {
-    final failure = (await r).failureOrNull;
-    expect(failure, isA<CreditLimitExceededFailure>());
-    return failure! as CreditLimitExceededFailure;
-  }
+  /// The credit status of [id] after a payment of [payment]: what would still
+  /// be owed against the limit. 0 shows the position as it is now.
+  Future<CreditStatus> statusAfter(
+    PartyType type,
+    String id,
+    num payment,
+  ) async => (await guard.previewPayment(
+    type: type,
+    partyId: id,
+    payment: inr(payment),
+  )).valueOrNull!.status;
 
   setUp(() async {
     keys = 0;
@@ -227,14 +231,7 @@ void main() {
       ids: ids,
       clock: clock,
     );
-    guard = DefaultCreditLimitGuard(
-      balances: balances,
-      credits: credits,
-      limits: limits,
-      audit: audit,
-      ids: ids,
-      clock: clock,
-    );
+    guard = DefaultCreditLimitGuard(balances: balances, limits: limits);
     summary = GetPartyCreditSummary(
       balances: balances,
       ledger: ledger,
@@ -284,7 +281,6 @@ void main() {
     postSale = PostSale(
       sales: sales,
       customers: customers,
-      credit: guard,
       products: h.products,
       inventory: inventory,
       sequences: sequences,
@@ -297,7 +293,6 @@ void main() {
     postPurchase = PostPurchase(
       purchases: purchases,
       suppliers: suppliers,
-      credit: guard,
       products: h.products,
       inventory: inventory,
       sequences: sequences,
@@ -388,160 +383,83 @@ void main() {
       expect(s.totalInvoiced, inr(500));
       expect(s.outstanding, inr(500));
       expect(s.isOverLimit, isFalse);
+      expect(await statusAfter(PartyType.customer, 'c1', 0), CreditStatus.noLimit);
     });
 
-    test('a sale over the limit is blocked and nothing is posted', () async {
+    test('posting is never blocked by the limit', () async {
       await limit(PartyType.customer, 'c1', '250');
-      expect((await postSale(await sale(10))).isSuccess, isTrue); // 100
-      expect((await postSale(await sale(10))).isSuccess, isTrue); // 200
-      final third = await sale(10); // would be 300 > 250
-      final stockBefore = (await inventory.getBalance('p1'))
-          .valueOrNull!
-          .quantityOnHand;
-
-      final failure = await blocked(postSale(third));
-      expect(failure.limitMinor, 25000);
-      expect(failure.balanceMinor, 20000);
-      expect(failure.increaseMinor, 10000);
-      expect(failure.partyIsCustomer, isTrue);
-
-      final draft = (await sales.getById(third)).valueOrNull!;
-      expect(draft.status, DocumentStatus.draft);
-      expect(draft.number, isNull);
-      expect(
-        (await inventory.getBalance('p1')).valueOrNull!.quantityOnHand,
-        stockBefore,
-      );
+      for (final qty in [10, 10, 10, 50]) {
+        expect((await postSale(await sale(qty))).isSuccess, isTrue);
+      }
+      expect(await balanceOf(PartyType.customer, 'c1'), inr(800));
       expect(await count('credit_overrides'), 0);
-      // exactly at the limit is allowed
-      expect((await postSale(await sale(5))).isSuccess, isTrue); // 250
+    });
+
+    test('a sale of 5250 with 250 paid is reported against a limit of 2000', () async {
+      await limit(PartyType.customer, 'c1', '2000');
+      await postSale(await sale(525)); // 5,250
+      final c = (await guard.previewPayment(
+        type: PartyType.customer,
+        partyId: 'c1',
+        payment: inr(250),
+      )).valueOrNull!;
+      expect(c.status, CreditStatus.exceeded);
+      expect(c.balance, inr(5250));
+      expect(c.projected, inr(5000));
+      expect(c.overBy, inr(3000));
+      // a bigger payment brings it within the limit
+      expect(await statusAfter(PartyType.customer, 'c1', 4000), CreditStatus.ok);
+      expect(await statusAfter(PartyType.customer, 'c1', 3500), CreditStatus.warning);
+    });
+
+    test('exactly at the limit is within it, one unit over is not', () async {
+      await limit(PartyType.customer, 'c1', '250');
+      await postSale(await sale(30)); // 300
+      expect(await statusAfter(PartyType.customer, 'c1', 50), CreditStatus.warning); // 250
+      expect(await statusAfter(PartyType.customer, 'c1', 49.99), CreditStatus.exceeded);
     });
 
     test('warning from 80 percent, exceeded above 100', () async {
       await limit(PartyType.customer, 'c1', '250');
-      await postSale(await sale(10));
-      await postSale(await sale(10)); // balance 200 = 80 %
-      Future<CreditStatus> status(num add) async =>
-          (await guard.preview(
-            type: PartyType.customer,
-            partyId: 'c1',
-            increase: inr(add),
-          )).valueOrNull!.status;
-      expect(await status(0), CreditStatus.warning);
-      expect(await status(50), CreditStatus.warning); // exactly 250
-      expect(await status(50.01), CreditStatus.exceeded);
-      final c = (await guard.preview(
+      await postSale(await sale(30)); // 300
+      expect(await statusAfter(PartyType.customer, 'c1', 100), CreditStatus.warning); // 200 = 80 %
+      expect(await statusAfter(PartyType.customer, 'c1', 101), CreditStatus.ok); // 199
+      expect(await statusAfter(PartyType.customer, 'c1', 0), CreditStatus.exceeded);
+      final c = (await guard.previewPayment(
         type: PartyType.customer,
         partyId: 'c1',
-        increase: inr(10),
+        payment: inr(100),
       )).valueOrNull!;
-      expect(c.available, inr(50));
-      expect(c.availableAfter, inr(40));
-      expect(c.projected, inr(210));
+      expect(c.availableAfter, inr(50));
+      expect(c.projected, inr(200));
     });
 
-    test('below the warning level the status is ok', () async {
-      await limit(PartyType.customer, 'c1', '1000');
-      await postSale(await sale(10));
-      final c = (await guard.preview(
-        type: PartyType.customer,
-        partyId: 'c1',
-        increase: inr(100),
-      )).valueOrNull!;
-      expect(c.status, CreditStatus.ok);
-    });
-
-    test('an override with a reason posts and is recorded in full', () async {
-      await limit(PartyType.customer, 'c1', '150');
-      await postSale(await sale(10)); // 100
-      final id = await sale(10); // 200 > 150
-      await blocked(postSale(id));
-
-      final r = await postSale(
-        id,
-        creditOverride: const CreditOverrideRequest(
-          reason: '  Long-standing customer,   paying Friday ',
-        ),
-      );
-      expect(r.isSuccess, isTrue);
-      final posted = r.valueOrNull!;
-      expect(posted.status, DocumentStatus.posted);
-
-      final records = (await credits.overridesOf(
-        PartyType.customer,
-        'c1',
-      )).valueOrNull!;
-      expect(records.length, 1);
-      final o = records.single;
-      expect(o.documentType, 'sales_invoice');
-      expect(o.documentId, id);
-      expect(o.limitMinor, 15000);
-      expect(o.balanceMinor, 10000);
-      expect(o.increaseMinor, 10000);
-      expect(o.projectedMinor, 20000);
-      expect(o.reason, 'Long-standing customer, paying Friday');
-      expect(o.createdAt, clock.now());
-
-      final entry = audit.entries.firstWhere(
-        (e) => e.action == 'credit_limit_overridden',
-      );
-      expect(entry.entityType, 'customer');
-      expect(entry.entityId, 'c1');
-      expect(entry.reason, 'Long-standing customer, paying Friday');
-      expect(entry.metadata!['documentId'], id);
-
+    test('once recorded, the balance already contains the payment', () async {
+      await limit(PartyType.customer, 'c1', '2000');
+      await postSale(await sale(525)); // 5,250
       final s = (await summary(PartyType.customer, 'c1')).valueOrNull!;
-      expect(s.outstanding, inr(200));
-      expect(s.available, inr(0));
-      expect(s.overLimitBy, inr(50));
-      expect(s.overrides.length, 1);
+      await pay(250, to: AllocationPlanner.oldestFirst(s.openInvoices, inr(250)));
+      final c = (await guard.previewPayment(
+        type: PartyType.customer,
+        partyId: 'c1',
+        payment: inr(0),
+      )).valueOrNull!;
+      expect(c.projected, inr(5000));
+      expect(c.status, CreditStatus.exceeded);
     });
 
-    test('an override without a real reason is refused and rolled back', () async {
-      await limit(PartyType.customer, 'c1', '50');
-      final id = await sale(10);
-      for (final reason in ['', '   ', 'abc']) {
-        final r = await postSale(
-          id,
-          creditOverride: CreditOverrideRequest(reason: reason),
-        );
-        expect(r.failureOrNull, isA<ValidationFailure>());
-      }
-      expect((await sales.getById(id)).valueOrNull!.status, DocumentStatus.draft);
-      expect(await count('credit_overrides'), 0);
-    });
-
-    test('an override does nothing when none is needed', () async {
-      await limit(PartyType.customer, 'c1', '1000');
-      final r = await postSale(
-        await sale(10),
-        creditOverride: const CreditOverrideRequest(reason: 'not needed here'),
-      );
-      expect(r.isSuccess, isTrue);
-      expect(await count('credit_overrides'), 0);
-    });
-
-    test('a failing override record rolls the whole posting back', () async {
-      await limit(PartyType.customer, 'c1', '50');
-      final id = await sale(10);
-      await h.db.customStatement(
-        'CREATE TRIGGER boom BEFORE INSERT ON credit_overrides '
-        "BEGIN SELECT RAISE(ABORT, 'boom'); END",
-      );
-      final r = await postSale(
-        id,
-        creditOverride: const CreditOverrideRequest(reason: 'urgent order'),
-      );
-      expect(r.isFailure, isTrue);
-      expect((await sales.getById(id)).valueOrNull!.status, DocumentStatus.draft);
-      expect(await count('stock_movements'), 1); // only the test stock
+    test('a payment is never blocked, even when it leaves the party over', () async {
+      await limit(PartyType.customer, 'c1', '100');
+      await postSale(await sale(50)); // 500
+      expect((await pay(10)).isSuccess, isTrue);
+      expect(await balanceOf(PartyType.customer, 'c1'), inr(490));
     });
 
     test('walk-in sales have no customer and no limit', () async {
       final r = await saveSale(
         SalesDraftInput(
-          invoiceDate: DateTime.utc(2026, 2),
-          lines: const [
+          invoiceDate: DateTime.utc(2026, 2, 1),
+          lines: [
             SalesLineInput(productId: 'p1', quantity: '10', unitPrice: '10'),
           ],
         ),
@@ -555,7 +473,7 @@ void main() {
       await limit(PartyType.customer, 'c1', '250');
       await postSale(await sale(10));
       await postSale(await sale(10)); // 200
-      await blocked(postSale(await sale(10))); // 300
+      await postSale(await sale(10)); // 300: posting is not blocked
 
       final open = (await summary(PartyType.customer, 'c1')).valueOrNull!;
       expect(open.openInvoices.length, 2);
@@ -610,10 +528,13 @@ void main() {
           inr(500));
       expect((await postSale(await sale(10))).isSuccess, isTrue); // -400
       expect((await postSale(await sale(40))).isSuccess, isTrue); // 0
-      await blocked(postSale(await sale(1))); // would owe 10 with no credit
+      expect((await postSale(await sale(1))).isSuccess, isTrue); // owes 10
+      // limit 0 means no credit: anything still owed is over it
+      expect(await statusAfter(PartyType.customer, 'c1', 0), CreditStatus.exceeded);
+      expect(await statusAfter(PartyType.customer, 'c1', 10), CreditStatus.ok);
     });
 
-    test('lowering the limit below the balance only blocks new credit', () async {
+    test('lowering the limit below the balance only changes the status', () async {
       await limit(PartyType.customer, 'c1', '1000');
       await postSale(await sale(20)); // 200
       await limit(PartyType.customer, 'c1', '100');
@@ -622,14 +543,14 @@ void main() {
       expect(s.isOverLimit, isTrue);
       expect(s.overLimitBy, inr(100));
       expect(s.available, inr(0));
-      await blocked(postSale(await sale(1)));
+      expect(await statusAfter(PartyType.customer, 'c1', 0), CreditStatus.exceeded);
       expect((await pay(50)).isSuccess, isTrue); // payments always allowed
-      // raising it again unblocks
+      // raising it again
       await limit(PartyType.customer, 'c1', '1000');
-      expect((await postSale(await sale(1))).isSuccess, isTrue);
+      expect(await statusAfter(PartyType.customer, 'c1', 0), CreditStatus.ok);
     });
 
-    test('a reversed payment brings the debt (and the block) back', () async {
+    test('a reversed payment brings the debt (and the warning) back', () async {
       await limit(PartyType.customer, 'c1', '150');
       await postSale(await sale(10));
       final s = (await summary(PartyType.customer, 'c1')).valueOrNull!;
@@ -643,7 +564,7 @@ void main() {
         isTrue,
       );
       expect(await balanceOf(PartyType.customer, 'c1'), inr(200));
-      await blocked(postSale(await sale(1)));
+      expect(await statusAfter(PartyType.customer, 'c1', 0), CreditStatus.exceeded);
     });
 
     test('a refund puts the money back on the balance', () async {
@@ -680,7 +601,7 @@ void main() {
     test('a sales return lowers the balance and restores credit', () async {
       await limit(PartyType.customer, 'c1', '120');
       await postSale(await sale(10)); // 100
-      await blocked(postSale(await sale(5))); // 150 > 120
+      expect(await statusAfter(PartyType.customer, 'c1', 0), CreditStatus.warning); // 100 of 120
       final invoice = (await ledger.postedFor(PartyType.customer, 'c1'))
           .valueOrNull!
           .single;
@@ -708,7 +629,7 @@ void main() {
               sku: line.sku,
               unitSymbol: 'pcs',
               unitDecimalPlaces: 0,
-              quantity: const Quantity.fromMilli(4000),
+              quantity: Quantity.fromMilli(4000),
               net: inr(40),
               tax: inr(0),
               restocked: false,
@@ -721,52 +642,48 @@ void main() {
       expect(s.balance.returns, inr(40));
       expect(s.outstanding, inr(60));
       expect(s.available, inr(60));
+      expect(await statusAfter(PartyType.customer, 'c1', 0), CreditStatus.ok); // 60 of 120
       expect((await postSale(await sale(5))).isSuccess, isTrue); // 110
     });
   });
 
   group('supplier credit limit (payables)', () {
-    test('a purchase that makes us owe more than the limit is blocked', () async {
+    test('posting a purchase is never blocked by the limit', () async {
       await limit(PartyType.supplier, 's1', '300');
-      expect((await postPurchase(await purchase(20))).isSuccess, isTrue); // 200
-      final id = await purchase(20); // would be 400
-      final failure = await blocked(postPurchase(id));
-      expect(failure.partyIsCustomer, isFalse);
-      expect(failure.limitMinor, 30000);
-      expect(failure.balanceMinor, 20000);
-      expect(failure.message.startsWith('We would owe Acme Supplies'), isTrue);
-      expect(
-        (await purchases.getById(id)).valueOrNull!.status,
-        DocumentStatus.draft,
-      );
-      expect((await inventory.getBalance('p1')).valueOrNull!.quantityOnHand,
-          const Quantity.fromMilli(1020000)); // 1000 + 20 bought, none from #2
+      for (final qty in [20, 20, 20]) {
+        expect((await postPurchase(await purchase(qty))).isSuccess, isTrue);
+      }
+      expect(await balanceOf(PartyType.supplier, 's1'), inr(600));
+      expect(await count('credit_overrides'), 0);
     });
 
-    test('paying the supplier frees credit; override is recorded', () async {
+    test('what we still owe after a payment is reported against the limit', () async {
+      await limit(PartyType.supplier, 's1', '2000');
+      await postPurchase(await purchase(525)); // 5,250
+      final c = (await guard.previewPayment(
+        type: PartyType.supplier,
+        partyId: 's1',
+        payment: inr(250),
+      )).valueOrNull!;
+      expect(c.partyType, PartyType.supplier);
+      expect(c.status, CreditStatus.exceeded);
+      expect(c.projected, inr(5000));
+      expect(c.overBy, inr(3000));
+      expect(await statusAfter(PartyType.supplier, 's1', 4000), CreditStatus.ok);
+    });
+
+    test('paying the supplier brings the balance back within the limit', () async {
       await limit(PartyType.supplier, 's1', '300');
-      await postPurchase(await purchase(20)); // 200
+      await postPurchase(await purchase(40)); // 400
+      expect(await statusAfter(PartyType.supplier, 's1', 0), CreditStatus.exceeded);
       final s = (await summary(PartyType.supplier, 's1')).valueOrNull!;
       await pay(
         150,
         type: PartyType.supplier,
         to: AllocationPlanner.oldestFirst(s.openInvoices, inr(150)),
       );
-      expect(await balanceOf(PartyType.supplier, 's1'), inr(50));
-      expect((await postPurchase(await purchase(20))).isSuccess, isTrue); // 250
-      final over = await purchase(20); // 450 > 300
-      await blocked(postPurchase(over));
-      final r = await postPurchase(
-        over,
-        creditOverride: const CreditOverrideRequest(reason: 'Urgent restock'),
-      );
-      expect(r.isSuccess, isTrue);
-      final o = (await credits.overridesOf(PartyType.supplier, 's1'))
-          .valueOrNull!
-          .single;
-      expect(o.documentType, 'purchase_invoice');
-      expect(o.partyIsCustomer, isFalse);
-      expect(o.projectedMinor, 45000);
+      expect(await balanceOf(PartyType.supplier, 's1'), inr(250));
+      expect(await statusAfter(PartyType.supplier, 's1', 0), CreditStatus.warning);
     });
 
     test('a customer limit does not affect suppliers and vice versa', () async {
@@ -776,6 +693,7 @@ void main() {
         (await summary(PartyType.supplier, 's1')).valueOrNull!.limit,
         isNull,
       );
+      expect(await statusAfter(PartyType.supplier, 's1', 0), CreditStatus.noLimit);
     });
   });
 
@@ -847,11 +765,15 @@ void main() {
         ),
         throwsA(anything),
       );
-      await limit(PartyType.customer, 'c1', '10');
+      // Overrides recorded by older versions stay as an immutable history.
       final id = await sale(10);
-      await postSale(
-        id,
-        creditOverride: const CreditOverrideRequest(reason: 'for the test'),
+      await h.db.customStatement(
+        'INSERT INTO credit_overrides (id, party_type, party_id, '
+        'document_type, document_id, currency_code, limit_minor, '
+        'balance_minor, increase_minor, projected_minor, reason, created_at) '
+        "VALUES ('o1','customer','c1','sales_invoice',?, 'INR',1000,0,1000,"
+        "1000,'for the test',1)",
+        [id],
       );
       await expectLater(
         h.db.customStatement('UPDATE credit_overrides SET reason = reason'),
@@ -977,28 +899,32 @@ void main() {
       await defaultFor(PartyType.customer, '250');
       expect((await postSale(await sale(10))).isSuccess, isTrue); // 100
       expect((await postSale(await sale(10))).isSuccess, isTrue); // 200
-      final failure = await blocked(postSale(await sale(10))); // 300 > 250
-      expect(failure.limitMinor, 25000);
+      expect((await postSale(await sale(10))).isSuccess, isTrue); // 300
+      expect(await statusAfter(PartyType.customer, 'c1', 0), CreditStatus.exceeded);
+      expect(await statusAfter(PartyType.customer, 'c1', 100), CreditStatus.warning); // 200
       final s = (await summary(PartyType.customer, 'c1')).valueOrNull!;
       expect(s.limit, inr(250));
       expect(s.limitSource, CreditLimitSource.defaultLimit);
-      expect(s.available, inr(50));
+      expect(s.available, inr(0));
     });
 
     test('applies to a supplier, separately from customers', () async {
       await defaultFor(PartyType.supplier, '300');
       // customers have no default: no limit
       expect((await postSale(await sale(50))).isSuccess, isTrue);
+      expect(await statusAfter(PartyType.customer, 'c1', 0), CreditStatus.noLimit);
       expect((await postPurchase(await purchase(20))).isSuccess, isTrue); // 200
-      final failure = await blocked(postPurchase(await purchase(20)));
-      expect(failure.partyIsCustomer, isFalse);
-      expect(failure.limitMinor, 30000);
+      expect((await postPurchase(await purchase(20))).isSuccess, isTrue); // 400
+      expect(await statusAfter(PartyType.supplier, 's1', 0), CreditStatus.exceeded);
+      expect(await statusAfter(PartyType.supplier, 's1', 150), CreditStatus.ok); // 250
     });
 
     test('a limit of its own beats the default', () async {
       await defaultFor(PartyType.customer, '250');
       await limit(PartyType.customer, 'c1', '1000');
       expect((await postSale(await sale(50))).isSuccess, isTrue); // 500
+      // within its own limit, though over the default of 250
+      expect(await statusAfter(PartyType.customer, 'c1', 0), CreditStatus.ok);
       final s = (await summary(PartyType.customer, 'c1')).valueOrNull!;
       expect(s.limit, inr(1000));
       expect(s.limitSource, CreditLimitSource.own);
@@ -1007,13 +933,15 @@ void main() {
     test('a lower limit of its own also beats a higher default', () async {
       await defaultFor(PartyType.customer, '1000');
       await limit(PartyType.customer, 'c1', '100');
-      await blocked(postSale(await sale(20)));
+      await postSale(await sale(20)); // 200
+      expect(await statusAfter(PartyType.customer, 'c1', 0), CreditStatus.exceeded);
     });
 
     test('unlimited beats the default', () async {
       await defaultFor(PartyType.customer, '100');
       expect((await setLimit.unlimited(PartyType.customer, 'c1')).isSuccess, isTrue);
       expect((await postSale(await sale(50))).isSuccess, isTrue);
+      expect(await statusAfter(PartyType.customer, 'c1', 0), CreditStatus.noLimit);
       final s = (await summary(PartyType.customer, 'c1')).valueOrNull!;
       expect(s.limit, isNull);
       expect(s.limitSource, CreditLimitSource.unlimited);
@@ -1061,25 +989,29 @@ void main() {
       expect(await balanceOf(PartyType.customer, 'c1'), inr(300));
       final s = (await summary(PartyType.customer, 'c1')).valueOrNull!;
       expect(s.isOverLimit, isTrue);
-      await blocked(postSale(await sale(1)));
+      expect(await statusAfter(PartyType.customer, 'c1', 0), CreditStatus.exceeded);
     });
 
     test('removing the default means no limit again', () async {
       await defaultFor(PartyType.customer, '100');
       await defaultFor(PartyType.customer, '');
       expect((await postSale(await sale(50))).isSuccess, isTrue);
+      expect(await statusAfter(PartyType.customer, 'c1', 0), CreditStatus.noLimit);
       expect((await setDefault.get(PartyType.customer)).valueOrNull, isNull);
     });
 
     test('a zero default means no credit', () async {
       await defaultFor(PartyType.customer, '0');
-      await blocked(postSale(await sale(1)));
+      await postSale(await sale(1)); // owes 10
+      expect(await statusAfter(PartyType.customer, 'c1', 0), CreditStatus.exceeded);
+      expect(await statusAfter(PartyType.customer, 'c1', 10), CreditStatus.ok);
     });
 
     test('existing parties follow the default without any migration', () async {
       // c1 was created before any default existed and has no own limit.
       await defaultFor(PartyType.customer, '50');
-      await blocked(postSale(await sale(10)));
+      await postSale(await sale(10)); // 100
+      expect(await statusAfter(PartyType.customer, 'c1', 0), CreditStatus.exceeded);
     });
 
     test('invalid defaults are rejected and keep the old one', () async {

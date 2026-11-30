@@ -13,6 +13,9 @@ import 'package:inventrix/shared/domain/value_objects/money.dart';
 ///   nothing is never blocked, even if the limit was lowered below the
 ///   current balance afterwards; existing balances are never changed.
 /// * Warning: within the limit, `limit > 0` and `projected >= 80 %` of it.
+///
+/// A payment is evaluated by [evaluateAfterPayment]: what would still be
+/// owed after it is compared with the limit.
 abstract final class CreditPolicy {
   /// Warning level in percent of the limit.
   static const int warningPercent = 80;
@@ -47,6 +50,44 @@ abstract final class CreditPolicy {
       limit: limit,
       balance: balance,
       increase: increase,
+      status: status,
+    );
+  }
+
+  /// Evaluates what is still owed after a payment of [payment].
+  ///
+  /// `projected = balance - payment`. With a limit, the result is
+  /// `exceeded` when `projected > limit` (a limit of zero means "no
+  /// credit", so anything still owed is over it), `warning` when it is
+  /// within the limit but at or above the warning level, otherwise `ok`.
+  /// The check's `increase` is the payment, negated.
+  static CreditCheck evaluateAfterPayment({
+    required PartyType partyType,
+    required String partyId,
+    required String partyName,
+    required Money? limit,
+    required Money balance,
+    required Money payment,
+  }) {
+    final projected = balance - payment;
+    final CreditStatus status;
+    if (limit == null) {
+      status = CreditStatus.noLimit;
+    } else if (projected > limit) {
+      status = CreditStatus.exceeded;
+    } else if (limit.isPositive &&
+        projected.minorUnits * 100 >= limit.minorUnits * warningPercent) {
+      status = CreditStatus.warning;
+    } else {
+      status = CreditStatus.ok;
+    }
+    return CreditCheck(
+      partyType: partyType,
+      partyId: partyId,
+      partyName: partyName,
+      limit: limit,
+      balance: balance,
+      increase: payment.negate(),
       status: status,
     );
   }

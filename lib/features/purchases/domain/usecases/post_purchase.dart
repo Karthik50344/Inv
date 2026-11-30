@@ -3,13 +3,10 @@ import 'package:inventrix/core/result/result.dart';
 import 'package:inventrix/core/services/clock.dart';
 import 'package:inventrix/core/services/id_generator.dart';
 import 'package:inventrix/core/services/transaction_runner.dart';
-import 'package:inventrix/features/credit/domain/entities/credit_override.dart';
-import 'package:inventrix/features/credit/domain/services/credit_limit_guard.dart';
 import 'package:inventrix/features/inventory/domain/entities/stock_movement.dart';
 import 'package:inventrix/features/inventory/domain/entities/stock_movement_type.dart';
 import 'package:inventrix/features/inventory/domain/repositories/inventory_repository.dart';
 import 'package:inventrix/features/inventory/domain/services/stock_calculator.dart';
-import 'package:inventrix/features/payments/domain/entities/party_type.dart';
 import 'package:inventrix/features/products/domain/repositories/product_repository.dart';
 import 'package:inventrix/features/purchases/domain/entities/purchase_invoice.dart';
 import 'package:inventrix/features/purchases/domain/repositories/purchase_repository.dart';
@@ -34,7 +31,6 @@ final class PostPurchase {
   const PostPurchase({
     required PurchaseRepository purchases,
     required SupplierRepository suppliers,
-    required CreditLimitGuard credit,
     required ProductRepository products,
     required InventoryRepository inventory,
     required DocumentSequenceRepository sequences,
@@ -45,7 +41,6 @@ final class PostPurchase {
     required Clock clock,
   }) : _purchases = purchases,
        _suppliers = suppliers,
-       _credit = credit,
        _products = products,
        _inventory = inventory,
        _sequences = sequences,
@@ -57,7 +52,6 @@ final class PostPurchase {
 
   final PurchaseRepository _purchases;
   final SupplierRepository _suppliers;
-  final CreditLimitGuard _credit;
   final ProductRepository _products;
   final InventoryRepository _inventory;
   final DocumentSequenceRepository _sequences;
@@ -69,14 +63,11 @@ final class PostPurchase {
 
   /// Posts purchase [id] and returns the posted invoice.
   ///
-  /// The supplier's credit limit is the most we agree to owe them: a
-  /// purchase that would take what we owe over it fails with
-  /// `CreditLimitExceededFailure` unless a [creditOverride] with a reason is
-  /// given (recorded in the same transaction).
-  Future<Result<PurchaseInvoice>> call(
-    String id, {
-    CreditOverrideRequest? creditOverride,
-  }) => _transactions.runResult(() async {
+  /// Posting does not check the supplier's credit limit: how much of the
+  /// purchase stays unpaid is only known when the payment is recorded, which
+  /// is where the limit is reported (see `CreditLimitGuard`).
+  Future<Result<PurchaseInvoice>> call(String id) =>
+      _transactions.runResult(() async {
     // 1. Validate the document and its status.
     final invoice = (await _purchases.getById(id)).getOrThrow();
     final approvalRequired = (await _settings.isPurchaseApprovalRequired())
@@ -107,17 +98,6 @@ final class PostPurchase {
         );
       }
     }
-
-    // 2b. Credit limit (before the purchase is posted: the balance only
-    // counts posted invoices, so this invoice is not yet in it).
-    await _credit.enforce(
-      type: PartyType.supplier,
-      partyId: invoice.supplierId,
-      increase: invoice.totals.total,
-      documentType: 'purchase_invoice',
-      documentId: id,
-      override: creditOverride,
-    );
 
     // 3. Number, status, stock, audit: all inside this transaction.
     final now = _clock.now();

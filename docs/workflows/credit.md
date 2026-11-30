@@ -84,3 +84,26 @@ never touched, so lowering a default below a balance simply blocks further credi
 The default is stored in `app_settings` with its currency; if the currency was changed since, reading it fails with a clear
 message instead of silently meaning "no limit". Schema 16 adds the `credit_limit_unlimited` column. Changes are audited
 (`default_credit_limit_set/removed`, `credit_limit_unlimited`).
+
+## When the limit is checked (supersedes the posting rules above)
+
+The limit is **no longer checked, blocked or overridden when a sale or purchase is posted.** Posting confirms the document;
+how much of it stays unpaid is only known when the payment is recorded.
+
+The check is made on the **payment** (`CreditLimitGuard.previewPayment`, `CreditPolicy.evaluateAfterPayment`):
+
+`still owed after the payment = balance - payment`, compared with the limit that applies (own, unlimited or default).
+
+Example: a sale of 5,250 with 250 received leaves 5,000 owed; with a limit of 2,000 the payment form warns
+"... would still owe 5,000.00 after this payment, over the credit limit of 2,000.00 by 3,000.00". With 4,000 received 1,250 is
+left, which is within the limit, so there is no warning.
+
+* **Status:** exceeded when the amount still owed is over the limit (a limit of zero means no credit); warning from 80 % of the
+  limit; otherwise nothing is shown. No limit or "unlimited" never warns.
+* **Where:** a banner on the payment form while the amount is typed (receipts from customers and payments to suppliers), and a
+  note after saving when the party still owes more than the limit.
+* **It never blocks.** The invoice already exists and a payment only reduces what is owed. Overrides (reason, user, time) are no
+  longer created; the append-only `credit_overrides` history written by earlier versions stays and is still listed on the
+  credit card.
+* The credit card still shows the limit, where it comes from, the available credit and the over-limit amount, from the posted
+  documents and payments.

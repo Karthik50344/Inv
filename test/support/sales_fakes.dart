@@ -1,8 +1,9 @@
+import 'payment_guard_fake.dart';
+
 import 'dart:typed_data';
 
 import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/core/result/result.dart';
-import 'package:inventrix/features/credit/domain/services/credit_limit_guard.dart';
 import 'package:inventrix/features/customers/domain/entities/customer.dart';
 import 'package:inventrix/features/inventory/domain/usecases/adjust_stock.dart';
 import 'package:inventrix/features/products/domain/entities/product.dart';
@@ -28,11 +29,9 @@ import 'package:inventrix/features/settings/domain/entities/tax_rate.dart';
 import 'package:inventrix/shared/domain/enums/document_status.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
 
-import 'credit_fakes.dart';
 import 'fakes.dart';
 import 'inventory_fakes.dart';
 import 'inventory_fixture.dart';
-import 'payment_guard_fake.dart';
 import 'purchase_fakes.dart' show FakeDocumentSequenceRepository;
 import 'return_fakes.dart' show NoReturns;
 
@@ -128,9 +127,8 @@ class FakeSalesRepository implements SalesRepository, Rollbackable {
 
   Result<SalesInvoice> _guard(String id, Set<DocumentStatus> from) {
     final i = items[id];
-    if (i == null) {
+    if (i == null)
       return const Result.failure(NotFoundFailure('Sales not found.'));
-    }
     if (!from.contains(i.status)) {
       return const Result.failure(
         ValidationFailure('This sale was changed in the meantime.'),
@@ -252,7 +250,7 @@ class FakeInvoiceFileSharer implements InvoiceFileSharer {
 
 /// Wires the sale use cases on top of the inventory fixture.
 class SalesFixture extends InventoryFixture {
-  SalesFixture({CreditLimitGuard credit = const AllowAllCreditGuard()}) {
+  SalesFixture() {
     sales = FakeSalesRepository();
     sequences = FakeDocumentSequenceRepository();
     customers = FakeCustomerRepository();
@@ -285,7 +283,6 @@ class SalesFixture extends InventoryFixture {
     post = PostSale(
       sales: sales,
       customers: customers,
-      credit: credit,
       products: products,
       inventory: inventory,
       sequences: sequences,

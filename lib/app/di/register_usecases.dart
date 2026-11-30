@@ -1,30 +1,26 @@
+import 'package:inventrix/features/credit/domain/repositories/credit_defaults_repository.dart';
+import 'package:inventrix/features/credit/domain/services/credit_limit_resolver.dart';
+import 'package:inventrix/features/credit/domain/usecases/default_credit_limits.dart';
+import 'package:inventrix/features/customers/domain/repositories/walk_in_credit_policy.dart';
+import 'package:inventrix/features/customers/domain/usecases/ensure_walk_in_customer.dart';
+import 'package:inventrix/features/sales/domain/usecases/post_walk_in_sale.dart';
+import 'package:inventrix/features/credit/domain/repositories/credit_repository.dart';
+import 'package:inventrix/features/credit/domain/services/credit_limit_guard.dart';
+import 'package:inventrix/features/credit/domain/usecases/get_party_credit_summary.dart';
+import 'package:inventrix/features/credit/domain/usecases/set_credit_limit.dart';
 import 'package:get_it/get_it.dart';
 import 'package:inventrix/core/formatters/money_formatter.dart';
 import 'package:inventrix/core/services/clock.dart';
 import 'package:inventrix/core/services/id_generator.dart';
 import 'package:inventrix/core/services/transaction_runner.dart';
-import 'package:inventrix/features/audit/domain/repositories/audit_event_repository.dart';
-import 'package:inventrix/features/audit/domain/repositories/audit_operator_repository.dart';
-import 'package:inventrix/features/audit/domain/services/audit_canonical.dart';
-import 'package:inventrix/features/audit/domain/usecases/save_audit_operator_name.dart';
-import 'package:inventrix/features/audit/domain/usecases/verify_audit_chain.dart';
 import 'package:inventrix/features/categories/domain/repositories/category_repository.dart';
 import 'package:inventrix/features/categories/domain/usecases/archive_category.dart';
 import 'package:inventrix/features/categories/domain/usecases/create_category.dart';
 import 'package:inventrix/features/categories/domain/usecases/restore_category.dart';
 import 'package:inventrix/features/categories/domain/usecases/update_category.dart';
-import 'package:inventrix/features/credit/domain/repositories/credit_defaults_repository.dart';
-import 'package:inventrix/features/credit/domain/repositories/credit_repository.dart';
-import 'package:inventrix/features/credit/domain/services/credit_limit_guard.dart';
-import 'package:inventrix/features/credit/domain/services/credit_limit_resolver.dart';
-import 'package:inventrix/features/credit/domain/usecases/default_credit_limits.dart';
-import 'package:inventrix/features/credit/domain/usecases/get_party_credit_summary.dart';
-import 'package:inventrix/features/credit/domain/usecases/set_credit_limit.dart';
 import 'package:inventrix/features/customers/domain/repositories/customer_repository.dart';
-import 'package:inventrix/features/customers/domain/repositories/walk_in_credit_policy.dart';
 import 'package:inventrix/features/customers/domain/usecases/archive_customer.dart';
 import 'package:inventrix/features/customers/domain/usecases/create_customer.dart';
-import 'package:inventrix/features/customers/domain/usecases/ensure_walk_in_customer.dart';
 import 'package:inventrix/features/customers/domain/usecases/restore_customer.dart';
 import 'package:inventrix/features/customers/domain/usecases/update_customer.dart';
 import 'package:inventrix/features/dashboard/domain/usecases/get_dashboard.dart';
@@ -56,19 +52,28 @@ import 'package:inventrix/features/payments/domain/usecases/manage_payment_metho
 import 'package:inventrix/features/payments/domain/usecases/record_payment.dart';
 import 'package:inventrix/features/payments/domain/usecases/record_refund.dart';
 import 'package:inventrix/features/payments/domain/usecases/reverse_payment.dart';
-import 'package:inventrix/features/product_classification/domain/repositories/product_classification_repository.dart';
-import 'package:inventrix/features/product_classification/domain/usecases/classification_use_cases.dart';
 import 'package:inventrix/features/products/domain/repositories/product_repository.dart';
 import 'package:inventrix/features/products/domain/repositories/unit_repository.dart';
 import 'package:inventrix/features/products/domain/services/product_validator.dart';
 import 'package:inventrix/features/products/domain/usecases/add_common_units.dart';
+import 'package:inventrix/features/audit/domain/repositories/audit_event_repository.dart';
+import 'package:inventrix/features/audit/domain/services/audit_canonical.dart';
+import 'package:inventrix/features/audit/domain/repositories/audit_operator_repository.dart';
+import 'package:inventrix/features/audit/domain/usecases/save_audit_operator_name.dart';
+import 'package:inventrix/features/audit/domain/usecases/verify_audit_chain.dart';
+import 'package:inventrix/features/product_classification/domain/repositories/product_classification_repository.dart';
+import 'package:inventrix/features/product_classification/domain/usecases/classification_use_cases.dart';
 import 'package:inventrix/features/products/domain/usecases/archive_product.dart';
+import 'package:inventrix/features/products/domain/usecases/set_product_tax_treatment.dart';
+import 'package:inventrix/features/taxation/domain/repositories/tax_config_repository.dart';
+import 'package:inventrix/features/taxation/domain/repositories/tax_repository.dart';
+import 'package:inventrix/features/taxation/domain/usecases/tax_config_editor.dart';
+import 'package:inventrix/features/taxation/domain/services/tax_line_service.dart';
 import 'package:inventrix/features/products/domain/usecases/archive_unit.dart';
 import 'package:inventrix/features/products/domain/usecases/create_product.dart';
 import 'package:inventrix/features/products/domain/usecases/create_unit.dart';
 import 'package:inventrix/features/products/domain/usecases/restore_product.dart';
 import 'package:inventrix/features/products/domain/usecases/restore_unit.dart';
-import 'package:inventrix/features/products/domain/usecases/set_product_tax_treatment.dart';
 import 'package:inventrix/features/products/domain/usecases/update_product.dart';
 import 'package:inventrix/features/products/domain/usecases/update_unit.dart';
 import 'package:inventrix/features/purchases/domain/repositories/purchase_repository.dart';
@@ -93,7 +98,6 @@ import 'package:inventrix/features/sales/domain/services/sales_line_builder.dart
 import 'package:inventrix/features/sales/domain/services/sales_stock_check.dart';
 import 'package:inventrix/features/sales/domain/usecases/get_customer_receivable.dart';
 import 'package:inventrix/features/sales/domain/usecases/post_sale.dart';
-import 'package:inventrix/features/sales/domain/usecases/post_walk_in_sale.dart';
 import 'package:inventrix/features/sales/domain/usecases/save_sales_draft.dart';
 import 'package:inventrix/features/sales/domain/usecases/share_invoice_pdf.dart';
 import 'package:inventrix/features/sales/domain/usecases/transition_sale.dart';
@@ -117,10 +121,6 @@ import 'package:inventrix/features/suppliers/domain/usecases/archive_supplier.da
 import 'package:inventrix/features/suppliers/domain/usecases/create_supplier.dart';
 import 'package:inventrix/features/suppliers/domain/usecases/restore_supplier.dart';
 import 'package:inventrix/features/suppliers/domain/usecases/update_supplier.dart';
-import 'package:inventrix/features/taxation/domain/repositories/tax_config_repository.dart';
-import 'package:inventrix/features/taxation/domain/repositories/tax_repository.dart';
-import 'package:inventrix/features/taxation/domain/services/tax_line_service.dart';
-import 'package:inventrix/features/taxation/domain/usecases/tax_config_editor.dart';
 import 'package:inventrix/shared/domain/audit/audit_log_repository.dart';
 import 'package:inventrix/shared/domain/services/document_sequence_repository.dart';
 import 'package:inventrix/shared/domain/services/invoice_payment_guard.dart';
@@ -522,7 +522,6 @@ void registerUseCases(GetIt g) {
       () => PostPurchase(
         purchases: g<PurchaseRepository>(),
         suppliers: g<SupplierRepository>(),
-        credit: g<CreditLimitGuard>(),
         products: g<ProductRepository>(),
         inventory: g<InventoryRepository>(),
         sequences: g<DocumentSequenceRepository>(),
@@ -591,7 +590,6 @@ void registerUseCases(GetIt g) {
       () => PostSale(
         sales: g<SalesRepository>(),
         customers: g<CustomerRepository>(),
-        credit: g<CreditLimitGuard>(),
         products: g<ProductRepository>(),
         inventory: g<InventoryRepository>(),
         sequences: g<DocumentSequenceRepository>(),
@@ -763,11 +761,7 @@ void registerUseCases(GetIt g) {
     ..registerLazySingleton<CreditLimitGuard>(
       () => DefaultCreditLimitGuard(
         balances: g<GetPartyBalance>(),
-        credits: g<CreditRepository>(),
         limits: g<CreditLimitResolver>(),
-        audit: g<AuditLogRepository>(),
-        ids: g<IdGenerator>(),
-        clock: g<Clock>(),
       ),
     )
     ..registerLazySingleton(

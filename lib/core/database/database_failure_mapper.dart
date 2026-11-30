@@ -53,7 +53,16 @@ Future<Result<T>> guardDatabase<T>(Future<T> Function() action) async {
     return Result.success(await action());
   } on Object catch (error, stackTrace) {
     final failure = mapDatabaseError(error, stackTrace);
-    _log.warning('Operation failed: ${failure.runtimeType}', error, stackTrace);
+    // "Not found" is an ordinary answer to a lookup (for example the
+    // check that creates the walk-in customer on first start), not a
+    // problem worth a warning and a stack trace.
+    if (failure is! NotFoundFailure) {
+      _log.warning(
+        'Operation failed: ${failure.runtimeType}',
+        error,
+        stackTrace,
+      );
+    }
     return Result.failure(failure);
   }
 }

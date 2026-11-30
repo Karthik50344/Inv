@@ -1,3 +1,6 @@
+import 'fakes.dart';
+import 'inventory_fakes.dart';
+
 import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/core/result/result.dart';
 import 'package:inventrix/features/payments/domain/entities/party_type.dart';
@@ -32,9 +35,6 @@ import 'package:inventrix/shared/domain/enums/invoice_kind.dart';
 import 'package:inventrix/shared/domain/services/invoice_return_lookup.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
 
-import 'credit_fakes.dart';
-import 'fakes.dart';
-import 'inventory_fakes.dart';
 import 'payment_fakes.dart';
 import 'purchase_fakes.dart';
 import 'sales_fakes.dart';
@@ -256,7 +256,6 @@ class ReturnFixture extends SalesFixture {
     );
     postPurchase = PostPurchase(
       purchases: purchases,
-      credit: const AllowAllCreditGuard(),
       suppliers: suppliers,
       products: products,
       inventory: inventory,

@@ -2,7 +2,6 @@ import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/core/result/result.dart';
 import 'package:inventrix/core/services/clock.dart';
 import 'package:inventrix/core/services/transaction_runner.dart';
-import 'package:inventrix/features/credit/domain/entities/credit_override.dart';
 import 'package:inventrix/features/customers/domain/entities/customer.dart';
 import 'package:inventrix/features/customers/domain/repositories/walk_in_credit_policy.dart';
 import 'package:inventrix/features/payments/domain/entities/party_type.dart';
@@ -53,11 +52,10 @@ final class PostWalkInSale {
   Future<Result<SalesInvoice>> call(
     String id, {
     String? paymentMethodId,
-    CreditOverrideRequest? creditOverride,
   }) => _transactions.runResult(() async {
     final invoice = (await _sales.getById(id)).getOrThrow();
     if (invoice.customerId != Customer.walkInId) {
-      return (await _post(id, creditOverride: creditOverride)).getOrThrow();
+      return (await _post(id)).getOrThrow();
     }
 
     final methodId = paymentMethodId?.trim() ?? '';
@@ -76,11 +74,7 @@ final class PostWalkInSale {
       }
     }
 
-    final posted = (await _post(
-      id,
-      creditOverride: creditOverride,
-      settledAtOnce: methodId.isNotEmpty,
-    )).getOrThrow();
+    final posted = (await _post(id)).getOrThrow();
     final total = posted.totals.total;
     if (methodId.isNotEmpty && total.isPositive) {
       final now = _clock.now();

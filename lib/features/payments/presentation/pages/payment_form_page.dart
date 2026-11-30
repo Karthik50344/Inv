@@ -1,3 +1,5 @@
+import 'package:inventrix/features/credit/presentation/widgets/credit_after_payment_banner.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
@@ -7,7 +9,6 @@ import 'package:inventrix/features/payments/domain/entities/party_type.dart';
 import 'package:inventrix/features/payments/presentation/bloc/payment_form_cubit.dart';
 import 'package:inventrix/features/purchases/presentation/widgets/date_text.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
-import 'package:material_ui/material_ui.dart';
 
 /// Record a payment received from a customer or made to a supplier, with
 /// optional allocation to invoices.
@@ -51,7 +52,11 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
       listener: (context, state) {
         _sync(_amount, state.amount);
         if (state.status == PaymentFormStatus.saved) {
-          showAppMessage(context, 'Recorded ${state.saved!.number}.');
+          showAppMessage(
+            context,
+            'Recorded ${state.saved!.number}.'
+            '${state.creditNote == null ? '' : ' ${state.creditNote}'}',
+          );
           context.pop();
         } else if (state.message != null) {
           showAppMessage(context, state.message!);
@@ -246,6 +251,7 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                   ),
                 ),
               AppSpacing.gap16,
+              CreditAfterPaymentBanner(check: state.creditCheck),
               AppButton(
                 key: const Key('save_payment'),
                 label: 'Save payment',

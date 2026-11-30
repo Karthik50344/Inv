@@ -1,8 +1,13 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/core/services/clock.dart';
+import 'package:inventrix/core/formatters/money_formatter.dart';
 import 'package:inventrix/core/services/id_generator.dart';
+import 'package:inventrix/features/credit/domain/entities/credit_check.dart';
+import 'package:inventrix/features/credit/domain/services/credit_limit_guard.dart';
 import 'package:inventrix/features/payments/domain/entities/open_invoice.dart';
 import 'package:inventrix/features/payments/domain/entities/party_type.dart';
 import 'package:inventrix/features/payments/domain/entities/payment.dart';
@@ -58,6 +63,8 @@ final class PaymentFormState extends Equatable {
     this.fieldErrors = const {},
     this.message,
     this.saved,
+    this.creditCheck,
+    this.creditNote,
   });
 
   /// Customer receipt or supplier payment.
@@ -114,6 +121,15 @@ final class PaymentFormState extends Equatable {
   /// The recorded payment once saved.
   final Payment? saved;
 
+  /// What is still owed after the amount typed, against the credit limit
+  /// (shown as a warning while entering the payment); `null` when there is
+  /// nothing to warn about.
+  final CreditCheck? creditCheck;
+
+  /// After saving: a warning when the party still owes more than the credit
+  /// limit allows.
+  final String? creditNote;
+
   /// The parsed amount, or `null` if empty or invalid.
   Money? get amountMoney => currency?.parse(amount);
 
@@ -159,6 +175,9 @@ final class PaymentFormState extends Equatable {
     Map<String, String>? fieldErrors,
     String? message,
     Payment? saved,
+    CreditCheck? creditCheck,
+    bool clearCreditCheck = false,
+    String? creditNote,
   }) => PaymentFormState(
     partyType: partyType,
     date: date ?? this.date,
@@ -178,6 +197,8 @@ final class PaymentFormState extends Equatable {
     fieldErrors: fieldErrors ?? const {},
     message: message,
     saved: saved ?? this.saved,
+    creditCheck: clearCreditCheck ? null : (creditCheck ?? this.creditCheck),
+    creditNote: creditNote ?? this.creditNote,
   );
 
   @override
@@ -200,6 +221,8 @@ final class PaymentFormState extends Equatable {
     fieldErrors,
     message,
     saved,
+    creditCheck,
+    creditNote,
   ];
 }
 
@@ -215,7 +238,9 @@ class PaymentFormCubit extends Cubit<PaymentFormState> {
     required IdGenerator ids,
     required Clock clock,
     PreferencesRepository? preferences,
+    CreditLimitGuard? credit,
   }) : _preferences = preferences,
+       _credit = credit,
        _parties = parties,
        _methods = methods,
        _open = openInvoices,
@@ -228,6 +253,7 @@ class PaymentFormCubit extends Cubit<PaymentFormState> {
        );
 
   final PreferencesRepository? _preferences;
+  final CreditLimitGuard? _credit;
   final PartyDirectory _parties;
   final PaymentMethodRepository _methods;
   final GetOpenInvoices _open;
@@ -299,6 +325,7 @@ class PaymentFormCubit extends Cubit<PaymentFormState> {
     );
     if (partyId != null) {
       await _loadInvoices(partyId, preferInvoice: invoiceId);
+      await _refreshCredit();
     }
   }
 
@@ -315,6 +342,7 @@ class PaymentFormCubit extends Cubit<PaymentFormState> {
       ),
     );
     await _loadInvoices(partyId);
+    await _refreshCredit();
   }
 
   /// Chooses the payment method.
@@ -340,6 +368,7 @@ class PaymentFormCubit extends Cubit<PaymentFormState> {
       next = next.copyWith(allocations: _autoAllocations(next));
     }
     emit(next);
+    unawaited(_refreshCredit());
   }
 
   /// Turns auto-allocation on or off.
@@ -415,9 +444,19 @@ class PaymentFormCubit extends Cubit<PaymentFormState> {
     if (isClosed) {
       return;
     }
+    final recorded = result.valueOrNull;
+    final note = recorded == null ? null : await _creditNote(partyId);
+    if (isClosed) {
+      return;
+    }
     result.when(
-      success: (payment) =>
-          emit(state.copyWith(status: PaymentFormStatus.saved, saved: payment)),
+      success: (payment) => emit(
+        state.copyWith(
+          status: PaymentFormStatus.saved,
+          saved: payment,
+          creditNote: note,
+        ),
+      ),
       failure: (failure) => emit(
         state.copyWith(
           status: PaymentFormStatus.ready,
@@ -426,6 +465,68 @@ class PaymentFormCubit extends Cubit<PaymentFormState> {
         ),
       ),
     );
+  }
+
+  /// Compares what would still be owed after the amount typed with the
+  /// credit limit, so the warning shows while the payment is entered.
+  Future<void> _refreshCredit() async {
+    final guard = _credit;
+    final partyId = state.partyId;
+    final amount = state.amountMoney;
+    final currency = state.currency;
+    if (guard == null || partyId == null || currency == null) {
+      return;
+    }
+    final typed = amount != null && amount.isPositive ? amount : currency.zero();
+    final result = await guard.previewPayment(
+      type: state.partyType,
+      partyId: partyId,
+      payment: typed,
+    );
+    if (isClosed || partyId != state.partyId) {
+      return;
+    }
+    final check = result.valueOrNull;
+    final warn =
+        check != null &&
+        (check.status == CreditStatus.warning ||
+            check.status == CreditStatus.exceeded);
+    // Typing must not clear a validation message that is showing.
+    emit(
+      _keepErrors(
+        warn
+            ? state.copyWith(creditCheck: check)
+            : state.copyWith(clearCreditCheck: true),
+      ),
+    );
+  }
+
+  /// After a payment is recorded: a warning text when the party still owes
+  /// more than the limit allows, otherwise `null`.
+  Future<String?> _creditNote(String partyId) async {
+    final guard = _credit;
+    final currency = state.currency;
+    if (guard == null || currency == null) {
+      return null;
+    }
+    // The balance already contains the payment.
+    final result = await guard.previewPayment(
+      type: state.partyType,
+      partyId: partyId,
+      payment: currency.zero(),
+    );
+    final check = result.valueOrNull;
+    if (check == null || check.status != CreditStatus.exceeded) {
+      return null;
+    }
+    const formatter = MoneyFormatter();
+    final owed = formatter.format(check.projected);
+    final over = formatter.format(check.overBy);
+    return state.partyType == PartyType.customer
+        ? '${check.partyName} still owes $owed, over the credit limit by '
+              '$over.'
+        : 'We still owe ${check.partyName} $owed, over the credit limit by '
+              '$over.';
   }
 
   Future<void> _loadInvoices(String partyId, {String? preferInvoice}) async {

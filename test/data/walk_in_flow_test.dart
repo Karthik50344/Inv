@@ -1,3 +1,7 @@
+import '../core/database/database_test_helpers.dart';
+import '../support/fakes.dart';
+import 'data_test_support.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventrix/core/database/drift_transaction_runner.dart';
 import 'package:inventrix/core/errors/failure.dart';
@@ -34,11 +38,6 @@ import 'package:inventrix/shared/data/drift_document_sequence_repository.dart';
 import 'package:inventrix/shared/domain/enums/document_status.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
 
-import '../core/database/database_test_helpers.dart';
-import '../support/credit_fakes.dart';
-import '../support/fakes.dart';
-import 'data_test_support.dart';
-
 /// The built-in walk-in customer on a real in-memory SQLite database.
 /// (Written without a Flutter SDK: not yet executed.)
 void main() {
@@ -69,7 +68,7 @@ void main() {
       SalesDraftInput(
         customerId: customer,
         invoiceDate: DateTime.utc(2026, 1, 2),
-        lines: const [
+        lines: [
           SalesLineInput(productId: 'p1', quantity: '3', unitPrice: '10'),
         ],
       ),
@@ -129,7 +128,6 @@ void main() {
     final post = PostSale(
       sales: sales,
       customers: customers,
-      credit: const AllowAllCreditGuard(),
       products: h.products,
       inventory: inventory,
       sequences: sequences,

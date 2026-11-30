@@ -32,8 +32,8 @@ If anything fails, neither happens.
 
 Off by default. A walk-in sale must be paid when it is posted. The owner can switch **Allow sales on credit** on the
 walk-in customer's screen (`WalkInCreditPolicy`); only then may a sale be posted unpaid, and its total is a receivable of the
-walk-in account (dashboard and outstanding report show it). The credit limit of the walk-in customer applies to those credit
-sales only; a sale paid at once never changes the balance and is not checked against the limit.
+walk-in account (dashboard and outstanding report show it). The credit limit of the walk-in customer is reported on payments, like
+for any customer (see `credit.md`); posting is never blocked by it.
 
 ## Restrictions
 
