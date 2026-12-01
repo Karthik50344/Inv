@@ -24,6 +24,14 @@ The dashboard, the outstanding reports and the customer/supplier screens all use
 documents never count. Reversed payments are ignored, so a reversal recalculates every figure. Credit balances (advances) are
 **not** netted against other parties' debts; they are shown apart as `advances`.
 
+## Credit exposure
+
+`GetCreditExposure(type)` (customers or suppliers) returns credit outstanding (sum of the positive balances), the credit still
+available (sum of `limit - balance` over parties that have a limit) and the parties over their limit, from `GetPartyBalance` and
+`CreditLimitResolver`, so it matches the credit card and the posting check (`credit.md`). Credit sold on invoices is **not** cash
+received: "Collected from customers" above counts real payments only, and an unpaid invoice balance is only in "Customers owe".
+Not shown on the dashboard screen yet.
+
 ## Overdue
 
 Invoice level: an invoice is overdue when something is still outstanding on it and its due date is before today (UTC day).

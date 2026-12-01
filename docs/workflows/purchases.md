@@ -46,6 +46,7 @@ tax-inclusive price:  total = after, net = total / (1 + rate), tax = total - net
 1. Load the invoice; reject if already posted or not postable; if approval is required it must be approved.
 2. Re-verify (`PurchaseIntegrity`): has lines, quantities positive, every line and the header totals recomputed from the stored inputs.
 3. Supplier exists and is active; every product exists and is active.
+3a. **Payable limit** (`CreditEnforcer`): the unpaid part (total minus what is paid at posting) is added to what we already owe the supplier and compared with the supplier's limit (the most we agree to owe), before this purchase counts in the balance. Over the limit the posting is refused unless it carries an approval with a reason (stored and audited in this same transaction). `PostPurchaseWithPayments` can pay the supplier with any methods at posting; the rest stays payable. See `credit.md`.
 4. Allocate the next number (`document_sequences`, `PUR-000001`) **inside the transaction**: a rollback does not consume it, so numbering has no gaps.
 5. `markPosted`: a guarded `UPDATE ... WHERE status IN (draft, approved, ...)`. A second post matches zero rows and fails: no duplicate effect.
 6. For each line, re-read the balance and apply `StockCalculator.stockIn` at the line `net`: write a `purchase` movement (`source_type = purchase_invoice`, `source_id`, `source_line_id` = line id; a unique index on these makes duplicate movements impossible) and the new balance.

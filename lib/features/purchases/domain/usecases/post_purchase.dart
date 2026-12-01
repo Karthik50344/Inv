@@ -3,6 +3,9 @@ import 'package:inventrix/core/result/result.dart';
 import 'package:inventrix/core/services/clock.dart';
 import 'package:inventrix/core/services/id_generator.dart';
 import 'package:inventrix/core/services/transaction_runner.dart';
+import 'package:inventrix/features/credit/domain/entities/credit_override.dart';
+import 'package:inventrix/features/credit/domain/services/credit_enforcer.dart';
+import 'package:inventrix/features/payments/domain/entities/party_type.dart';
 import 'package:inventrix/features/inventory/domain/entities/stock_movement.dart';
 import 'package:inventrix/features/inventory/domain/entities/stock_movement_type.dart';
 import 'package:inventrix/features/inventory/domain/repositories/inventory_repository.dart';
@@ -18,6 +21,7 @@ import 'package:inventrix/shared/domain/audit/audit_log_repository.dart';
 import 'package:inventrix/shared/domain/enums/document_status.dart';
 import 'package:inventrix/shared/domain/services/document_kind.dart';
 import 'package:inventrix/shared/domain/services/document_sequence_repository.dart';
+import 'package:inventrix/shared/domain/value_objects/money.dart';
 
 /// Posts a purchase: assigns its number, marks it posted and adds every line
 /// to stock at its net cost (weighted average cost), all in one transaction.
@@ -26,6 +30,12 @@ import 'package:inventrix/shared/domain/services/document_sequence_repository.da
 /// A second post of the same invoice fails (its status is no longer
 /// postable, and the ledger's unique source index would reject duplicate
 /// movements), so stock can never be received twice.
+///
+/// **Payable limit.** The unpaid part of the purchase (total minus what is
+/// paid at posting) is added to what we already owe the supplier and checked
+/// against the supplier's limit by [CreditEnforcer] in the same transaction.
+/// Over the limit the posting fails with `CreditLimitExceededFailure` unless
+/// an override with a reason is given.
 final class PostPurchase {
   /// Creates the use case.
   const PostPurchase({
@@ -39,6 +49,7 @@ final class PostPurchase {
     required TransactionRunner transactions,
     required IdGenerator ids,
     required Clock clock,
+    CreditEnforcer? credit,
   }) : _purchases = purchases,
        _suppliers = suppliers,
        _products = products,
@@ -48,7 +59,8 @@ final class PostPurchase {
        _audit = audit,
        _transactions = transactions,
        _ids = ids,
-       _clock = clock;
+       _clock = clock,
+       _credit = credit;
 
   final PurchaseRepository _purchases;
   final SupplierRepository _suppliers;
@@ -60,14 +72,19 @@ final class PostPurchase {
   final TransactionRunner _transactions;
   final IdGenerator _ids;
   final Clock _clock;
+  final CreditEnforcer? _credit;
 
   /// Posts purchase [id] and returns the posted invoice.
   ///
-  /// Posting does not check the supplier's credit limit: how much of the
-  /// purchase stays unpaid is only known when the payment is recorded, which
-  /// is where the limit is reported (see `CreditLimitGuard`).
-  Future<Result<PurchaseInvoice>> call(String id) =>
-      _transactions.runResult(() async {
+  /// [paidAtPosting] is the money recorded together with the posting by the
+  /// caller (`PostPurchaseWithPayments`) in the same transaction; it
+  /// defaults to zero, so a plain call treats the whole total as new payable.
+  /// [override] approves going over the supplier's limit.
+  Future<Result<PurchaseInvoice>> call(
+    String id, {
+    Money? paidAtPosting,
+    CreditOverrideRequest? override,
+  }) => _transactions.runResult(() async {
     // 1. Validate the document and its status.
     final invoice = (await _purchases.getById(id)).getOrThrow();
     final approvalRequired = (await _settings.isPurchaseApprovalRequired())
@@ -99,7 +116,32 @@ final class PostPurchase {
       }
     }
 
-    // 3. Number, status, stock, audit: all inside this transaction.
+    // 3. Payable limit on the unpaid part, before the purchase counts in
+    //    what we owe the supplier.
+    final credit = _credit;
+    if (credit != null) {
+      final total = invoice.totals.total;
+      final paid = paidAtPosting ?? (total - total);
+      if (paid.currencyCode != total.currencyCode ||
+          paid.decimalPlaces != total.decimalPlaces ||
+          paid.isNegative ||
+          paid > total) {
+        throw const FailureException(
+          ValidationFailure('The amount paid must be between zero and the total.'),
+        );
+      }
+      await credit.enforce(
+        type: PartyType.supplier,
+        partyId: invoice.supplierId,
+        documentType: PurchaseNumbering.sourceType,
+        documentId: id,
+        unpaid: total - paid,
+        at: _clock.now(),
+        override: override,
+      );
+    }
+
+    // 4. Number, status, stock, audit: all inside this transaction.
     final now = _clock.now();
     final number = (await _sequences.nextNumber(DocumentKind.purchaseInvoice))
         .getOrThrow();

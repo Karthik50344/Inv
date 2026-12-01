@@ -1,4 +1,6 @@
 import 'package:inventrix/features/sales/presentation/widgets/walk_in_payment_dialog.dart';
+import 'package:inventrix/features/credit/presentation/widgets/posting_terms_dialog.dart';
+import 'package:inventrix/features/payments/domain/entities/party_type.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:inventrix/features/payments/presentation/widgets/invoice_settlement_card.dart';
 import 'package:inventrix/features/returns/presentation/widgets/invoice_returns_card.dart';
@@ -263,6 +265,20 @@ class _Details extends StatelessWidget {
         );
         if (choice != null) {
           await cubit.post(walkInPaymentMethodId: choice.methodId);
+        }
+        return;
+      }
+      if (cubit.supportsPaymentTerms && invoice.customerId != null) {
+        // Pay now with any methods; the rest stays on credit (Pay later).
+        final terms = await showPostingTermsDialog(
+          context,
+          cubit: cubit.createTermsCubit(invoice),
+          partyType: PartyType.customer,
+          methods: state.paymentMethods,
+          title: 'Post sale',
+        );
+        if (terms != null) {
+          await cubit.postWithTerms(plan: terms.plan, override: terms.override);
         }
         return;
       }

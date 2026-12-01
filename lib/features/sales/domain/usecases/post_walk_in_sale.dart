@@ -2,6 +2,7 @@ import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/core/result/result.dart';
 import 'package:inventrix/core/services/clock.dart';
 import 'package:inventrix/core/services/transaction_runner.dart';
+import 'package:inventrix/features/credit/domain/entities/credit_override.dart';
 import 'package:inventrix/features/customers/domain/entities/customer.dart';
 import 'package:inventrix/features/customers/domain/repositories/walk_in_credit_policy.dart';
 import 'package:inventrix/features/payments/domain/entities/party_type.dart';
@@ -48,14 +49,17 @@ final class PostWalkInSale {
   final Clock _clock;
 
   /// Posts sale [id]. For a walk-in sale, [paymentMethodId] is the method
-  /// the customer paid with; leave it `null` only to sell on credit.
+  /// the customer paid with; leave it `null` only to sell on credit. A paid
+  /// counter sale leaves nothing unpaid, so the credit limit only matters
+  /// for a credit sale, which [override] may approve.
   Future<Result<SalesInvoice>> call(
     String id, {
     String? paymentMethodId,
+    CreditOverrideRequest? override,
   }) => _transactions.runResult(() async {
     final invoice = (await _sales.getById(id)).getOrThrow();
     if (invoice.customerId != Customer.walkInId) {
-      return (await _post(id)).getOrThrow();
+      return (await _post(id, override: override)).getOrThrow();
     }
 
     final methodId = paymentMethodId?.trim() ?? '';
@@ -74,7 +78,12 @@ final class PostWalkInSale {
       }
     }
 
-    final posted = (await _post(id)).getOrThrow();
+    final saleTotal = invoice.totals.total;
+    final posted = (await _post(
+      id,
+      paidAtPosting: methodId.isNotEmpty ? saleTotal : saleTotal - saleTotal,
+      override: override,
+    )).getOrThrow();
     final total = posted.totals.total;
     if (methodId.isNotEmpty && total.isPositive) {
       final now = _clock.now();

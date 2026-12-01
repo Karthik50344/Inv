@@ -1,5 +1,10 @@
 import 'package:inventrix/features/credit/domain/repositories/credit_defaults_repository.dart';
+import 'package:inventrix/features/credit/domain/services/credit_enforcer.dart';
+import 'package:inventrix/features/credit/domain/usecases/get_credit_exposure.dart';
 import 'package:inventrix/features/credit/domain/services/credit_limit_resolver.dart';
+import 'package:inventrix/features/payments/domain/services/payment_plan_recorder.dart';
+import 'package:inventrix/features/purchases/domain/usecases/post_purchase_with_payments.dart';
+import 'package:inventrix/features/sales/domain/usecases/post_sale_with_payments.dart';
 import 'package:inventrix/features/credit/domain/usecases/default_credit_limits.dart';
 import 'package:inventrix/features/customers/domain/repositories/walk_in_credit_policy.dart';
 import 'package:inventrix/features/customers/domain/usecases/ensure_walk_in_customer.dart';
@@ -530,6 +535,15 @@ void registerUseCases(GetIt g) {
         transactions: g<TransactionRunner>(),
         ids: g<IdGenerator>(),
         clock: g<Clock>(),
+        credit: g<CreditEnforcer>(),
+      ),
+    )
+    ..registerLazySingleton(
+      () => PostPurchaseWithPayments(
+        purchases: g<PurchaseRepository>(),
+        post: g<PostPurchase>(),
+        recorder: g<PaymentPlanRecorder>(),
+        transactions: g<TransactionRunner>(),
       ),
     )
     ..registerLazySingleton(
@@ -598,6 +612,15 @@ void registerUseCases(GetIt g) {
         transactions: g<TransactionRunner>(),
         ids: g<IdGenerator>(),
         clock: g<Clock>(),
+        credit: g<CreditEnforcer>(),
+      ),
+    )
+    ..registerLazySingleton(
+      () => PostSaleWithPayments(
+        sales: g<SalesRepository>(),
+        post: g<PostSale>(),
+        recorder: g<PaymentPlanRecorder>(),
+        transactions: g<TransactionRunner>(),
       ),
     )
     ..registerLazySingleton(
@@ -762,6 +785,29 @@ void registerUseCases(GetIt g) {
       () => DefaultCreditLimitGuard(
         balances: g<GetPartyBalance>(),
         limits: g<CreditLimitResolver>(),
+      ),
+    )
+    ..registerLazySingleton(
+      () => CreditEnforcer(
+        balances: g<GetPartyBalance>(),
+        limits: g<CreditLimitResolver>(),
+        credits: g<CreditRepository>(),
+        audit: g<AuditLogRepository>(),
+        ids: g<IdGenerator>(),
+      ),
+    )
+    ..registerLazySingleton(
+      () => GetCreditExposure(
+        parties: g<PartyDirectory>(),
+        balances: g<GetPartyBalance>(),
+        limits: g<CreditLimitResolver>(),
+        settings: g<SettingsRepository>(),
+      ),
+    )
+    ..registerLazySingleton(
+      () => PaymentPlanRecorder(
+        recordPayment: g<RecordPayment>(),
+        clock: g<Clock>(),
       ),
     )
     ..registerLazySingleton(

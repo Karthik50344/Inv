@@ -5,6 +5,11 @@ import 'data_test_support.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventrix/core/database/drift_transaction_runner.dart';
 import 'package:inventrix/core/errors/failure.dart';
+import 'package:inventrix/features/credit/data/repositories/drift_credit_defaults_repository.dart';
+import 'package:inventrix/features/credit/data/repositories/drift_credit_repository.dart';
+import 'package:inventrix/features/credit/domain/entities/credit_override.dart';
+import 'package:inventrix/features/credit/domain/services/credit_enforcer.dart';
+import 'package:inventrix/features/credit/domain/services/credit_limit_resolver.dart';
 import 'package:inventrix/features/customers/data/repositories/drift_customer_repository.dart';
 import 'package:inventrix/features/customers/data/repositories/drift_walk_in_credit_policy.dart';
 import 'package:inventrix/features/customers/domain/entities/customer.dart';
@@ -51,6 +56,7 @@ void main() {
   late RecordPayment record;
   late RecordRefund refund;
   late GetPartyBalance balances;
+  late DriftCreditRepository credits;
   late DriftInventoryRepository inventory;
   var keys = 0;
 
@@ -125,6 +131,24 @@ void main() {
       ids: ids,
       clock: clock,
     );
+    credits = DriftCreditRepository(h.db, h.settings);
+    final enforcer = CreditEnforcer(
+      balances: GetPartyBalance(
+        parties: parties,
+        sales: sales,
+        purchases: purchases,
+        payments: payments,
+        returns: returns,
+        settings: h.settings,
+      ),
+      limits: CreditLimitResolver(
+        credits: credits,
+        defaults: DriftCreditDefaultsRepository(h.db, h.settings),
+      ),
+      credits: credits,
+      audit: audit,
+      ids: ids,
+    );
     final post = PostSale(
       sales: sales,
       customers: customers,
@@ -136,6 +160,7 @@ void main() {
       transactions: tx,
       ids: ids,
       clock: clock,
+      credit: enforcer,
     );
     record = RecordPayment(
       payments: payments,
@@ -342,6 +367,46 @@ void main() {
       expect((await sales.getById(id)).valueOrNull!.status, DocumentStatus.draft);
       expect(await count('payments'), 0);
       expect(await onHand(), '100');
+    });
+
+    test('a paid counter sale is never blocked by a walk-in limit of zero',
+        () async {
+      await credits.setLimit(PartyType.customer, Customer.walkInId, inr('0'));
+      final id = await draft();
+      final r = await postWalkIn(id, paymentMethodId: 'pm-cash');
+      expect(r.isSuccess, isTrue, reason: '$r');
+      expect(await count('credit_overrides'), 0);
+    });
+
+    test('a walk-in credit sale is checked against the walk-in limit',
+        () async {
+      await policy.setCreditAllowed(true);
+      await credits.setLimit(PartyType.customer, Customer.walkInId, inr('20'));
+      final id = await draft(); // 30 unpaid > 20
+      final refused = await postWalkIn(id);
+      expect(refused.failureOrNull, isA<CreditLimitExceededFailure>());
+      expect(
+        (await sales.getById(id)).valueOrNull!.status,
+        DocumentStatus.draft,
+      );
+      expect(await count('credit_overrides'), 0);
+      final approved = await postWalkIn(
+        id,
+        override: const CreditOverrideRequest(reason: 'Regular passer-by'),
+      );
+      expect(approved.isSuccess, isTrue, reason: '$approved');
+      expect(await count('credit_overrides'), 1);
+      final b = (await balances(PartyType.customer, Customer.walkInId))
+          .valueOrNull!;
+      expect(b.balance, inr('30'));
+    });
+
+    test('a walk-in credit sale within the limit needs no approval', () async {
+      await policy.setCreditAllowed(true);
+      await credits.setLimit(PartyType.customer, Customer.walkInId, inr('30'));
+      final id = await draft(); // exactly at the limit
+      expect((await postWalkIn(id)).isSuccess, isTrue);
+      expect(await count('credit_overrides'), 0);
     });
 
     test('a sale to a registered customer is posted as before', () async {

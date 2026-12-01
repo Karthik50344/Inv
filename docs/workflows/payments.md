@@ -23,6 +23,11 @@ flowchart LR
   S --> B[Party balance]
 ```
 
+## Payments at posting and credit
+- A sale or purchase can be posted together with its payments (`PostSaleWithPayments` / `PostPurchaseWithPayments`): each payment is an ordinary `RecordPayment` (same validation, idempotency, audit) allocated to that invoice in the posting transaction (`PaymentPlanRecorder`, keys `sale-<id>-pay-<n>` / `purchase-<id>-pay-<n>`).
+- "Credit (Pay later)" is **not** a payment: no payment, method or zero-value row exists for it. It is the unpaid invoice balance, i.e. the existing receivable/payable, so `payments + credit = invoice total`.
+- Payments, refunds, reversals and returns are never blocked by a credit limit; the limit is checked only when a sale or purchase is posted (`credit.md`).
+
 ## Rules enforced (use case first, database as a second line)
 - Amount > 0, in the configured currency; method active; party exists.
 - Allocations: invoice posted, belongs to the party, same currency, each <= outstanding, no duplicate invoice, total <= payment amount. DB trigger keeps `0 <= settled <= invoice total`.

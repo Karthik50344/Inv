@@ -26,10 +26,13 @@ Drafts never touch stock or consume a number. When a draft is **saved**, the qua
 1. Load invoice; check status is postable (and approved when approval is on).
 2. Re-check totals against the lines (`SalesIntegrity`).
 3. Validate customer (if any) and every product (not archived).
+3a. **Credit limit** (`CreditEnforcer`): the unpaid part (total minus what is paid at posting) is added to the customer's balance and compared with the effective limit, before this sale counts in the balance. Over the limit the posting is refused unless it carries an approval with a reason (stored in `credit_overrides` + audited in this same transaction). See `credit.md`.
 4. Allocate the gap-free number `INV-000001` (rolled back with everything else).
 5. Mark `posted`.
 6. For each line: **re-read the balance**, `StockCalculator.stockOut` (rejects negative stock with `InsufficientStockFailure` naming the product), insert a `sale` movement (negative quantity, negative cost = quantity x current weighted average cost), update the balance.
 7. Audit entry; commit. Any failure rolls back status, number, movements and balances together.
+
+**Paying at posting.** For a registered customer the screen posts through `PostSaleWithPayments`: any number of real payments (one `RecordPayment` per method, allocated to this invoice) are recorded in the same transaction, and whatever they do not cover stays as the invoice's receivable (Pay later / Credit). Credit is not a payment and creates no payment row. Counter sales to the walk-in customer use `PostWalkInSale` (`walk_in_customer.md`).
 
 Cost of goods sold is the weighted average cost at posting (ADR-003); average cost is unchanged by a sale. It is read from the ledger (`stock_movements.total_cost_minor`), not stored on the invoice line, so there is one source of truth.
 

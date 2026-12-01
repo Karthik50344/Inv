@@ -6,15 +6,13 @@ import 'package:inventrix/features/payments/domain/entities/party_type.dart';
 import 'package:inventrix/features/payments/domain/usecases/get_party_balance.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
 
-/// Warns when what a customer still owes (or what we still owe a supplier)
-/// is over the credit limit.
+/// Informational: what a customer still owes (or what we still owe a
+/// supplier) after a payment, against the credit limit.
 ///
-/// The check is made when a **payment** is recorded, not when a sale or
-/// purchase is posted: posting confirms the document, and how much is
-/// actually left unpaid is only known once the payment is entered. A sale of
-/// 5,250 with 250 paid leaves 5,000 owed, and with a limit of 2,000 that is
-/// reported. It is a warning only: the invoice already exists and the
-/// payment reduces the balance, so a payment is never blocked.
+/// This only feeds the banner of the payment form. The limit itself is
+/// **enforced when a sale or purchase is posted** (`CreditEnforcer`, see
+/// `docs/workflows/credit.md`). A payment is never blocked by a limit: it
+/// only reduces what is owed.
 abstract interface class CreditLimitGuard {
   /// Evaluates the balance of [partyId] after a payment of [payment].
   ///

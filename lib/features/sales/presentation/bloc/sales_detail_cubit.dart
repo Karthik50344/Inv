@@ -4,6 +4,12 @@ import 'package:inventrix/features/customers/domain/repositories/walk_in_credit_
 import 'package:inventrix/features/payments/domain/entities/payment_method.dart';
 import 'package:inventrix/features/payments/domain/repositories/payment_method_repository.dart';
 import 'package:inventrix/features/sales/domain/usecases/post_walk_in_sale.dart';
+import 'package:inventrix/features/credit/domain/entities/credit_override.dart';
+import 'package:inventrix/features/credit/domain/services/credit_enforcer.dart';
+import 'package:inventrix/features/credit/presentation/bloc/posting_terms_cubit.dart';
+import 'package:inventrix/features/payments/domain/entities/party_type.dart';
+import 'package:inventrix/features/payments/domain/entities/payment_plan.dart';
+import 'package:inventrix/features/sales/domain/usecases/post_sale_with_payments.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:inventrix/core/result/result.dart';
@@ -98,6 +104,8 @@ class SalesDetailCubit extends Cubit<SalesDetailState> {
     PostWalkInSale? postWalkIn,
     PaymentMethodRepository? paymentMethods,
     WalkInCreditPolicy? walkInPolicy,
+    PostSaleWithPayments? postWithPayments,
+    CreditEnforcer? credit,
   }) : _sales = sales,
        _settings = settings,
        _transition = transition,
@@ -107,6 +115,8 @@ class SalesDetailCubit extends Cubit<SalesDetailState> {
        _postWalkIn = postWalkIn,
        _paymentMethods = paymentMethods,
        _walkInPolicy = walkInPolicy,
+       _postWithPayments = postWithPayments,
+       _credit = credit,
        super(const SalesDetailState());
 
   final SalesRepository _sales;
@@ -118,7 +128,37 @@ class SalesDetailCubit extends Cubit<SalesDetailState> {
   final PostWalkInSale? _postWalkIn;
   final PaymentMethodRepository? _paymentMethods;
   final WalkInCreditPolicy? _walkInPolicy;
+  final PostSaleWithPayments? _postWithPayments;
+  final CreditEnforcer? _credit;
   String? _id;
+
+  /// Whether a sale to a registered customer can be posted with payments
+  /// chosen at billing (Pay now / Pay later) and a credit check.
+  bool get supportsPaymentTerms =>
+      _postWithPayments != null &&
+      _credit != null &&
+      _paymentMethods != null;
+
+  /// The cubit behind the "how is it paid" dialog of [invoice]; the invoice
+  /// must have a registered customer.
+  PostingTermsCubit createTermsCubit(SalesInvoice invoice) => PostingTermsCubit(
+    enforcer: _credit!,
+    partyType: PartyType.customer,
+    partyId: invoice.customerId!,
+    total: invoice.totals.total,
+    methods: state.paymentMethods,
+  );
+
+  /// Posts the sale of a registered customer with the payments taken now;
+  /// whatever they do not cover stays on credit. [override] approves going
+  /// over the credit limit.
+  Future<void> postWithTerms({
+    required PaymentPlan plan,
+    CreditOverrideRequest? override,
+  }) => _run(
+    () => _postWithPayments!(_requireId, plan: plan, override: override),
+    'Posted. Stock has been reduced',
+  );
 
   /// Loads sale [id]; unknown ids end in [DetailStatus.notFound].
   Future<void> load(String id) async {
@@ -237,12 +277,16 @@ class SalesDetailCubit extends Cubit<SalesDetailState> {
     );
   }
 
-  /// Loads what the post dialog of a counter sale needs.
+  /// Loads what the post dialogs need: the payment methods (counter sales
+  /// and sales to registered customers) and the walk-in credit setting.
   Future<void> _loadWalkInOptions() async {
     final invoice = state.invoice;
     if (invoice == null ||
-        invoice.customerId != Customer.walkInId ||
         !invoice.status.canTransitionTo(DocumentStatus.posted)) {
+      return;
+    }
+    final isWalkIn = invoice.customerId == Customer.walkInId;
+    if (!isWalkIn && !(supportsPaymentTerms && invoice.customerId != null)) {
       return;
     }
     final methods = await _paymentMethods?.list();

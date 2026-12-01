@@ -1,3 +1,6 @@
+import 'package:inventrix/features/credit/domain/services/credit_enforcer.dart';
+import 'package:inventrix/features/purchases/domain/usecases/post_purchase_with_payments.dart';
+import 'package:inventrix/features/sales/domain/usecases/post_sale_with_payments.dart';
 import 'package:inventrix/features/credit/domain/usecases/default_credit_limits.dart';
 import 'package:inventrix/features/credit/presentation/bloc/default_credit_limits_cubit.dart';
 import 'package:inventrix/features/customers/domain/repositories/walk_in_credit_policy.dart';
@@ -312,6 +315,9 @@ void registerBlocs(GetIt g) {
         transition: g<TransitionPurchase>(),
         post: g<PostPurchase>(),
         voidPurchase: g<VoidPurchase>(),
+        postWithPayments: g<PostPurchaseWithPayments>(),
+        credit: g<CreditEnforcer>(),
+        paymentMethodRepository: g<PaymentMethodRepository>(),
       ),
     )
     ..registerFactory(
@@ -342,6 +348,8 @@ void registerBlocs(GetIt g) {
         postWalkIn: g<PostWalkInSale>(),
         paymentMethods: g<PaymentMethodRepository>(),
         walkInPolicy: g<WalkInCreditPolicy>(),
+        postWithPayments: g<PostSaleWithPayments>(),
+        credit: g<CreditEnforcer>(),
         voidSale: g<VoidSale>(),
         shareInvoice: g<ShareInvoicePdf>(),
       ),

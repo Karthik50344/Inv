@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:inventrix/features/credit/presentation/widgets/posting_terms_dialog.dart';
+import 'package:inventrix/features/payments/domain/entities/party_type.dart';
 import 'package:inventrix/features/payments/presentation/widgets/invoice_settlement_card.dart';
 import 'package:inventrix/features/returns/presentation/widgets/invoice_returns_card.dart';
 import 'package:inventrix/shared/domain/enums/invoice_kind.dart';
@@ -252,6 +254,20 @@ class _Details extends StatelessWidget {
     );
 
     Future<void> confirmPost() async {
+      if (cubit.supportsPaymentTerms) {
+        // Pay now with any methods; the rest stays payable (Pay later).
+        final terms = await showPostingTermsDialog(
+          context,
+          cubit: cubit.createTermsCubit(invoice),
+          partyType: PartyType.supplier,
+          methods: state.paymentMethods,
+          title: 'Post purchase',
+        );
+        if (terms != null) {
+          await cubit.postWithTerms(plan: terms.plan, override: terms.override);
+        }
+        return;
+      }
       final confirmed = await showConfirmationDialog(
         context,
         title: 'Post purchase?',

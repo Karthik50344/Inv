@@ -6,6 +6,14 @@ import 'package:inventrix/features/products/presentation/bloc/product_detail_cub
 import 'package:inventrix/features/purchases/domain/entities/purchase_invoice.dart';
 import 'package:inventrix/features/purchases/domain/repositories/purchase_repository.dart';
 import 'package:inventrix/features/purchases/domain/usecases/post_purchase.dart';
+import 'package:inventrix/features/credit/domain/entities/credit_override.dart';
+import 'package:inventrix/features/credit/domain/services/credit_enforcer.dart';
+import 'package:inventrix/features/credit/presentation/bloc/posting_terms_cubit.dart';
+import 'package:inventrix/features/payments/domain/entities/party_type.dart';
+import 'package:inventrix/features/payments/domain/entities/payment_method.dart';
+import 'package:inventrix/features/payments/domain/entities/payment_plan.dart';
+import 'package:inventrix/features/payments/domain/repositories/payment_method_repository.dart';
+import 'package:inventrix/features/purchases/domain/usecases/post_purchase_with_payments.dart';
 import 'package:inventrix/features/purchases/domain/usecases/transition_purchase.dart';
 import 'package:inventrix/features/purchases/domain/usecases/void_purchase.dart';
 import 'package:inventrix/features/settings/domain/repositories/settings_repository.dart';
@@ -19,7 +27,11 @@ final class PurchaseDetailState extends Equatable {
     this.approvalRequired = false,
     this.busy = false,
     this.message,
+    this.paymentMethods = const [],
   });
+
+  /// Payment methods to choose from when posting with payments.
+  final List<PaymentMethod> paymentMethods;
 
   /// Load status.
   final DetailStatus status;
@@ -43,12 +55,14 @@ final class PurchaseDetailState extends Equatable {
     bool? approvalRequired,
     bool? busy,
     String? message,
+    List<PaymentMethod>? paymentMethods,
   }) => PurchaseDetailState(
     status: status ?? this.status,
     invoice: invoice ?? this.invoice,
     approvalRequired: approvalRequired ?? this.approvalRequired,
     busy: busy ?? this.busy,
     message: message,
+    paymentMethods: paymentMethods ?? this.paymentMethods,
   );
 
   @override
@@ -58,6 +72,7 @@ final class PurchaseDetailState extends Equatable {
     approvalRequired,
     busy,
     message,
+    paymentMethods,
   ];
 }
 
@@ -70,11 +85,17 @@ class PurchaseDetailCubit extends Cubit<PurchaseDetailState> {
     required TransitionPurchase transition,
     required PostPurchase post,
     required VoidPurchase voidPurchase,
+    PostPurchaseWithPayments? postWithPayments,
+    CreditEnforcer? credit,
+    PaymentMethodRepository? paymentMethodRepository,
   }) : _purchases = purchases,
        _settings = settings,
        _transition = transition,
        _post = post,
        _void = voidPurchase,
+       _postWithPayments = postWithPayments,
+       _credit = credit,
+       _methodsRepository = paymentMethodRepository,
        super(const PurchaseDetailState());
 
   final PurchaseRepository _purchases;
@@ -82,7 +103,37 @@ class PurchaseDetailCubit extends Cubit<PurchaseDetailState> {
   final TransitionPurchase _transition;
   final PostPurchase _post;
   final VoidPurchase _void;
+  final PostPurchaseWithPayments? _postWithPayments;
+  final CreditEnforcer? _credit;
+  final PaymentMethodRepository? _methodsRepository;
   String? _id;
+
+  /// Whether a purchase can be posted with payments to the supplier and a
+  /// payable-limit check.
+  bool get supportsPaymentTerms =>
+      _postWithPayments != null &&
+      _credit != null &&
+      _methodsRepository != null;
+
+  /// The cubit behind the "how is it paid" dialog of [invoice].
+  PostingTermsCubit createTermsCubit(PurchaseInvoice invoice) =>
+      PostingTermsCubit(
+        enforcer: _credit!,
+        partyType: PartyType.supplier,
+        partyId: invoice.supplierId,
+        total: invoice.totals.total,
+        methods: state.paymentMethods,
+      );
+
+  /// Posts the purchase with the payments made now; the rest stays payable.
+  /// [override] approves going over the supplier's limit.
+  Future<void> postWithTerms({
+    required PaymentPlan plan,
+    CreditOverrideRequest? override,
+  }) => _run(
+    () => _postWithPayments!(_requireId, plan: plan, override: override),
+    'Posted. Stock has been updated',
+  );
 
   /// Loads purchase [id]; unknown ids end in [DetailStatus.notFound].
   Future<void> load(String id) async {
@@ -112,6 +163,12 @@ class PurchaseDetailCubit extends Cubit<PurchaseDetailState> {
         approvalRequired: approval.valueOrNull ?? false,
       ),
     );
+    if (supportsPaymentTerms) {
+      final methods = await _methodsRepository!.list();
+      if (!isClosed) {
+        emit(state.copyWith(paymentMethods: methods.valueOrNull));
+      }
+    }
   }
 
   /// Submits the draft for approval.
