@@ -22,7 +22,12 @@ final class PostingTermsState extends Equatable {
     this.checkError,
     this.checking = true,
     this.reason = '',
+    this.mustPayInFull = false,
   });
+
+  /// Counter sales to the walk-in customer must be paid in full unless the
+  /// owner allows credit sales to it.
+  final bool mustPayInFull;
 
   /// The document total.
   final Money total;
@@ -62,8 +67,13 @@ final class PostingTermsState extends Equatable {
   CreditOverrideRequest get overrideRequest =>
       CreditOverrideRequest(reason: reason);
 
+  /// Whether the typed payments leave an unpaid rest that is not allowed.
+  bool get unpaidNotAllowed =>
+      mustPayInFull && problem == null && (credit?.isPositive ?? false);
+
   /// Whether posting can be confirmed now.
   bool get canConfirm =>
+      !unpaidNotAllowed &&
       problem == null &&
       !checking &&
       checkError == null &&
@@ -86,6 +96,7 @@ final class PostingTermsState extends Equatable {
     checkError: checkError,
     checking: checking ?? this.checking,
     reason: reason ?? this.reason,
+    mustPayInFull: mustPayInFull,
   );
 
   /// The typed amounts cannot be used.
@@ -96,6 +107,7 @@ final class PostingTermsState extends Equatable {
     problem: message,
     checking: false,
     reason: reason,
+    mustPayInFull: mustPayInFull,
   );
 
   /// The credit position is known.
@@ -106,6 +118,7 @@ final class PostingTermsState extends Equatable {
     check: value,
     checking: false,
     reason: reason,
+    mustPayInFull: mustPayInFull,
   );
 
   /// The credit position could not be read.
@@ -116,6 +129,7 @@ final class PostingTermsState extends Equatable {
     checkError: message,
     checking: false,
     reason: reason,
+    mustPayInFull: mustPayInFull,
   );
 
   @override
@@ -128,6 +142,7 @@ final class PostingTermsState extends Equatable {
     checkError,
     checking,
     reason,
+    mustPayInFull,
   ];
 }
 
@@ -142,11 +157,12 @@ class PostingTermsCubit extends Cubit<PostingTermsState> {
     required String partyId,
     required Money total,
     required List<PaymentMethod> methods,
+    bool mustPayInFull = false,
   }) : _enforcer = enforcer,
        _partyType = partyType,
        _partyId = partyId,
        _methods = methods,
-       super(PostingTermsState(total: total));
+       super(PostingTermsState(total: total, mustPayInFull: mustPayInFull));
 
   final CreditEnforcer _enforcer;
   final PartyType _partyType;
@@ -206,6 +222,7 @@ class PostingTermsCubit extends Cubit<PostingTermsState> {
         amounts: amounts,
         plan: plan,
         reason: state.reason,
+        mustPayInFull: state.mustPayInFull,
       ),
     );
     final result = await _enforcer.preview(

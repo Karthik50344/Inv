@@ -8,6 +8,9 @@ import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/features/credit/data/repositories/drift_credit_defaults_repository.dart';
 import 'package:inventrix/features/credit/data/repositories/drift_credit_repository.dart';
 import 'package:inventrix/features/credit/domain/entities/credit_override.dart';
+import 'package:inventrix/features/payments/domain/entities/payment_plan.dart';
+import 'package:inventrix/features/payments/domain/services/payment_plan_recorder.dart';
+import 'package:inventrix/features/sales/domain/usecases/post_sale_with_payments.dart';
 import 'package:inventrix/features/credit/domain/services/credit_enforcer.dart';
 import 'package:inventrix/features/credit/domain/services/credit_limit_resolver.dart';
 import 'package:inventrix/features/customers/data/repositories/drift_customer_repository.dart';
@@ -53,6 +56,7 @@ void main() {
   late EnsureWalkInCustomer ensure;
   late SaveSalesDraft save;
   late PostWalkInSale postWalkIn;
+  late PostSaleWithPayments postSplit;
   late RecordPayment record;
   late RecordRefund refund;
   late GetPartyBalance balances;
@@ -190,6 +194,13 @@ void main() {
       policy: policy,
       transactions: tx,
       clock: clock,
+    );
+    postSplit = PostSaleWithPayments(
+      sales: sales,
+      post: post,
+      recorder: PaymentPlanRecorder(recordPayment: record, clock: clock),
+      transactions: tx,
+      walkInPolicy: policy,
     );
     balances = GetPartyBalance(
       parties: parties,
@@ -367,6 +378,64 @@ void main() {
       expect((await sales.getById(id)).valueOrNull!.status, DocumentStatus.draft);
       expect(await count('payments'), 0);
       expect(await onHand(), '100');
+    });
+
+    PaymentPlan split(List<(String, String)> parts) => PaymentPlan([
+      for (final (method, amount) in parts)
+        PaymentPlanLine(methodId: method, amount: inr(amount)),
+    ]);
+
+    test('a counter sale can be split between methods and is settled', () async {
+      final id = await draft(); // 30
+      final r = await postSplit(
+        id,
+        plan: split([('pm-cash', '10'), ('pm-bank', '20')]),
+      );
+      expect(r.isSuccess, isTrue, reason: '$r');
+      expect(await count('payments'), 2);
+      final b = (await balances(PartyType.customer, Customer.walkInId))
+          .valueOrNull!;
+      expect(b.balance, inr('0')); // fully settled, no advance
+    });
+
+    test('a split that leaves a rest is refused while credit is off', () async {
+      final id = await draft();
+      final r = await postSplit(id, plan: split([('pm-cash', '10')]));
+      expect(r.failureOrNull, isA<ValidationFailure>());
+      expect(
+        (await sales.getById(id)).valueOrNull!.status,
+        DocumentStatus.draft,
+      );
+      expect(await count('payments'), 0);
+    });
+
+    test('with credit allowed the rest stays on the walk-in account, checked '
+        'against its limit', () async {
+      await policy.setCreditAllowed(true);
+      await credits.setLimit(PartyType.customer, Customer.walkInId, inr('15'));
+      final id = await draft(); // 30 total, 10 paid -> 20 credit > 15
+      final refused = await postSplit(id, plan: split([('pm-cash', '10')]));
+      expect(refused.failureOrNull, isA<CreditLimitExceededFailure>());
+      final ok = await postSplit(
+        id,
+        plan: split([('pm-cash', '10')]),
+        override: const CreditOverrideRequest(reason: 'Regular passer-by'),
+      );
+      expect(ok.isSuccess, isTrue, reason: '$ok');
+      final b = (await balances(PartyType.customer, Customer.walkInId))
+          .valueOrNull!;
+      expect(b.balance, inr('20'));
+      expect(await count('credit_overrides'), 1);
+    });
+
+    test('a split larger than the total is refused', () async {
+      final id = await draft();
+      final r = await postSplit(
+        id,
+        plan: split([('pm-cash', '20'), ('pm-bank', '20')]),
+      );
+      expect(r.failureOrNull, isA<ValidationFailure>());
+      expect(await count('payments'), 0);
     });
 
     test('a paid counter sale is never blocked by a walk-in limit of zero',

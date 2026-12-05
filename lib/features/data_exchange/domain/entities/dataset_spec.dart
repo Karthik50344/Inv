@@ -20,6 +20,10 @@ enum FieldKind {
   /// A reference to another record, by a stable business key (for example a
   /// category name), never by a database id of another installation.
   reference,
+
+  /// A calendar date, written `yyyy-mm-dd`. Day-first dates (`31/03/2026`)
+  /// and Excel date numbers are accepted on import.
+  date,
 }
 
 /// One column of a dataset.
@@ -97,7 +101,12 @@ final class DatasetSpec extends Equatable {
     this.matchKeyFields = const [],
     this.dependsOn = const [],
     this.schemaVersion = 1,
+    this.exportOnly = false,
   });
+
+  /// Datasets that can be exported but never imported (transactions: they
+  /// are financial records, not master data).
+  final bool exportOnly;
 
   /// Stable dataset id (`products`).
   final String id;
@@ -145,5 +154,6 @@ final class DatasetSpec extends Equatable {
     matchKeyFields,
     dependsOn,
     schemaVersion,
+    exportOnly,
   ];
 }

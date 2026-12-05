@@ -263,7 +263,7 @@ class DataImportCubit extends Cubit<DataImportState> {
   String? _suggest(TabularData table) {
     String? best;
     var score = 0;
-    for (final a in _registry.adapters) {
+    for (final a in _registry.adapters.where((a) => !a.spec.exportOnly)) {
       final s = HeaderMatcher.score(a.spec, table.headers);
       if (s > score) {
         score = s;
@@ -362,6 +362,7 @@ class DataImportCubit extends Cubit<DataImportState> {
       table: table,
       mapping: state.mapping,
       mode: state.mode,
+      templateVersion: state.file?.templateVersions[id],
     );
     final plan = result.valueOrNull;
     if (plan == null) {

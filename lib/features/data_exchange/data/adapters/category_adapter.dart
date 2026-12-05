@@ -2,7 +2,9 @@ import 'package:inventrix/core/result/result.dart';
 import 'package:inventrix/core/validators/field_errors.dart';
 import 'package:inventrix/features/categories/domain/entities/category.dart';
 import 'package:inventrix/features/categories/domain/repositories/category_repository.dart';
+import 'package:inventrix/features/categories/domain/usecases/archive_category.dart';
 import 'package:inventrix/features/categories/domain/usecases/create_category.dart';
+import 'package:inventrix/features/categories/domain/usecases/restore_category.dart';
 import 'package:inventrix/features/categories/domain/usecases/update_category.dart';
 import 'package:inventrix/features/data_exchange/data/adapters/adapter_support.dart';
 import 'package:inventrix/features/data_exchange/domain/entities/data_record.dart';
@@ -17,13 +19,20 @@ final class CategoryAdapter implements DatasetAdapter {
     required CategoryRepository categories,
     required CreateCategory create,
     required UpdateCategory update,
+    required ArchiveCategory archive,
+    required RestoreCategory restore,
   }) : _categories = categories,
        _create = create,
-       _update = update;
+       _update = update,
+       _archive = archive,
+       _restore = restore;
 
   final CategoryRepository _categories;
   final CreateCategory _create;
   final UpdateCategory _update;
+  final ArchiveCategory _archive;
+  final RestoreCategory _restore;
+  Map<String, bool> _archived = {};
 
   /// The file contract.
   static const DatasetSpec datasetSpec = DatasetSpec(
@@ -60,9 +69,9 @@ final class CategoryAdapter implements DatasetAdapter {
         key: 'status',
         label: 'Status',
         kind: FieldKind.text,
-        importable: false,
         example: 'active',
-        help: 'Reference only: active or archived.',
+        help: 'active or archived (archived records are hidden, never '
+            'deleted). Empty keeps the current status.',
       ),
     ],
   );
@@ -80,6 +89,7 @@ final class CategoryAdapter implements DatasetAdapter {
     if (list == null) {
       return Result.failure(result.failureOrNull!);
     }
+    _archived = {for (final c in list) c.id: c.isArchived};
     return Result.success([
       for (final c in list)
         DataRecord(
@@ -106,15 +116,20 @@ final class CategoryAdapter implements DatasetAdapter {
     final description = (values['description'] ?? '').trim();
     final FieldErrors errors = validateCategoryFields(name, description);
     final failure = errors.isEmpty ? null : errors.toFailure();
+    final status = canonicalStatus(
+      values['status'] ?? '',
+      fallback: existing?.values['status'] ?? 'active',
+    );
     return RowCheck(
-      issues: failure == null ? const [] : issuesFromFailure(failure, const {}),
+      issues: [
+        if (failure != null) ...issuesFromFailure(failure, const {}),
+        if (status == null) invalidStatusIssue,
+      ],
       canonical: {
         ...values,
         'name': name,
         'description': description,
-        'status': existing == null
-            ? 'active'
-            : (existing.values['status'] ?? 'active'),
+        'status': status ?? 'active',
       },
     );
   }
@@ -136,20 +151,40 @@ final class CategoryAdapter implements DatasetAdapter {
       description: values['description'],
     );
     final category = result.valueOrNull;
-    return category == null
-        ? Result.failure(result.failureOrNull!)
-        : Result.success(category.id);
+    if (category == null) {
+      return Result.failure(result.failureOrNull!);
+    }
+    if (values['status'] == 'archived') {
+      final done = await _archive(category.id);
+      if (done.isFailure) {
+        return Result.failure(done.failureOrNull!);
+      }
+    }
+    return Result.success(category.id);
   }
 
   @override
   Future<Result<void>> update(String id, Map<String, String> values) async {
+    final wantArchived = values['status'] == 'archived';
+    final wasArchived = _archived[id] ?? false;
+    if (!wantArchived && wasArchived) {
+      // restore first: an archived record may not be edited
+      final restored = await _restore(id);
+      if (restored.isFailure) {
+        return restored;
+      }
+    }
     final result = await _update(
       id: id,
       name: values['name'] ?? '',
       description: values['description'],
     );
-    return result.isFailure
-        ? Result.failure(result.failureOrNull!)
-        : const Result.success(null);
+    if (result.isFailure) {
+      return Result.failure(result.failureOrNull!);
+    }
+    if (wantArchived && !wasArchived) {
+      return _archive(id);
+    }
+    return const Result.success(null);
   }
 }

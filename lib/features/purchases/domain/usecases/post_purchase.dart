@@ -49,7 +49,7 @@ final class PostPurchase {
     required TransactionRunner transactions,
     required IdGenerator ids,
     required Clock clock,
-    CreditEnforcer? credit,
+    required CreditEnforcer? credit,
   }) : _purchases = purchases,
        _suppliers = suppliers,
        _products = products,

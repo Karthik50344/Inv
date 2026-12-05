@@ -72,13 +72,25 @@ record status, tax classification, settings, ids and historical documents are
 not part of any import contract (`importable: false` or absent), so an import
 cannot change them even with a crafted file.
 
-## Limitations
-* Datasets not yet covered: tax rates / categories / rules, HSN/SAC
-  classifications, payment methods, credit-limit fields, and all transaction
-  data. No warehouse module exists.
-* Archiving / restoring through import is not supported.
-* No undo; the history shows what was imported.
-* Dates are not part of the current datasets, so XLSX date serials are not
-  interpreted.
-* The file layout version is `schemaVersion: 1` per dataset (written in the
-  template guide); it is not yet checked on import.
+## Datasets
+Master data (import and export): categories, units, products, product
+classifications, payment methods, customers, suppliers (with credit limits),
+tax categories, tax rules, tax components. Export only: sales / purchase
+invoices, sales / purchase returns, payments, expenses, stock movements
+(`SqlExportAdapter`, `DatasetSpec.exportOnly`; the planner, template builder
+and commit refuse them). Tax adapters read `TaxRepository` and write through
+`TaxConfigEditor`; party adapters use `SetCreditLimit` and the archive /
+restore use cases.
+
+## Limitations (deliberate)
+* **No undo.** Created records cannot be deleted (other documents may refer to
+  them) and restoring old values could overwrite later edits, so an import is
+  not reversed automatically; the history, the audit entry and the before/after
+  preview show what was done. Wrong records can be fixed by a new import,
+  archived, or switched off.
+* A tax component file needs its rules to exist already (import rules first).
+* Payment methods cannot be renamed, classifications cannot be moved to
+  another product or lose their primary flag, by import.
+* There is no warehouse or storage-location module.
+* Roles do not exist in the app, so there is no role check on imports (the
+  operator label of the audit trail is used).

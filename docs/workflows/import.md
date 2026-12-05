@@ -46,11 +46,20 @@ currency.
   it means "not given").
 * **`[clear]`** removes a value, only for fields that may be empty (barcode,
   description, category, tax rate, party contact fields).
+* **Status**: `active` / `archived` (`inactive` is accepted) archives or
+  restores a record through the normal archive / restore use cases; nothing is
+  deleted. An empty cell keeps the current status. (Tax records: archived =
+  switched off; a record that is in use cannot be switched off and the import
+  stops.)
+* **Credit limits** (customers and suppliers): `credit_limit` (empty keeps,
+  `[clear]` removes the own limit so the default applies, `0` = no credit) and
+  `credit_unlimited` (yes / no) go through the credit limit use case with its
+  validation and audit; a limit together with `unlimited = yes` is refused.
+  Credit overrides and balances are never imported.
 * Never imported, whatever the file says: stock quantity and every stock
-  movement, balances and opening balances, payments, credit limits and
-  overrides, record status (archive / restore), product tax classification
-  (category / override), settings, ids, and past documents. Mapping such a
-  column only gives a warning.
+  movement, balances and opening balances, payments, credit overrides, product
+  tax classification (category / override), settings, ids, and past documents.
+  Mapping such a column only gives a warning.
 
 ## Relationships
 Products refer to a category by **name**, a unit by **symbol** and a tax rate
@@ -58,6 +67,28 @@ by **name**. An unknown reference is an error with the advice to import the
 dependency first (categories, units, then products); an archived reference is
 only used when no active one has that name. No unrelated record is ever
 attached silently.
+
+## Tax datasets
+Import order: tax categories -> tax rules -> tax components (and products
+after their tax rate exists). Rules and components are written through
+`TaxConfigEditor` with the validation of the tax settings screens (rate and
+date ranges, overlaps, ties, required components). The tax engine is not
+touched. Posted invoices keep the tax snapshot they were made with, so a
+change only applies to documents made after it. A rule is identified by its
+profile, tax code, region, transaction type, customer status, supply type,
+intra/inter relation and start date; the `rule_key` column of the rules export
+is what a component file uses to point at it. Rates are percents with at most
+two decimals (`2.5`).
+
+## Dates and other formats
+Date columns accept `2026-03-31`, `31/03/2026`, `31-03-2026`, `31.03.2026` and
+Excel date numbers (days since 1899-12-30, years 1950-2100); they are stored
+as `yyyy-mm-dd`. Month-first dates are not guessed.
+
+## Template layout version
+Templates carry a `Template dataset` and `Template version` row in their Guide.
+A file from a template of another layout version is refused with an
+explanation before any row is read.
 
 ## Validation
 Rows are validated with the same code as the normal screens

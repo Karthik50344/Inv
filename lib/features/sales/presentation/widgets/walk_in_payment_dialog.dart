@@ -7,13 +7,19 @@ import 'package:material_ui/material_ui.dart';
 /// How the walk-in customer paid.
 final class WalkInPaymentChoice {
   /// Paid now with the method [methodId].
-  const WalkInPaymentChoice.paid(String this.methodId);
+  const WalkInPaymentChoice.paid(String this.methodId) : split = false;
 
   /// Not paid: the total stays outstanding on the walk-in account.
-  const WalkInPaymentChoice.onCredit() : methodId = null;
+  const WalkInPaymentChoice.onCredit() : methodId = null, split = false;
 
-  /// The payment method, or `null` for a credit sale.
+  /// Pay with several methods (and, when allowed, leave a rest on credit).
+  const WalkInPaymentChoice.split() : methodId = null, split = true;
+
+  /// The payment method, or `null` for a credit or split sale.
   final String? methodId;
+
+  /// Whether the user wants to split the payment.
+  final bool split;
 }
 
 /// Asks how the walk-in customer paid before a counter sale is posted.
@@ -25,6 +31,7 @@ Future<WalkInPaymentChoice?> showWalkInPaymentDialog(
   required Money total,
   required List<PaymentMethod> methods,
   required bool creditAllowed,
+  bool splitAvailable = false,
 }) {
   return showDialog<WalkInPaymentChoice>(
     context: context,
@@ -32,6 +39,7 @@ Future<WalkInPaymentChoice?> showWalkInPaymentDialog(
       total: total,
       methods: methods,
       creditAllowed: creditAllowed,
+      splitAvailable: splitAvailable,
     ),
   );
 }
@@ -41,11 +49,13 @@ class _WalkInPaymentDialog extends StatefulWidget {
     required this.total,
     required this.methods,
     required this.creditAllowed,
+    required this.splitAvailable,
   });
 
   final Money total;
   final List<PaymentMethod> methods;
   final bool creditAllowed;
+  final bool splitAvailable;
 
   @override
   State<_WalkInPaymentDialog> createState() => _WalkInPaymentDialogState();
@@ -124,6 +134,14 @@ class _WalkInPaymentDialogState extends State<_WalkInPaymentDialog> {
           variant: AppButtonVariant.outlined,
           onPressed: () => Navigator.of(context).pop(),
         ),
+        if (widget.splitAvailable)
+          AppButton(
+            key: const Key('walk_in_split'),
+            label: 'Split payment...',
+            variant: AppButtonVariant.outlined,
+            onPressed: () =>
+                Navigator.of(context).pop(const WalkInPaymentChoice.split()),
+          ),
         AppButton(
           key: const Key('walk_in_post_confirm'),
           label: 'Post and record payment',

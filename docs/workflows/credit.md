@@ -114,13 +114,26 @@ arithmetic of its own. For suppliers the labels are payable-oriented ("We owe
 now", "Payable limit", "We would owe after").
 
 ## Walk-in customer
-Walk-in sales keep their own flow (`PostWalkInSale`, `walk_in_customer.md`).
 A counter sale paid at the counter leaves nothing unpaid, so it is never
 blocked. Only a credit sale (when the owner allows it) is checked, against the
 walk-in customer's limit (own, else the default customer limit) and needs an
 approval when over it; the walk-in customer is never unlimited by accident and
-no ordinary customer is created. Split payments are not offered for counter
-sales.
+no ordinary customer is created.
+
+**Split payments at the counter.** The walk-in payment dialog has *Split
+payment...*; choosing it, or choosing credit, opens the same "Post counter
+sale" dialog as for registered customers (`PostSaleWithPayments`). The walk-in
+rules stay: every payment is allocated in full to that sale (no advance can
+build up), and an unpaid rest is refused unless credit sales to the walk-in
+customer are switched on (then the limit check and the approval apply). A
+single full payment still uses the original one-tap path (`PostWalkInSale`).
+
+## Sales form
+When a registered customer is chosen on the sales form, a hint shows what the
+customer owes, the credit limit, the available credit and what the position
+would be if the whole sale were on credit (`CreditLimitHint`, from
+`CreditEnforcer.preview`). It is information only: the limit is applied when
+the sale is posted, where part of it can be paid now.
 
 ## Credit visibility
 `PartyCreditCard` on the customer and supplier screens (`GetPartyCreditSummary`):
@@ -129,6 +142,26 @@ paid (net of refunds), outstanding, **overdue** (posted invoices past their due
 date; the opening balance has no due date), advance held, outstanding
 invoices, payment history and overrides. Outstanding, overdue, advance and
 available credit are different figures and are labelled separately.
+
+## Reports and dashboard
+* **Dashboard -> Credit** (`CreditExposureCubit`): customer credit
+  outstanding, available customer credit, customers over their limit, supplier
+  credit payable, suppliers over their limit, credit sales this month and money
+  collected this month. Figures come from `GetCreditExposure` and
+  `GetCreditPeriodFigures`; nothing is stored.
+* **Credit sales** of a period = for the posted sales invoices dated in the
+  period, `invoice total - payments taken together with the sale` (split
+  payments at posting `sale-<id>-pay-<n>` and counter payments
+  `walk-in-sale-<id>`), never below zero per invoice. Payments recorded later
+  are **collections**: they lower what is owed but do not turn a credit sale
+  into a cash sale. Returns are not netted. **Collected** = customer payments
+  minus refunds dated in the period. Credit is never counted as money received.
+
+## Safety of the check
+`PostSale` and `PostPurchase` take `credit:` as a **required** argument
+(`CreditEnforcer?`): production wiring passes the enforcer, and a caller that
+wants no check (fakes in tests) has to write `credit: null` explicitly, so the
+check cannot be dropped by forgetting an argument.
 
 ## Settlement
 Full, partial and multi-invoice settlement, allocation, payment date, method,

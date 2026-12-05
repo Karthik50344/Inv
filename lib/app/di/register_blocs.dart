@@ -1,4 +1,7 @@
 import 'package:inventrix/features/credit/domain/services/credit_enforcer.dart';
+import 'package:inventrix/features/credit/domain/usecases/get_credit_exposure.dart';
+import 'package:inventrix/features/credit/domain/usecases/get_credit_period_figures.dart';
+import 'package:inventrix/features/credit/presentation/bloc/credit_exposure_cubit.dart';
 import 'package:inventrix/features/purchases/domain/usecases/post_purchase_with_payments.dart';
 import 'package:inventrix/features/sales/domain/usecases/post_sale_with_payments.dart';
 import 'package:inventrix/features/credit/domain/usecases/default_credit_limits.dart';
@@ -327,6 +330,13 @@ void registerBlocs(GetIt g) {
       ),
     )
     ..registerFactory(
+      () => CreditExposureCubit(
+        exposure: g<GetCreditExposure>(),
+        figures: g<GetCreditPeriodFigures>(),
+        clock: g<Clock>(),
+      ),
+    )
+    ..registerFactory(
       () => SalesFormCubit(
         sales: g<SalesRepository>(),
         customers: g<CustomerRepository>(),
@@ -337,6 +347,7 @@ void registerBlocs(GetIt g) {
         stockCheck: g<SalesStockCheck>(),
         saveDraft: g<SaveSalesDraft>(),
         ensureWalkIn: g<EnsureWalkInCustomer>(),
+        credit: g<CreditEnforcer>(),
       ),
     )
     ..registerFactory(

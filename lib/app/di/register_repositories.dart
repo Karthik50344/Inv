@@ -16,7 +16,9 @@ import 'package:inventrix/features/audit/domain/services/audit_recorder.dart';
 import 'package:inventrix/features/categories/data/repositories/drift_category_repository.dart';
 import 'package:inventrix/features/categories/domain/repositories/category_repository.dart';
 import 'package:inventrix/features/credit/data/repositories/drift_credit_defaults_repository.dart';
+import 'package:inventrix/features/credit/data/repositories/drift_credit_report_repository.dart';
 import 'package:inventrix/features/credit/data/repositories/drift_credit_repository.dart';
+import 'package:inventrix/features/credit/domain/repositories/credit_report_repository.dart';
 import 'package:inventrix/features/credit/domain/repositories/credit_defaults_repository.dart';
 import 'package:inventrix/features/credit/domain/repositories/credit_repository.dart';
 import 'package:inventrix/features/customers/data/repositories/drift_customer_repository.dart';
@@ -214,6 +216,12 @@ void registerRepositories(GetIt locator) {
     )
     ..registerLazySingleton<CreditRepository>(
       () => DriftCreditRepository(
+        locator<AppDatabase>(),
+        locator<SettingsRepository>(),
+      ),
+    )
+    ..registerLazySingleton<CreditReportRepository>(
+      () => DriftCreditReportRepository(
         locator<AppDatabase>(),
         locator<SettingsRepository>(),
       ),

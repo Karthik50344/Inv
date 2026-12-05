@@ -58,6 +58,14 @@ final class BuildTemplate {
         ],
       [
         '',
+        'Template dataset',
+        '',
+        '',
+        spec.id,
+        'Written by Inventrix; do not change.',
+      ],
+      [
+        '',
         'Template version',
         '',
         '',
@@ -74,8 +82,10 @@ final class BuildTemplate {
     ExportFormat format,
   ) {
     final adapter = _registry.byId(datasetId);
-    if (adapter == null) {
-      return const Result.failure(ValidationFailure('Unknown dataset.'));
+    if (adapter == null || adapter.spec.exportOnly) {
+      return const Result.failure(
+        ValidationFailure('There is no import template for this dataset.'),
+      );
     }
     final spec = adapter.spec;
     final template = TabularData(

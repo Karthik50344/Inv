@@ -8,6 +8,7 @@ import 'package:inventrix/features/products/presentation/bloc/product_form_state
 import 'package:inventrix/features/sales/presentation/bloc/sales_form_cubit.dart';
 import 'package:inventrix/features/sales/presentation/widgets/date_text.dart';
 import 'package:inventrix/features/sales/presentation/widgets/sales_line_sheet.dart';
+import 'package:inventrix/features/credit/presentation/widgets/credit_limit_hint.dart';
 import 'package:inventrix/features/sales/presentation/widgets/sales_totals_card.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
@@ -214,6 +215,15 @@ class _SalesFormPageState extends State<SalesFormPage> {
                       ? (value) => cubit.setCustomer(value)
                       : null,
                 ),
+              ),
+            if (!state.isWalkIn &&
+                cubit.supportsCreditPreview &&
+                state.customerId != null &&
+                state.totals != null)
+              CreditLimitHint(
+                customerId: state.customerId!,
+                total: state.totals!.total,
+                preview: cubit.previewCredit,
               ),
             gap(
               Row(

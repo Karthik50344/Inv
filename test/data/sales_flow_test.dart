@@ -160,6 +160,7 @@ void main() {
       transactions: tx,
       ids: ids,
       clock: clock,
+      credit: null,
     );
     voidSale = VoidSale(
       sales: sales,

@@ -265,6 +265,7 @@ class ReturnFixture extends SalesFixture {
       transactions: tx,
       ids: ids,
       clock: clock,
+      credit: null,
     );
     ledger = InvoiceLedger(
       sales: sales,

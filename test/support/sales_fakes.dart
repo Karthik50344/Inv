@@ -291,6 +291,7 @@ class SalesFixture extends InventoryFixture {
       transactions: saleTx,
       ids: ids,
       clock: clock,
+      credit: null,
     );
     voidSale = VoidSale(
       sales: sales,

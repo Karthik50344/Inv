@@ -10,14 +10,20 @@ Excel and importing again. It is separate from the **auditor export** package
 | Product categories | `categories` | key: name |
 | Units of measurement | `units` | key: symbol |
 | Products | `products` | key: SKU; category by name, unit by symbol, tax rate by name |
-| Customers | `customers` | the built-in walk-in customer is never exported |
-| Suppliers | `suppliers` | |
+| Product classifications (HSN/SAC) | `classifications` | key: product SKU + system + code |
+| Payment methods | `payment_methods` | key: name |
+| Customers | `customers` | the built-in walk-in customer is never exported; includes `credit_limit`, `credit_unlimited` |
+| Suppliers | `suppliers` | same, payable limits |
+| Tax categories (tax codes) | `tax_categories` | key: tax code |
+| Tax rules | `tax_rules` | profile by name, tax code, region code, dates; read-only `rule_key` |
+| Tax components and rates | `tax_components` | points at a rule by `rule_key`; rate in percent |
 
-Not included yet (no safe contract implemented): tax rates / tax categories /
-tax rules, HSN/SAC classifications, payment methods, and every transaction
-dataset (invoices, returns, payments, expenses, stock movements). The app has
-no warehouse or storage-location module. Transactions will stay separate from
-master data when they are added.
+**Business transactions (export only, never importable):** `sales_invoices`,
+`purchase_invoices`, `sales_returns`, `purchase_returns`, `payments`,
+`expenses`, `stock_movements`. They are financial records, read with one query
+and written with the decimals of each document; they have no template and the
+import refuses them. The app has no warehouse or storage-location module, so
+there is nothing to export there.
 
 ## Wizard
 1. **Select data**: one or more datasets.

@@ -24,10 +24,39 @@ final class PlanImport {
     required TabularData table,
     required ColumnMapping mapping,
     required ImportMode mode,
+    int? templateVersion,
   }) async {
     final adapter = _registry.byId(datasetId);
     if (adapter == null) {
       return const Result.failure(ValidationFailure('Unknown dataset.'));
+    }
+    if (adapter.spec.exportOnly) {
+      return const Result.failure(
+        ValidationFailure('This dataset can only be exported.'),
+      );
+    }
+    if (templateVersion != null &&
+        templateVersion != adapter.spec.schemaVersion) {
+      // The file was made from another layout of this dataset: its columns
+      // may mean something else, so nothing is read.
+      return Result.success(
+        ImportPlan(
+          datasetId: datasetId,
+          mode: mode,
+          rows: const [],
+          fileIssues: [
+            RowIssue(
+              row: 0,
+              code: 'layout_version',
+              message:
+                  'This file uses layout version $templateVersion of '
+                  '${adapter.spec.label}, but this app expects version '
+                  '${adapter.spec.schemaVersion}.',
+              suggestion: 'Download a fresh template or export again.',
+            ),
+          ],
+        ),
+      );
     }
     return _planner.plan(
       adapter: adapter,

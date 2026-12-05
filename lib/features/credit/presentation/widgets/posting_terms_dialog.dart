@@ -169,6 +169,15 @@ class _TermsDialogState extends State<_TermsDialog> {
                   key: const Key('terms_credit'),
                   bold: true,
                 ),
+                if (state.unpaidNotAllowed)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      'This sale must be paid in full at the counter.',
+                      key: const Key('terms_must_pay'),
+                      style: TextStyle(color: error),
+                    ),
+                  ),
                 if (state.problem != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),

@@ -288,6 +288,7 @@ class PurchaseFixture extends InventoryFixture {
       transactions: purchaseTx,
       ids: ids,
       clock: clock,
+      credit: null,
     );
     voidPurchase = VoidPurchase(
       purchases: purchases,

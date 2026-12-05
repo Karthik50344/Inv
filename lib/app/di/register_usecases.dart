@@ -1,6 +1,8 @@
 import 'package:inventrix/features/credit/domain/repositories/credit_defaults_repository.dart';
 import 'package:inventrix/features/credit/domain/services/credit_enforcer.dart';
+import 'package:inventrix/features/credit/domain/repositories/credit_report_repository.dart';
 import 'package:inventrix/features/credit/domain/usecases/get_credit_exposure.dart';
+import 'package:inventrix/features/credit/domain/usecases/get_credit_period_figures.dart';
 import 'package:inventrix/features/credit/domain/services/credit_limit_resolver.dart';
 import 'package:inventrix/features/payments/domain/services/payment_plan_recorder.dart';
 import 'package:inventrix/features/purchases/domain/usecases/post_purchase_with_payments.dart';
@@ -621,6 +623,7 @@ void registerUseCases(GetIt g) {
         post: g<PostSale>(),
         recorder: g<PaymentPlanRecorder>(),
         transactions: g<TransactionRunner>(),
+        walkInPolicy: g<WalkInCreditPolicy>(),
       ),
     )
     ..registerLazySingleton(
@@ -795,6 +798,9 @@ void registerUseCases(GetIt g) {
         audit: g<AuditLogRepository>(),
         ids: g<IdGenerator>(),
       ),
+    )
+    ..registerLazySingleton(
+      () => GetCreditPeriodFigures(g<CreditReportRepository>()),
     )
     ..registerLazySingleton(
       () => GetCreditExposure(

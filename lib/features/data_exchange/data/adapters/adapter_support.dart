@@ -25,6 +25,29 @@ List<RowIssue> issuesFromFailure(
 String keyOf(String text) =>
     text.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
 
+/// The status text of a file ("active", "archived", "inactive") as
+/// `active` / `archived`; empty text gives [fallback]; anything else `null`.
+String? canonicalStatus(String raw, {required String fallback}) {
+  switch (raw.trim().toLowerCase()) {
+    case '':
+      return fallback;
+    case 'active':
+      return 'active';
+    case 'archived':
+    case 'inactive':
+      return 'archived';
+  }
+  return null;
+}
+
+/// The issue for a status text that is not active / archived.
+const RowIssue invalidStatusIssue = RowIssue(
+  row: 0,
+  field: 'status',
+  code: 'invalid_value',
+  message: 'Status must be active or archived.',
+);
+
 /// Parses yes / no values; `null` when the text is neither.
 bool? parseYesNo(String text) {
   switch (text.trim().toLowerCase()) {

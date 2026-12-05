@@ -8,6 +8,29 @@ import 'package:inventrix/features/categories/domain/repositories/category_repos
 import 'package:inventrix/features/categories/domain/usecases/create_category.dart';
 import 'package:inventrix/features/categories/domain/usecases/update_category.dart';
 import 'package:inventrix/features/customers/domain/repositories/customer_repository.dart';
+import 'package:inventrix/features/categories/domain/usecases/archive_category.dart';
+import 'package:inventrix/features/categories/domain/usecases/restore_category.dart';
+import 'package:inventrix/features/credit/domain/repositories/credit_repository.dart';
+import 'package:inventrix/features/credit/domain/usecases/set_credit_limit.dart';
+import 'package:inventrix/features/customers/domain/usecases/archive_customer.dart';
+import 'package:inventrix/features/customers/domain/usecases/restore_customer.dart';
+import 'package:inventrix/features/data_exchange/data/adapters/classification_adapter.dart';
+import 'package:inventrix/features/data_exchange/data/adapters/payment_method_adapter.dart';
+import 'package:inventrix/features/data_exchange/data/adapters/sql_export_adapter.dart';
+import 'package:inventrix/features/data_exchange/data/adapters/tax_adapters.dart';
+import 'package:inventrix/features/payments/domain/entities/party_type.dart';
+import 'package:inventrix/features/payments/domain/repositories/payment_method_repository.dart';
+import 'package:inventrix/features/payments/domain/usecases/manage_payment_methods.dart';
+import 'package:inventrix/features/product_classification/domain/repositories/product_classification_repository.dart';
+import 'package:inventrix/features/product_classification/domain/usecases/classification_use_cases.dart';
+import 'package:inventrix/features/products/domain/usecases/archive_product.dart';
+import 'package:inventrix/features/products/domain/usecases/archive_unit.dart';
+import 'package:inventrix/features/products/domain/usecases/restore_product.dart';
+import 'package:inventrix/features/products/domain/usecases/restore_unit.dart';
+import 'package:inventrix/features/suppliers/domain/usecases/archive_supplier.dart';
+import 'package:inventrix/features/suppliers/domain/usecases/restore_supplier.dart';
+import 'package:inventrix/features/taxation/domain/repositories/tax_repository.dart';
+import 'package:inventrix/features/taxation/domain/usecases/tax_config_editor.dart';
 import 'package:inventrix/features/customers/domain/usecases/create_customer.dart';
 import 'package:inventrix/features/customers/domain/usecases/update_customer.dart';
 import 'package:inventrix/features/data_exchange/data/adapters/category_adapter.dart';
@@ -58,30 +81,71 @@ void registerDataExchange(GetIt g) {
       () => DriftDataExchangeHistoryRepository(g<AppDatabase>()),
     )
     ..registerLazySingleton<DatasetRegistry>(
-      () => DatasetRegistry([
-        CategoryAdapter(
-          categories: g<CategoryRepository>(),
-          create: g<CreateCategory>(),
-          update: g<UpdateCategory>(),
-        ),
-        UnitAdapter(
-          units: g<UnitRepository>(),
-          create: g<CreateUnit>(),
-          update: g<UpdateUnit>(),
-        ),
-        ProductAdapter(
-          products: g<ProductRepository>(),
-          categories: g<CategoryRepository>(),
-          units: g<UnitRepository>(),
-          taxRates: g<TaxRateRepository>(),
-          validator: g<ProductValidator>(),
-          create: g<CreateProduct>(),
-          update: g<UpdateProduct>(),
+      () {
+        final rules = TaxRuleAdapter(
+          read: g<TaxRepository>(),
+          editor: g<TaxConfigEditor>(),
           settings: g<SettingsRepository>(),
-        ),
-        _customers(g),
-        _suppliers(g),
-      ]),
+        );
+        return DatasetRegistry([
+          CategoryAdapter(
+            categories: g<CategoryRepository>(),
+            create: g<CreateCategory>(),
+            update: g<UpdateCategory>(),
+            archive: g<ArchiveCategory>(),
+            restore: g<RestoreCategory>(),
+          ),
+          UnitAdapter(
+            units: g<UnitRepository>(),
+            create: g<CreateUnit>(),
+            update: g<UpdateUnit>(),
+            archive: g<ArchiveUnit>(),
+            restore: g<RestoreUnit>(),
+          ),
+          ProductAdapter(
+            products: g<ProductRepository>(),
+            categories: g<CategoryRepository>(),
+            units: g<UnitRepository>(),
+            taxRates: g<TaxRateRepository>(),
+            validator: g<ProductValidator>(),
+            create: g<CreateProduct>(),
+            update: g<UpdateProduct>(),
+            archive: g<ArchiveProduct>(),
+            restore: g<RestoreProduct>(),
+            settings: g<SettingsRepository>(),
+          ),
+          ClassificationAdapter(
+            products: g<ProductRepository>(),
+            classifications: g<ProductClassificationRepository>(),
+            add: g<AddProductClassification>(),
+            update: g<UpdateProductClassification>(),
+            setPrimary: g<SetPrimaryProductClassification>(),
+          ),
+          PaymentMethodAdapter(
+            methods: g<PaymentMethodRepository>(),
+            create: g<CreatePaymentMethod>(),
+            setArchived: g<SetPaymentMethodArchived>(),
+          ),
+          _customers(g),
+          _suppliers(g),
+          TaxCategoryAdapter(
+            read: g<TaxRepository>(),
+            editor: g<TaxConfigEditor>(),
+            settings: g<SettingsRepository>(),
+          ),
+          rules,
+          TaxComponentAdapter(
+            read: g<TaxRepository>(),
+            editor: g<TaxConfigEditor>(),
+            settings: g<SettingsRepository>(),
+            rules: rules,
+          ),
+          ...transactionExportAdapters(
+            g<AppDatabase>(),
+            g<SettingsRepository>(),
+          ),
+        ]);
+      },
     )
     ..registerLazySingleton(
       () => LoadImportFile(codec: g<SpreadsheetCodec>()),
@@ -154,6 +218,11 @@ PartyAdapter _customers(GetIt g) {
       description: 'People and businesses you sell to.',
     ),
     settings: g<SettingsRepository>(),
+    archive: (id) => g<ArchiveCustomer>()(id),
+    restore: (id) => g<RestoreCustomer>()(id),
+    creditType: PartyType.customer,
+    credits: g<CreditRepository>(),
+    setCreditLimit: g<SetCreditLimit>(),
     load: () async {
       final r = await customers.search(includeArchived: true);
       final list = r.valueOrNull;
@@ -205,6 +274,11 @@ PartyAdapter _suppliers(GetIt g) {
       description: 'People and businesses you buy from.',
     ),
     settings: g<SettingsRepository>(),
+    archive: (id) => g<ArchiveSupplier>()(id),
+    restore: (id) => g<RestoreSupplier>()(id),
+    creditType: PartyType.supplier,
+    credits: g<CreditRepository>(),
+    setCreditLimit: g<SetCreditLimit>(),
     load: () async {
       final r = await suppliers.search(includeArchived: true);
       final list = r.valueOrNull;

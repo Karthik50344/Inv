@@ -18,6 +18,7 @@ import 'package:inventrix/features/audit/presentation/pages/audit_event_page.dar
 import 'package:inventrix/features/audit/presentation/pages/audit_integrity_page.dart';
 import 'package:inventrix/features/audit/presentation/pages/audit_log_page.dart';
 import 'package:inventrix/features/auditor_exports/domain/usecases/generate_auditor_export.dart';
+import 'package:inventrix/features/credit/presentation/bloc/credit_exposure_cubit.dart';
 import 'package:inventrix/features/data_exchange/domain/services/dataset_registry.dart';
 import 'package:inventrix/features/data_exchange/presentation/bloc/data_center_cubit.dart';
 import 'package:inventrix/features/data_exchange/presentation/bloc/data_export_cubit.dart';
@@ -239,9 +240,16 @@ abstract final class AppRouter {
                 GoRoute(
                   path: RoutePaths.dashboard,
                   name: RouteNames.dashboard,
-                  builder: (context, state) => BlocProvider(
-                    create: (_) =>
-                        di<DashboardBloc>()..add(const DashboardStarted()),
+                  builder: (context, state) => MultiBlocProvider(
+                    providers: [
+                      BlocProvider(
+                        create: (_) =>
+                            di<DashboardBloc>()..add(const DashboardStarted()),
+                      ),
+                      BlocProvider(
+                        create: (_) => di<CreditExposureCubit>()..load(),
+                      ),
+                    ],
                     child: const DashboardPage(),
                   ),
                 ),
@@ -627,7 +635,7 @@ abstract final class AppRouter {
                         child: DataCenterPage(
                           datasets: [
                             for (final a in di<DatasetRegistry>().adapters)
-                              a.spec,
+                              if (!a.spec.exportOnly) a.spec,
                           ],
                         ),
                       ),

@@ -172,7 +172,7 @@ class DataImportPage extends StatelessWidget {
             ],
             const SizedBox(height: 12),
             const Text('This data is:'),
-            for (final a in registry.adapters)
+            for (final a in registry.adapters.where((a) => !a.spec.exportOnly))
               RadioListTile<String>(
                 key: Key('import_dataset_${a.spec.id}'),
                 value: a.spec.id,

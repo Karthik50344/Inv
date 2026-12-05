@@ -30,7 +30,9 @@ documents never count. Reversed payments are ignored, so a reversal recalculates
 available (sum of `limit - balance` over parties that have a limit) and the parties over their limit, from `GetPartyBalance` and
 `CreditLimitResolver`, so it matches the credit card and the posting check (`credit.md`). Credit sold on invoices is **not** cash
 received: "Collected from customers" above counts real payments only, and an unpaid invoice balance is only in "Customers owe".
-Not shown on the dashboard screen yet.
+The dashboard shows it in the **Credit** section (customer credit
+outstanding / available / over limit, supplier payable / over limit, credit
+sales and money collected this month; see `credit.md` for the definitions).
 
 ## Overdue
 

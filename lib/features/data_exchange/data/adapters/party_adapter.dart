@@ -1,8 +1,13 @@
+import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/core/result/result.dart';
+import 'package:inventrix/features/credit/domain/repositories/credit_repository.dart';
+import 'package:inventrix/features/credit/domain/services/credit_limit_input.dart';
+import 'package:inventrix/features/credit/domain/usecases/set_credit_limit.dart';
+import 'package:inventrix/features/data_exchange/domain/entities/import_models.dart';
+import 'package:inventrix/features/payments/domain/entities/party_type.dart';
 import 'package:inventrix/features/data_exchange/data/adapters/adapter_support.dart';
 import 'package:inventrix/features/data_exchange/domain/entities/data_record.dart';
 import 'package:inventrix/features/data_exchange/domain/entities/dataset_spec.dart';
-import 'package:inventrix/features/data_exchange/domain/entities/import_models.dart';
 import 'package:inventrix/features/data_exchange/domain/services/dataset_adapter.dart';
 import 'package:inventrix/features/settings/domain/repositories/settings_repository.dart';
 import 'package:inventrix/shared/domain/services/party_validation.dart';
@@ -150,6 +155,24 @@ DatasetSpec partyDatasetSpec({
       clearable: true,
     ),
     FieldSpec(
+      key: 'credit_limit',
+      label: 'Credit limit',
+      kind: FieldKind.money,
+      clearable: true,
+      aliases: ['credit limit amount'],
+      example: '5000.00',
+      help: 'The own credit limit. Empty keeps it; [clear] removes it so the '
+          'default limit applies; 0 means no credit.',
+    ),
+    FieldSpec(
+      key: 'credit_unlimited',
+      label: 'Unlimited credit',
+      kind: FieldKind.boolean,
+      example: 'no',
+      help: 'yes removes every limit for this party. Use no together with a '
+          'credit limit to leave unlimited.',
+    ),
+    FieldSpec(
       key: 'opening_balance',
       label: 'Opening balance',
       kind: FieldKind.money,
@@ -167,8 +190,8 @@ DatasetSpec partyDatasetSpec({
       key: 'status',
       label: 'Status',
       kind: FieldKind.text,
-      importable: false,
-      help: 'Reference only: active or archived.',
+      example: 'active',
+      help: 'active or archived. Empty keeps the current status.',
     ),
   ],
 );
@@ -183,11 +206,21 @@ final class PartyAdapter implements DatasetAdapter {
     required Future<Result<List<PartyView>>> Function() load,
     required Future<Result<String>> Function(PartyDraft draft) create,
     required Future<Result<void>> Function(String id, PartyDraft draft) update,
+    required Future<Result<void>> Function(String id) archive,
+    required Future<Result<void>> Function(String id) restore,
     required SettingsRepository settings,
+    PartyType? creditType,
+    CreditRepository? credits,
+    SetCreditLimit? setCreditLimit,
   }) : _load = load,
        _create = create,
        _update = update,
-       _settings = settings;
+       _archive = archive,
+       _restore = restore,
+       _settings = settings,
+       _creditType = creditType,
+       _credits = credits,
+       _setCreditLimit = setCreditLimit;
 
   @override
   final DatasetSpec spec;
@@ -195,7 +228,14 @@ final class PartyAdapter implements DatasetAdapter {
   final Future<Result<List<PartyView>>> Function() _load;
   final Future<Result<String>> Function(PartyDraft draft) _create;
   final Future<Result<void>> Function(String id, PartyDraft draft) _update;
+  final Future<Result<void>> Function(String id) _archive;
+  final Future<Result<void>> Function(String id) _restore;
   final SettingsRepository _settings;
+  final PartyType? _creditType;
+  final CreditRepository? _credits;
+  final SetCreditLimit? _setCreditLimit;
+  Map<String, bool> _archivedById = {};
+  Map<String, (String, bool)> _creditById = {};
   String? _currency;
   List<PartyView> _parties = const [];
 
@@ -218,6 +258,18 @@ final class PartyAdapter implements DatasetAdapter {
       return Result.failure(result.failureOrNull!);
     }
     _parties = list;
+    _archivedById = {for (final p in list) p.id: p.archived};
+    _creditById = {};
+    final credits = _credits;
+    final type = _creditType;
+    if (credits != null && type != null) {
+      for (final p in list) {
+        final limit = (await credits.limitOf(type, p.id)).valueOrNull;
+        final unlimited =
+            (await credits.isUnlimited(type, p.id)).valueOrNull ?? false;
+        _creditById[p.id] = (limit?.toPlainString() ?? '', unlimited);
+      }
+    }
     return Result.success([
       for (final p in list)
         DataRecord(
@@ -234,6 +286,8 @@ final class PartyAdapter implements DatasetAdapter {
             'postal_code': p.postalCode ?? '',
             'tax_id': p.taxId ?? '',
             'notes': p.notes ?? '',
+            'credit_limit': _creditById[p.id]?.$1 ?? '',
+            'credit_unlimited': (_creditById[p.id]?.$2 ?? false) ? 'yes' : 'no',
             'opening_balance': p.openingBalance.toPlainString(),
             'currency': p.openingBalance.currencyCode,
             'status': p.archived ? 'archived' : 'active',
@@ -275,16 +329,73 @@ final class PartyAdapter implements DatasetAdapter {
         canonical: {},
       );
     }
+    final issues = <RowIssue>[];
+    final status = canonicalStatus(
+      values['status'] ?? '',
+      fallback: existing?.values['status'] ?? 'active',
+    );
+    if (status == null) {
+      issues.add(invalidStatusIssue);
+    }
+    // credit limit fields: only for datasets wired to the credit module
+    String limitText = '';
+    var unlimited = false;
+    if (_credits != null) {
+      final raw = (values['credit_limit'] ?? '').trim();
+      try {
+        final parsed = CreditLimitInput.parse(currency, raw);
+        limitText = parsed?.toPlainString() ?? '';
+      } on FailureException catch (e) {
+        issues.add(
+          RowIssue(
+            row: 0,
+            field: 'credit_limit',
+            code: 'invalid_value',
+            message: e.failure.message,
+          ),
+        );
+      }
+      final unlimitedText = (values['credit_unlimited'] ?? '').trim();
+      final parsedUnlimited = unlimitedText.isEmpty
+          ? false
+          : parseYesNo(unlimitedText);
+      if (parsedUnlimited == null) {
+        issues.add(
+          RowIssue(
+            row: 0,
+            field: 'credit_unlimited',
+            code: 'invalid_boolean',
+            message: '"$unlimitedText" is not yes or no.',
+          ),
+        );
+      }
+      unlimited = parsedUnlimited ?? false;
+      if (unlimited && limitText.isNotEmpty) {
+        issues.add(
+          const RowIssue(
+            row: 0,
+            field: 'credit_limit',
+            code: 'conflict',
+            message: 'A party cannot have a credit limit and unlimited '
+                'credit at the same time.',
+            suggestion: 'Set Unlimited credit to no, or clear the limit.',
+          ),
+        );
+      }
+    }
     final validated = validatePartyDraft(_draft(values), currency);
     final fields = validated.valueOrNull;
     if (fields == null) {
       return RowCheck(
-        issues: issuesFromFailure(validated.failureOrNull!, _fieldMap),
+        issues: [
+          ...issues,
+          ...issuesFromFailure(validated.failureOrNull!, _fieldMap),
+        ],
         canonical: values,
       );
     }
     return RowCheck(
-      issues: const [],
+      issues: issues,
       canonical: {
         'name': fields.name,
         'phone': fields.phone ?? '',
@@ -295,11 +406,11 @@ final class PartyAdapter implements DatasetAdapter {
         'postal_code': fields.postalCode ?? '',
         'tax_id': fields.taxId ?? '',
         'notes': fields.notes ?? '',
+        'credit_limit': limitText,
+        'credit_unlimited': unlimited ? 'yes' : 'no',
         'opening_balance': fields.openingBalance.toPlainString(),
         'currency': fields.openingBalance.currencyCode,
-        'status': existing == null
-            ? 'active'
-            : (existing.values['status'] ?? 'active'),
+        'status': status ?? 'active',
       },
     );
   }
@@ -331,11 +442,69 @@ final class PartyAdapter implements DatasetAdapter {
     return null;
   }
 
-  @override
-  Future<Result<String>> create(Map<String, String> values) =>
-      _create(_draft(values));
+  /// Applies the credit limit columns through the credit use case.
+  Future<Result<void>> _applyCredit(
+    String id,
+    Map<String, String> values,
+  ) async {
+    final setter = _setCreditLimit;
+    final type = _creditType;
+    if (setter == null || type == null) {
+      return const Result.success(null);
+    }
+    final before = _creditById[id] ?? ('', false);
+    final wantUnlimited = values['credit_unlimited'] == 'yes';
+    final wantLimit = values['credit_limit'] ?? '';
+    if (wantUnlimited) {
+      return before.$2 ? const Result.success(null) : setter.unlimited(type, id);
+    }
+    if (before.$2 || before.$1 != wantLimit) {
+      return setter(type, id, wantLimit.isEmpty ? null : wantLimit);
+    }
+    return const Result.success(null);
+  }
 
   @override
-  Future<Result<void>> update(String id, Map<String, String> values) =>
-      _update(id, _draft(values));
+  Future<Result<String>> create(Map<String, String> values) async {
+    final created = await _create(_draft(values));
+    final id = created.valueOrNull;
+    if (id == null) {
+      return created;
+    }
+    final credit = await _applyCredit(id, values);
+    if (credit.isFailure) {
+      return Result.failure(credit.failureOrNull!);
+    }
+    if (values['status'] == 'archived') {
+      final done = await _archive(id);
+      if (done.isFailure) {
+        return Result.failure(done.failureOrNull!);
+      }
+    }
+    return Result.success(id);
+  }
+
+  @override
+  Future<Result<void>> update(String id, Map<String, String> values) async {
+    final wantArchived = values['status'] == 'archived';
+    final wasArchived = _archivedById[id] ?? false;
+    if (!wantArchived && wasArchived) {
+      final restored = await _restore(id);
+      if (restored.isFailure) {
+        return restored;
+      }
+    }
+    final updated = await _update(id, _draft(values));
+    if (updated.isFailure) {
+      return updated;
+    }
+    final credit = await _applyCredit(id, values);
+    if (credit.isFailure) {
+      return credit;
+    }
+    if (wantArchived && !wasArchived) {
+      return _archive(id);
+    }
+    return const Result.success(null);
+  }
 }

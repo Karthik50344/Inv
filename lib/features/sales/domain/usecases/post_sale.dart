@@ -56,7 +56,7 @@ final class PostSale {
     required TransactionRunner transactions,
     required IdGenerator ids,
     required Clock clock,
-    CreditEnforcer? credit,
+    required CreditEnforcer? credit,
   }) : _sales = sales,
        _customers = customers,
        _products = products,

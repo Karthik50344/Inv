@@ -11,6 +11,7 @@ import 'package:inventrix/features/dashboard/domain/entities/party_dues.dart';
 import 'package:inventrix/features/dashboard/presentation/bloc/dashboard_bloc.dart';
 import 'package:inventrix/features/dashboard/presentation/bloc/dashboard_event.dart';
 import 'package:inventrix/features/dashboard/presentation/widgets/dashboard_charts.dart';
+import 'package:inventrix/features/dashboard/presentation/widgets/dashboard_credit_section.dart';
 import 'package:inventrix/features/reports/domain/entities/report_figures.dart';
 import 'package:inventrix/features/reports/domain/entities/report_period.dart';
 import 'package:inventrix/features/reports/presentation/widgets/period_chips.dart';
@@ -429,6 +430,7 @@ class _Content extends StatelessWidget {
               ),
             ],
           ),
+          const DashboardCreditSection(),
           const AppSectionHeader(title: 'Insights'),
           ChartCard(
             title: s.chart.title,

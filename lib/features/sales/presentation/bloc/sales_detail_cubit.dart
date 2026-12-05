@@ -147,6 +147,9 @@ class SalesDetailCubit extends Cubit<SalesDetailState> {
     partyId: invoice.customerId!,
     total: invoice.totals.total,
     methods: state.paymentMethods,
+    // A counter sale is paid in full unless credit sales are allowed.
+    mustPayInFull:
+        invoice.customerId == Customer.walkInId && !state.walkInCreditAllowed,
   );
 
   /// Posts the sale of a registered customer with the payments taken now;

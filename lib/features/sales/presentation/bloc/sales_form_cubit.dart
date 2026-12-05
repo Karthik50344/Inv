@@ -1,6 +1,11 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:inventrix/core/errors/failure.dart';
+import 'package:inventrix/core/result/result.dart';
+import 'package:inventrix/features/credit/domain/entities/credit_check.dart';
+import 'package:inventrix/features/credit/domain/services/credit_enforcer.dart';
+import 'package:inventrix/features/payments/domain/entities/party_type.dart';
+import 'package:inventrix/shared/domain/value_objects/money.dart';
 import 'package:inventrix/core/utils/decimal_text.dart';
 import 'package:inventrix/features/customers/domain/entities/customer.dart';
 import 'package:inventrix/features/customers/domain/repositories/customer_repository.dart';
@@ -209,6 +214,7 @@ class SalesFormCubit extends Cubit<SalesFormState> {
     required SalesStockCheck stockCheck,
     required SaveSalesDraft saveDraft,
     EnsureWalkInCustomer? ensureWalkIn,
+    CreditEnforcer? credit,
   }) : _sales = sales,
        _customers = customers,
        _products = products,
@@ -218,7 +224,22 @@ class SalesFormCubit extends Cubit<SalesFormState> {
        _stockCheck = stockCheck,
        _save = saveDraft,
        _ensureWalkIn = ensureWalkIn,
+       _credit = credit,
        super(const SalesFormState());
+
+  final CreditEnforcer? _credit;
+
+  /// Whether the credit position of the chosen customer can be previewed.
+  bool get supportsCreditPreview => _credit != null;
+
+  /// The credit position if a sale leaving [unpaid] outstanding were posted
+  /// to [customerId]. Read-only.
+  Future<Result<CreditCheck>> previewCredit(String customerId, Money unpaid) =>
+      _credit!.preview(
+        type: PartyType.customer,
+        partyId: customerId,
+        unpaid: unpaid,
+      );
 
   final SalesRepository _sales;
   final CustomerRepository _customers;

@@ -14,7 +14,12 @@ final class LoadedImportFile {
     required this.fileName,
     required this.kind,
     required this.sheets,
+    this.templateVersions = const {},
   });
+
+  /// The layout version of each dataset that an Inventrix template guide in
+  /// this file announces (`dataset id` -> version).
+  final Map<String, int> templateVersions;
 
   /// The original file name.
   final String fileName;
@@ -36,8 +41,45 @@ final class LoadImportFile {
 
   static const Set<String> _extensions = {'csv', 'txt', 'xlsx', 'zip'};
 
+  /// Reads the dataset id and layout version written by [BuildTemplate]
+  /// into a guide sheet.
+  static Map<String, int> _versions(List<TabularData> sheets) {
+    final result = <String, int>{};
+    for (final s in sheets) {
+      String? dataset;
+      int? version;
+      for (final r in s.rows) {
+        if (r.length > 4 && r[1] == 'Template dataset') {
+          dataset = r[4];
+        } else if (r.length > 4 && r[1] == 'Template version') {
+          version = int.tryParse(r[4]);
+        }
+      }
+      if (dataset != null && version != null) {
+        result[dataset] = version;
+      }
+    }
+    return result;
+  }
+
   /// Loads [bytes] of the file called [fileName].
   Result<LoadedImportFile> call(String fileName, Uint8List bytes) {
+    final loaded = _load(fileName, bytes);
+    final file = loaded.valueOrNull;
+    if (file == null) {
+      return loaded;
+    }
+    return Result.success(
+      LoadedImportFile(
+        fileName: file.fileName,
+        kind: file.kind,
+        sheets: file.sheets,
+        templateVersions: _versions(file.sheets),
+      ),
+    );
+  }
+
+  Result<LoadedImportFile> _load(String fileName, Uint8List bytes) {
     final dot = fileName.lastIndexOf('.');
     final extension = dot < 0 ? '' : fileName.substring(dot + 1).toLowerCase();
     if (!_extensions.contains(extension)) {

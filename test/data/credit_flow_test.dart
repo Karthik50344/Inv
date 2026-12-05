@@ -11,6 +11,7 @@ import 'package:inventrix/features/credit/domain/usecases/default_credit_limits.
 import 'package:inventrix/features/credit/domain/entities/effective_credit_limit.dart';
 import 'package:inventrix/features/credit/data/repositories/drift_credit_repository.dart';
 import 'package:inventrix/features/credit/domain/entities/credit_check.dart';
+import 'package:inventrix/features/credit/data/repositories/drift_credit_report_repository.dart';
 import 'package:inventrix/features/credit/domain/entities/credit_override.dart';
 import 'package:inventrix/features/credit/domain/usecases/get_credit_exposure.dart';
 import 'package:inventrix/features/credit/presentation/bloc/posting_terms_cubit.dart';
@@ -1679,7 +1680,11 @@ void main() {
   });
 
   group('PostingTermsCubit (live credit preview)', () {
-    Future<PostingTermsCubit> terms(num total, {PartyType? type}) async {
+    Future<PostingTermsCubit> terms(
+      num total, {
+      PartyType? type,
+      bool mustPayInFull = false,
+    }) async {
       final methods = (await DriftPaymentMethodRepository(h.db).list())
           .valueOrNull!;
       final cubit = PostingTermsCubit(
@@ -1690,6 +1695,7 @@ void main() {
             : 's1',
         total: inr(total),
         methods: methods,
+        mustPayInFull: mustPayInFull,
       );
       await cubit.start();
       return cubit;
@@ -1759,6 +1765,19 @@ void main() {
       await cubit.close();
     });
 
+    test('a counter sale that must be paid in full cannot keep a rest',
+        () async {
+      final cubit = await terms(100, mustPayInFull: true);
+      expect(cubit.state.unpaidNotAllowed, isTrue);
+      expect(cubit.state.canConfirm, isFalse);
+      await cubit.setAmount('pm-cash', '60');
+      expect(cubit.state.canConfirm, isFalse);
+      await cubit.setAmount('pm-bank', '40');
+      expect(cubit.state.unpaidNotAllowed, isFalse);
+      expect(cubit.state.canConfirm, isTrue);
+      await cubit.close();
+    });
+
     test('a supplier uses the payable limit', () async {
       await limit(PartyType.supplier, 's1', '300');
       final cubit = await terms(400, type: PartyType.supplier);
@@ -1817,6 +1836,35 @@ void main() {
       final s = (await exposure(PartyType.supplier)).valueOrNull!;
       expect(s.outstanding, inr(0));
       expect(s.overLimit, isEmpty);
+    });
+  });
+
+  group('credit period figures (reports)', () {
+    test('credit sales are the unpaid part at the sale; later payments are '
+        'collections', () async {
+      final repo = DriftCreditReportRepository(h.db, h.settings);
+      final first = await sale(300); // 3,000
+      await postSaleWith(first, plan: plan([('pm-cash', 500), ('pm-bank', 500)]));
+      await postSaleWith(await sale(100), plan: plan([('pm-cash', 1000)]));
+      await postSaleWith(await sale(50)); // 500 entirely on credit
+      // the customer pays 400 later, against the first invoice
+      final open = (await summary(PartyType.customer, 'c1')).valueOrNull!;
+      final firstOpen = open.openInvoices.firstWhere((i) => i.id == first);
+      await pay(400, to: AllocationPlanner.oldestFirst([firstOpen], inr(400)));
+      final f = (await repo.periodFigures(
+        DateTime.utc(2000),
+        DateTime.utc(2100),
+      )).valueOrNull!;
+      expect(f.invoiceCount, 3);
+      expect(f.salesTotal, inr(4500));
+      expect(f.creditSales, inr(2500)); // 2,000 + 0 + 500
+      expect(f.collections, inr(2400)); // 500 + 500 + 1,000 + 400
+      // a period without invoices
+      final none = (await repo.periodFigures(
+        DateTime.utc(2000),
+        DateTime.utc(2001),
+      )).valueOrNull!;
+      expect((none.invoiceCount, none.creditSales), (0, inr(0)));
     });
   });
 }

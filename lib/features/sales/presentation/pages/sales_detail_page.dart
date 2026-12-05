@@ -262,10 +262,31 @@ class _Details extends StatelessWidget {
           total: invoice.totals.total,
           methods: state.paymentMethods,
           creditAllowed: state.walkInCreditAllowed,
+          splitAvailable: cubit.supportsPaymentTerms,
         );
-        if (choice != null) {
-          await cubit.post(walkInPaymentMethodId: choice.methodId);
+        if (choice == null) {
+          return;
         }
+        if (cubit.supportsPaymentTerms &&
+            (choice.split || choice.methodId == null)) {
+          // Split payments and credit sales go through the same dialog as
+          // registered customers (live credit check, approval when needed).
+          final terms = await showPostingTermsDialog(
+            context,
+            cubit: cubit.createTermsCubit(invoice),
+            partyType: PartyType.customer,
+            methods: state.paymentMethods,
+            title: 'Post counter sale',
+          );
+          if (terms != null) {
+            await cubit.postWithTerms(
+              plan: terms.plan,
+              override: terms.override,
+            );
+          }
+          return;
+        }
+        await cubit.post(walkInPaymentMethodId: choice.methodId);
         return;
       }
       if (cubit.supportsPaymentTerms && invoice.customerId != null) {

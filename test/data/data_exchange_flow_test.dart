@@ -4,6 +4,28 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventrix/core/database/drift_transaction_runner.dart';
+import 'package:inventrix/core/errors/failure.dart';
+import 'package:inventrix/features/categories/domain/usecases/archive_category.dart';
+import 'package:inventrix/features/categories/domain/usecases/restore_category.dart';
+import 'package:inventrix/features/credit/data/repositories/drift_credit_repository.dart';
+import 'package:inventrix/features/credit/domain/usecases/set_credit_limit.dart';
+import 'package:inventrix/features/customers/domain/usecases/archive_customer.dart';
+import 'package:inventrix/features/customers/domain/usecases/restore_customer.dart';
+import 'package:inventrix/features/data_exchange/data/adapters/classification_adapter.dart';
+import 'package:inventrix/features/data_exchange/data/adapters/payment_method_adapter.dart';
+import 'package:inventrix/features/data_exchange/data/adapters/sql_export_adapter.dart';
+import 'package:inventrix/features/payments/data/repositories/drift_payment_method_repository.dart';
+import 'package:inventrix/features/payments/domain/entities/party_type.dart';
+import 'package:inventrix/features/payments/domain/services/party_directory.dart';
+import 'package:inventrix/features/payments/domain/usecases/manage_payment_methods.dart';
+import 'package:inventrix/features/product_classification/data/repositories/drift_product_classification_repository.dart';
+import 'package:inventrix/features/product_classification/domain/usecases/classification_use_cases.dart';
+import 'package:inventrix/features/products/domain/usecases/archive_product.dart';
+import 'package:inventrix/features/products/domain/usecases/archive_unit.dart';
+import 'package:inventrix/features/products/domain/usecases/restore_product.dart';
+import 'package:inventrix/features/products/domain/usecases/restore_unit.dart';
+import 'package:inventrix/features/suppliers/domain/usecases/archive_supplier.dart';
+import 'package:inventrix/features/suppliers/domain/usecases/restore_supplier.dart';
 import 'package:inventrix/core/result/result.dart';
 import 'package:inventrix/features/categories/domain/entities/category.dart';
 import 'package:inventrix/features/categories/domain/usecases/create_category.dart';
@@ -67,6 +89,7 @@ void main() {
   late DriftAuditLogRepository audit;
   late DriftCustomerRepository customers;
   late DriftSupplierRepository suppliers;
+  late DriftCreditRepository credits;
   const codec = ArchiveSpreadsheetCodec();
 
   Future<int> count(String table) async {
@@ -119,6 +142,17 @@ void main() {
     customers = DriftCustomerRepository(h.db, h.settings);
     suppliers = DriftSupplierRepository(h.db, h.settings);
     history = DriftDataExchangeHistoryRepository(h.db);
+    credits = DriftCreditRepository(h.db, h.settings);
+    final setLimit = SetCreditLimit(
+      credits: credits,
+      parties: PartyDirectory(customers: customers, suppliers: suppliers),
+      settings: h.settings,
+      audit: audit,
+      transactions: tx,
+      ids: ids,
+      clock: clock,
+    );
+    final classRepo = DriftProductClassificationRepository(h.db);
     final validator = ProductValidator(
       products: h.products,
       categories: h.categories,
@@ -131,11 +165,15 @@ void main() {
         categories: h.categories,
         create: CreateCategory(repository: h.categories, ids: ids, clock: clock),
         update: UpdateCategory(repository: h.categories, clock: clock),
+        archive: ArchiveCategory(repository: h.categories, clock: clock),
+        restore: RestoreCategory(repository: h.categories, clock: clock),
       ),
       UnitAdapter(
         units: h.units,
         create: CreateUnit(repository: h.units, ids: ids, clock: clock),
         update: UpdateUnit(repository: h.units, clock: clock),
+        archive: ArchiveUnit(repository: h.units, clock: clock),
+        restore: RestoreUnit(repository: h.units, clock: clock),
       ),
       ProductAdapter(
         products: h.products,
@@ -159,8 +197,48 @@ void main() {
           transactions: tx,
           ids: ids,
         ),
+        archive: ArchiveProduct(products: h.products, clock: clock),
+        restore: RestoreProduct(products: h.products, clock: clock),
         settings: h.settings,
       ),
+      ClassificationAdapter(
+        products: h.products,
+        classifications: classRepo,
+        add: AddProductClassification(
+          repository: classRepo,
+          ids: ids,
+          clock: clock,
+          audit: audit,
+          transactions: tx,
+        ),
+        update: UpdateProductClassification(
+          repository: classRepo,
+          clock: clock,
+          ids: ids,
+          audit: audit,
+          transactions: tx,
+        ),
+        setPrimary: SetPrimaryProductClassification(
+          classRepo,
+          clock: clock,
+          ids: ids,
+          audit: audit,
+          transactions: tx,
+        ),
+      ),
+      PaymentMethodAdapter(
+        methods: DriftPaymentMethodRepository(h.db),
+        create: CreatePaymentMethod(
+          methods: DriftPaymentMethodRepository(h.db),
+          ids: ids,
+          clock: clock,
+        ),
+        setArchived: SetPaymentMethodArchived(
+          methods: DriftPaymentMethodRepository(h.db),
+          clock: clock,
+        ),
+      ),
+      ...transactionExportAdapters(h.db, h.settings),
       _party(
         'customers',
         () async {
@@ -197,8 +275,13 @@ void main() {
           clock: clock,
         ),
         h,
+        archive: (id) => ArchiveCustomer(repository: customers, clock: clock)(id),
+        restore: (id) => RestoreCustomer(repository: customers, clock: clock)(id),
+        creditType: PartyType.customer,
+        credits: credits,
+        setLimit: setLimit,
       ),
-      _supplierParty(suppliers, ids, clock, h),
+      _supplierParty(suppliers, ids, clock, h, credits, setLimit),
     ]);
     exporter = ExportData(
       registry: registry,
@@ -558,17 +641,16 @@ void main() {
       expect(p.rows.single.issues.any((i) => i.code == 'duplicate_key'), isTrue);
     });
 
-    test('stock, tax classification and status columns are never imported',
-        () async {
+    test('stock and currency columns are never imported', () async {
       final p = await planOf(
         'products',
-        'sku,quantity,status,currency,selling_price\nSKU-1,999,archived,INR,11\n',
+        'sku,quantity,currency,selling_price\nSKU-1,999,INR,11\n',
       );
       final r = p.rows.single;
       expect(r.changes.map((c) => c.field), ['selling_price']);
       await commit(p);
-      expect((await h.products.getById('p1')).valueOrNull!.isArchived, isFalse);
       expect(await count('inventory_balances'), 0);
+      expect(await count('stock_movements'), 0);
     });
 
     test('a file in another currency is refused', () async {
@@ -814,6 +896,222 @@ void main() {
     });
   });
 
+
+  group('status: archive and restore through import', () {
+    test('a product is archived, restored and an empty status keeps it',
+        () async {
+      var p = await planOf('products', 'sku,status\nSKU-1,archived\n');
+      expect(p.rows.single.changes.single.after, 'archived');
+      await commit(p);
+      expect((await h.products.getById('p1')).valueOrNull!.isArchived, isTrue);
+      p = await planOf('products', 'sku,status,selling_price\nSKU-1,,12\n');
+      expect(p.rows.single.values['status'], 'archived'); // kept
+      p = await planOf('products', 'sku,status\nSKU-1,active\n');
+      await commit(p);
+      expect((await h.products.getById('p1')).valueOrNull!.isArchived, isFalse);
+    });
+
+    test('a new record can be created archived; bad status is refused',
+        () async {
+      final p = await planOf(
+        'categories',
+        'name,status\nOld range,archived\nBad,maybe\n',
+      );
+      expect(p.rows[1].issues.first.field, 'status');
+      await commit(p, {2});
+      final all = (await h.categories.search(includeArchived: true)).valueOrNull!;
+      expect(all.firstWhere((c) => c.name == 'Old range').isArchived, isTrue);
+    });
+
+    test('the status of the exported file round-trips', () async {
+      final csv = await exportCsv('products');
+      expect(csv, contains('archived')); // p3
+      final p = await planOf('products', csv);
+      expect(p.rows.every((r) => r.action == RowAction.unchanged), isTrue);
+    });
+  });
+
+  group('credit limits of customers and suppliers', () {
+    test('a limit is set, changed and cleared through the credit use case',
+        () async {
+      var p = await planOf('customers', 'id,credit_limit\ncu2,5000\n');
+      expect(p.rows.single.action, RowAction.update);
+      await commit(p);
+      expect(
+        (await credits.limitOf(PartyType.customer, 'cu2')).valueOrNull,
+        inr(5000),
+      );
+      p = await planOf('customers', 'id,credit_limit\ncu2,[clear]\n');
+      await commit(p);
+      expect(
+        (await credits.limitOf(PartyType.customer, 'cu2')).valueOrNull,
+        isNull,
+      );
+    });
+
+    test('unlimited credit, and a limit together with it is refused', () async {
+      final bad = await planOf(
+        'customers',
+        'id,credit_limit,credit_unlimited\ncu2,100,yes\n',
+      );
+      expect(bad.rows.single.issues.first.code, 'conflict');
+      final ok = await planOf('customers', 'id,credit_unlimited\ncu2,yes\n');
+      await commit(ok);
+      expect(
+        (await credits.isUnlimited(PartyType.customer, 'cu2')).valueOrNull,
+        isTrue,
+      );
+    });
+
+    test('invalid limits are refused and balances stay protected', () async {
+      final p = await planOf(
+        'customers',
+        'id,credit_limit,opening_balance\ncu1,abc,99999\ncu2,-5,0\n',
+      );
+      expect(p.rows.every((r) => r.action == RowAction.invalid), isTrue);
+      expect(p.rows.first.issues.first.field, 'credit_limit');
+      final c = (await customers.getById('cu1')).valueOrNull!;
+      expect(c.openingBalance, inr(250));
+    });
+
+    test('suppliers use the payable limit', () async {
+      await planOf('suppliers', 'name\nAcme\n').then(commit);
+      final id = (await suppliers.search(includeArchived: true))
+          .valueOrNull!
+          .single
+          .id;
+      final p = await planOf(
+        'suppliers',
+        'id,name,credit_limit\n$id,Acme,2500\n',
+      );
+      await commit(p);
+      expect(
+        (await credits.limitOf(PartyType.supplier, id)).valueOrNull,
+        inr(2500),
+      );
+      expect(await exportCsv('suppliers'), contains('2500.00'));
+    });
+  });
+
+  group('payment methods', () {
+    test('add, archive and restore; renaming is refused', () async {
+      var p = await planOf('payment_methods', 'name\nUPI\n');
+      await commit(p);
+      final upi = (await DriftPaymentMethodRepository(h.db).list(includeArchived: true))
+          .valueOrNull!
+          .firstWhere((m) => m.name == 'UPI');
+      p = await planOf('payment_methods', 'id,name,status\n${upi.id},UPI,archived\n');
+      await commit(p);
+      expect(
+        (await DriftPaymentMethodRepository(h.db).getById(upi.id)).valueOrNull!.isArchived,
+        isTrue,
+      );
+      final rename = await planOf('payment_methods', 'id,name\n${upi.id},Pay\n');
+      expect(rename.rows.single.issues.first.code, 'not_supported');
+      expect(await exportCsv('payment_methods'), contains('Cash'));
+    });
+  });
+
+  group('product classifications (HSN/SAC)', () {
+    test('create by SKU, round trip unchanged, update description', () async {
+      var p = await planOf(
+        'classifications',
+        'product_sku,system,code,type,description,is_primary\n'
+        'SKU-1,hsn,0808.10,goods,Fresh apples,yes\n',
+      );
+      expect(p.rows.single.action, RowAction.create);
+      expect(p.rows.single.values['code'], '080810');
+      await commit(p);
+      final csv = await exportCsv('classifications');
+      expect(csv, contains('080810'));
+      p = await planOf('classifications', csv);
+      expect(p.rows.single.action, RowAction.unchanged);
+      p = await planOf(
+        'classifications',
+        'product_sku,system,code,type,description\n'
+        'SKU-1,hsn,080810,goods,Premium apples\n',
+      );
+      expect(p.rows.single.action, RowAction.update);
+      expect(p.rows.single.changes.single.field, 'description');
+    });
+
+    test('unknown product, wrong type and a move are refused', () async {
+      final p = await planOf(
+        'classifications',
+        'product_sku,system,code,type\n'
+        'NOPE,hsn,080810,goods\n'
+        'SKU-1,sac,998314,goods\n',
+      );
+      expect(p.rows[0].issues.first.code, 'unknown_product');
+      expect(p.rows[1].action, RowAction.invalid); // SAC is for services
+    });
+  });
+
+  group('layout version and dates', () {
+    test('a template of another layout version is refused', () async {
+      final (_, _, data) = template('products', ExportFormat.xlsx).valueOrNull!;
+      final sheets = codec.readWorkbook(data).valueOrNull!;
+      final guide = sheets.last;
+      final changed = TabularData(
+        name: guide.name,
+        headers: guide.headers,
+        rows: [
+          for (final r in guide.rows)
+            r[1] == 'Template version' ? [...r.sublist(0, 4), '2', r[5]] : r,
+        ],
+      );
+      final file = loader(
+        'old.xlsx',
+        codec.writeWorkbook([sheets.first, changed]),
+      ).valueOrNull!;
+      expect(file.templateVersions['products'], 2);
+      final plan = (await planner(
+        datasetId: 'products',
+        table: file.sheets.first,
+        mapping: const ColumnMapping({}),
+        mode: ImportMode.addAndUpdate,
+        templateVersion: file.templateVersions['products'],
+      )).valueOrNull!;
+      expect(plan.fileIssues.single.code, 'layout_version');
+      expect(plan.rows, isEmpty);
+    });
+
+    test('the current template version is accepted', () async {
+      final (_, _, data) = template('products', ExportFormat.xlsx).valueOrNull!;
+      final file = loader('t.xlsx', data).valueOrNull!;
+      expect(file.templateVersions, {'products': 1});
+    });
+  });
+
+  group('transaction exports are export only', () {
+    test('every transaction dataset exports (header only when empty)', () async {
+      for (final id in [
+        'sales_invoices',
+        'purchase_invoices',
+        'sales_returns',
+        'purchase_returns',
+        'payments',
+        'expenses',
+        'stock_movements',
+      ]) {
+        final t = loader('x.csv', bytes(await exportCsv(id))).valueOrNull!.sheets.single;
+        expect(t.headers.first, 'id', reason: id);
+        expect(t.rows, isEmpty, reason: id);
+      }
+    });
+
+    test('they cannot be imported and have no template', () async {
+      final r = await planner(
+        datasetId: 'payments',
+        table: const TabularData(name: 'x', headers: ['id'], rows: []),
+        mapping: const ColumnMapping({}),
+        mode: ImportMode.addAndUpdate,
+      );
+      expect(r.failureOrNull, isA<ValidationFailure>());
+      expect(template('payments', ExportFormat.xlsx).isFailure, isTrue);
+    });
+  });
+
   group('schema', () {
     test('the history table exists with its checks', () async {
       expect(await count('data_exchange_history'), 0);
@@ -834,8 +1132,18 @@ PartyAdapter _party(
   Future<Result<List<PartyView>>> Function() load,
   CreateCustomer create,
   UpdateCustomer update,
-  DataHarness h,
-) => PartyAdapter(
+  DataHarness h, {
+  required Future<Result<void>> Function(String) archive,
+  required Future<Result<void>> Function(String) restore,
+  required PartyType creditType,
+  required DriftCreditRepository credits,
+  required SetCreditLimit setLimit,
+}) => PartyAdapter(
+  archive: archive,
+  restore: restore,
+  creditType: creditType,
+  credits: credits,
+  setCreditLimit: setLimit,
   spec: partyDatasetSpec(id: id, label: id, description: id),
   settings: h.settings,
   load: load,
@@ -858,6 +1166,8 @@ PartyAdapter _supplierParty(
   SequentialIds ids,
   FakeClock clock,
   DataHarness h,
+  DriftCreditRepository credits,
+  SetCreditLimit setLimit,
 ) {
   final create = CreateSupplier(
     repository: suppliers,
@@ -871,6 +1181,11 @@ PartyAdapter _supplierParty(
     clock: clock,
   );
   return PartyAdapter(
+    archive: (id) => ArchiveSupplier(repository: suppliers, clock: clock)(id),
+    restore: (id) => RestoreSupplier(repository: suppliers, clock: clock)(id),
+    creditType: PartyType.supplier,
+    credits: credits,
+    setCreditLimit: setLimit,
     spec: partyDatasetSpec(id: 'suppliers', label: 'Suppliers', description: 's'),
     settings: h.settings,
     load: () async {

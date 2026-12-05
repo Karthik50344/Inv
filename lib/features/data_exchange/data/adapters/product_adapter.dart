@@ -13,7 +13,9 @@ import 'package:inventrix/features/products/domain/entities/unit_of_measure.dart
 import 'package:inventrix/features/products/domain/repositories/product_repository.dart';
 import 'package:inventrix/features/products/domain/repositories/unit_repository.dart';
 import 'package:inventrix/features/products/domain/services/product_validator.dart';
+import 'package:inventrix/features/products/domain/usecases/archive_product.dart';
 import 'package:inventrix/features/products/domain/usecases/create_product.dart';
+import 'package:inventrix/features/products/domain/usecases/restore_product.dart';
 import 'package:inventrix/features/products/domain/usecases/update_product.dart';
 import 'package:inventrix/features/settings/domain/entities/tax_rate.dart';
 import 'package:inventrix/features/settings/domain/repositories/settings_repository.dart';
@@ -35,6 +37,8 @@ final class ProductAdapter implements DatasetAdapter {
     required ProductValidator validator,
     required CreateProduct create,
     required UpdateProduct update,
+    required ArchiveProduct archive,
+    required RestoreProduct restore,
     required SettingsRepository settings,
   }) : _products = products,
        _categories = categories,
@@ -43,6 +47,8 @@ final class ProductAdapter implements DatasetAdapter {
        _validator = validator,
        _create = create,
        _update = update,
+       _archive = archive,
+       _restore = restore,
        _settings = settings;
 
   final ProductRepository _products;
@@ -52,6 +58,8 @@ final class ProductAdapter implements DatasetAdapter {
   final ProductValidator _validator;
   final CreateProduct _create;
   final UpdateProduct _update;
+  final ArchiveProduct _archive;
+  final RestoreProduct _restore;
   final SettingsRepository _settings;
 
   String? _currency;
@@ -172,8 +180,9 @@ final class ProductAdapter implements DatasetAdapter {
         key: 'status',
         label: 'Status',
         kind: FieldKind.text,
-        importable: false,
-        help: 'Reference only: active or archived.',
+        example: 'active',
+        help: 'active or archived. Empty keeps the current status. Stock is '
+            'never changed by an import.',
       ),
     ],
   );
@@ -371,6 +380,13 @@ final class ProductAdapter implements DatasetAdapter {
     if (unitSymbol.isEmpty) {
       bad('unit', 'required', 'Unit is required.');
     }
+    final status = canonicalStatus(
+      values['status'] ?? '',
+      fallback: existing?.values['status'] ?? 'active',
+    );
+    if (status == null) {
+      issues.add(invalidStatusIssue);
+    }
     if (issues.isNotEmpty) {
       return RowCheck(issues: issues, canonical: values);
     }
@@ -428,9 +444,7 @@ final class ProductAdapter implements DatasetAdapter {
         'tax_rate': taxName.isEmpty ? '' : _taxName(fields.taxRateId),
         'reorder_level': fields.reorderLevel.toDecimalString(),
         'currency': fields.sellingPrice.currencyCode,
-        'status': existing == null
-            ? 'active'
-            : (existing.values['status'] ?? 'active'),
+        'status': status ?? 'active',
       },
     );
   }
@@ -506,16 +520,36 @@ final class ProductAdapter implements DatasetAdapter {
   Future<Result<String>> create(Map<String, String> values) async {
     final result = await _create(_draftFor(values, null));
     final product = result.valueOrNull;
-    return product == null
-        ? Result.failure(result.failureOrNull!)
-        : Result.success(product.id);
+    if (product == null) {
+      return Result.failure(result.failureOrNull!);
+    }
+    if (values['status'] == 'archived') {
+      final done = await _archive(product.id);
+      if (done.isFailure) {
+        return Result.failure(done.failureOrNull!);
+      }
+    }
+    return Result.success(product.id);
   }
 
   @override
   Future<Result<void>> update(String id, Map<String, String> values) async {
+    final wantArchived = values['status'] == 'archived';
+    final wasArchived = _byId[id]?.isArchived ?? false;
+    if (!wantArchived && wasArchived) {
+      // restore first: an archived product may not be edited
+      final restored = await _restore(id);
+      if (restored.isFailure) {
+        return restored;
+      }
+    }
     final result = await _update(id, _draftFor(values, _byId[id]));
-    return result.isFailure
-        ? Result.failure(result.failureOrNull!)
-        : const Result.success(null);
+    if (result.isFailure) {
+      return Result.failure(result.failureOrNull!);
+    }
+    if (wantArchived && !wasArchived) {
+      return _archive(id);
+    }
+    return const Result.success(null);
   }
 }
