@@ -18,6 +18,14 @@ import 'package:inventrix/features/audit/presentation/pages/audit_event_page.dar
 import 'package:inventrix/features/audit/presentation/pages/audit_integrity_page.dart';
 import 'package:inventrix/features/audit/presentation/pages/audit_log_page.dart';
 import 'package:inventrix/features/auditor_exports/domain/usecases/generate_auditor_export.dart';
+import 'package:inventrix/features/data_exchange/domain/services/dataset_registry.dart';
+import 'package:inventrix/features/data_exchange/presentation/bloc/data_center_cubit.dart';
+import 'package:inventrix/features/data_exchange/presentation/bloc/data_export_cubit.dart';
+import 'package:inventrix/features/data_exchange/presentation/bloc/data_import_cubit.dart';
+import 'package:inventrix/features/data_exchange/presentation/pages/data_center_page.dart';
+import 'package:inventrix/features/data_exchange/presentation/pages/data_export_page.dart';
+import 'package:inventrix/features/data_exchange/presentation/pages/data_history_page.dart';
+import 'package:inventrix/features/data_exchange/presentation/pages/data_import_page.dart';
 import 'package:inventrix/features/auditor_exports/presentation/bloc/export_history_cubit.dart';
 import 'package:inventrix/features/auditor_exports/presentation/bloc/export_wizard_cubit.dart';
 import 'package:inventrix/features/auditor_exports/presentation/pages/export_detail_page.dart';
@@ -147,6 +155,7 @@ abstract final class AppRouter {
     RouteNames.expenses,
     RouteNames.reports,
     RouteNames.backup,
+    RouteNames.data,
     RouteNames.audit,
     RouteNames.tax,
     RouteNames.settings,
@@ -607,6 +616,49 @@ abstract final class AppRouter {
                               ),
                             ),
                           ],
+                        ),
+                      ],
+                    ),
+                    GoRoute(
+                      path: 'data',
+                      name: RouteNames.data,
+                      builder: (context, state) => BlocProvider(
+                        create: (_) => di<DataCenterCubit>()..load(),
+                        child: DataCenterPage(
+                          datasets: [
+                            for (final a in di<DatasetRegistry>().adapters)
+                              a.spec,
+                          ],
+                        ),
+                      ),
+                      routes: [
+                        GoRoute(
+                          path: 'export',
+                          name: RouteNames.dataExport,
+                          builder: (context, state) => BlocProvider(
+                            create: (_) => di<DataExportCubit>(),
+                            child: DataExportPage(
+                              registry: di<DatasetRegistry>(),
+                            ),
+                          ),
+                        ),
+                        GoRoute(
+                          path: 'import',
+                          name: RouteNames.dataImport,
+                          builder: (context, state) => BlocProvider(
+                            create: (_) => di<DataImportCubit>(),
+                            child: DataImportPage(
+                              registry: di<DatasetRegistry>(),
+                            ),
+                          ),
+                        ),
+                        GoRoute(
+                          path: 'history',
+                          name: RouteNames.dataHistory,
+                          builder: (context, state) => BlocProvider(
+                            create: (_) => di<DataCenterCubit>()..load(),
+                            child: const DataHistoryPage(),
+                          ),
                         ),
                       ],
                     ),

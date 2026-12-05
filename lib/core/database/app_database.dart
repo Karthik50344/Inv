@@ -57,7 +57,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Current schema version. Increment with every schema change and add a
   /// migration step plus a migration test.
-  static const int currentSchemaVersion = 16;
+  static const int currentSchemaVersion = 17;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -90,6 +90,9 @@ class AppDatabase extends _$AppDatabase {
         await customStatement(statement);
       }
       await _addMissingColumns(kCreditUnlimitedColumnsV16);
+      for (final statement in kSchemaExtraStatementsV17) {
+        await customStatement(statement);
+      }
       await _seedPaymentMethods();
       await _seedExpenseCategories();
       await _seedDefaultSettings();
@@ -225,6 +228,11 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 16) {
         await _addMissingColumns(kCreditUnlimitedColumnsV16);
+      }
+      if (from < 17) {
+        for (final statement in kSchemaExtraStatementsV17) {
+          await customStatement(statement);
+        }
       }
     },
     beforeOpen: (details) async {

@@ -129,6 +129,15 @@ const List<MoreDestination> moreDestinations = [
     subtitle: 'Export and restore your data',
   ),
   MoreDestination(
+    name: RouteNames.data,
+    path: RoutePaths.data,
+    title: 'Import & Export',
+    icon: Icons.import_export,
+    phase: 13,
+    group: MoreGroup.system,
+    subtitle: 'Edit your data in Excel or CSV',
+  ),
+  MoreDestination(
     name: RouteNames.tax,
     path: RoutePaths.taxSettings,
     title: 'Tax settings',

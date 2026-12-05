@@ -550,3 +550,30 @@ kCreditUnlimitedColumnsV16 = [
     'INTEGER NOT NULL DEFAULT 0 CHECK (credit_limit_unlimited IN (0, 1))',
   ),
 ];
+
+/// Schema 17: history of imports and exports (Import & Export Center). Raw
+/// SQL like the other extras; only a summary and the error report are kept,
+/// never the imported file.
+const List<String> kSchemaExtraStatementsV17 = [
+  '''
+CREATE TABLE IF NOT EXISTS data_exchange_history (
+  id TEXT NOT NULL PRIMARY KEY,
+  kind TEXT NOT NULL CHECK (kind IN ('import', 'export')),
+  datasets TEXT NOT NULL,
+  file_name TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('completed', 'failed')),
+  started_at INTEGER NOT NULL,
+  finished_at INTEGER NOT NULL,
+  mode TEXT,
+  format TEXT,
+  total_rows INTEGER NOT NULL DEFAULT 0 CHECK (total_rows >= 0),
+  inserted INTEGER NOT NULL DEFAULT 0 CHECK (inserted >= 0),
+  updated INTEGER NOT NULL DEFAULT 0 CHECK (updated >= 0),
+  skipped INTEGER NOT NULL DEFAULT 0 CHECK (skipped >= 0),
+  failed INTEGER NOT NULL DEFAULT 0 CHECK (failed >= 0),
+  message TEXT,
+  report TEXT
+)''',
+  'CREATE INDEX IF NOT EXISTS idx_data_exchange_history_kind_finished '
+      'ON data_exchange_history (kind, finished_at)',
+];

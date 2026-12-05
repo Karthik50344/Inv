@@ -643,4 +643,40 @@ void main() {
     expect(bad, isA<ValidationFailure>());
     await db.close();
   });
+
+  test('upgrading 16 -> 17 adds the import/export history, keeps data', () async {
+    var db = AppDatabase(NativeDatabase(file));
+    await db.initialize();
+    await insertCustomer(db, 'c1');
+    // Simulate a version-16 database: no history table yet.
+    await db.customStatement('DROP TABLE data_exchange_history');
+    await db.customStatement('PRAGMA user_version = 16');
+    await db.close();
+
+    db = AppDatabase(NativeDatabase(file));
+    await db.initialize();
+    final customers = await db
+        .customSelect('SELECT COUNT(*) AS n FROM customers')
+        .getSingle();
+    expect(customers.read<int>('n'), greaterThan(0));
+    await db.customStatement(
+      "INSERT INTO data_exchange_history (id, kind, datasets, file_name, "
+      "status, started_at, finished_at) "
+      "VALUES ('h1', 'import', 'products', 'f.csv', 'completed', 1, 2)",
+    );
+    final rows = await db
+        .customSelect('SELECT inserted, failed FROM data_exchange_history')
+        .getSingle();
+    expect(rows.read<int>('inserted'), 0);
+    // Only the two kinds and two statuses are accepted.
+    final bad = await failureOf(
+      () => db.customStatement(
+        "INSERT INTO data_exchange_history (id, kind, datasets, file_name, "
+        "status, started_at, finished_at) "
+        "VALUES ('h2', 'sync', 'x', 'f', 'completed', 1, 2)",
+      ),
+    );
+    expect(bad, isA<ValidationFailure>());
+    await db.close();
+  });
 }
