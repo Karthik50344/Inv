@@ -1,18 +1,19 @@
+
 name: Release APK
 
-# Runs when you push a tag such as v1.0.0 (or v1.0.0-beta.1 for a pre-release).
+# Runs when you push a tag such as v1.0.0
 on:
   push:
     tags:
       - 'v*'
 
 permissions:
-  contents: write # needed to create the GitHub release
+  contents: write
 
 jobs:
   build-release:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
 
     steps:
       - name: Check out code
@@ -31,70 +32,109 @@ jobs:
           channel: stable
           cache: true
 
-      # Tag v1.2.3 -> version name 1.2.3. The build number is the run number,
-      # so every release gets a higher Android versionCode.
+      # Cache Gradle dependencies between workflow runs.
+      - name: Set up Gradle caching
+        uses: gradle/actions/setup-gradle@v4
+
+      # Extract version from Git tag.
+      # Example: v1.2.3 -> 1.2.3
       - name: Read version from tag
         id: version
+        shell: bash
         run: |
           TAG="${GITHUB_REF_NAME}"
           echo "name=${TAG#v}" >> "$GITHUB_OUTPUT"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
 
-      # Optional: only runs when the signing secrets exist (see notes below).
+      # Configure release signing if secrets are available.
       - name: Set up release signing
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        shell: bash
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
+            if [ -z "$KEYSTORE_PASSWORD" ] || \
+               [ -z "$KEY_ALIAS" ] || \
+               [ -z "$KEY_PASSWORD" ]; then
+              echo "::error::Incomplete Android signing secrets."
+              exit 1
+            fi
+
+            mkdir -p android/app
+
+            echo "$KEYSTORE_BASE64" | base64 --decode \
+              > android/app/upload-keystore.jks
+
             {
               echo "storePassword=$KEYSTORE_PASSWORD"
               echo "keyPassword=$KEY_PASSWORD"
               echo "keyAlias=$KEY_ALIAS"
               echo "storeFile=upload-keystore.jks"
             } > android/key.properties
+
             echo "Release signing configured."
           else
-            echo "No signing secrets found; building with the project's default signing."
+            echo "No signing secrets found."
+            echo "Using the project's default signing configuration."
           fi
 
       - name: Get dependencies
         run: flutter pub get
 
-      # Gradle downloads its plugins from Maven Central, which sometimes
-      # answers GitHub's shared runners with "429 Too Many Requests". That is
-      # temporary, so only download/network failures are retried, waiting
-      # longer each time. A real compile error fails straight away.
+      # Retry only temporary network/download failures.
+      # Compilation and configuration errors fail immediately.
       - name: Build release APK
+        shell: bash
         run: |
           set -o pipefail
-          for attempt in 1 2 3 4; do
-            if flutter build apk --release \
-                 --build-name=${{ steps.version.outputs.name }} \
-                 --build-number=${{ github.run_number }} 2>&1 | tee build.log; then
+
+          MAX_ATTEMPTS=4
+
+          for attempt in $(seq 1 $MAX_ATTEMPTS); do
+            echo "Build attempt $attempt of $MAX_ATTEMPTS"
+
+            if flutter build apk \
+              --release \
+              --no-pub \
+              --build-name="${{ steps.version.outputs.name }}" \
+              --build-number="${{ github.run_number }}" \
+              2>&1 | tee build.log; then
+
+              echo "APK build successful."
               exit 0
             fi
-            if ! grep -qE 'status code 429|Could not (GET|resolve|HEAD)|Connection (reset|timed out)|Read timed out' build.log; then
-              echo "::error::Build failed (not a download problem), not retrying."
+
+            if ! grep -qiE \
+              '429|Could not GET|Could not HEAD|Connection reset|Connection timed out|Read timed out|timed out' \
+              build.log; then
+
+              echo "::error::Build failed due to a non-network error."
               exit 1
             fi
-            if [ "$attempt" -lt 4 ]; then
-              wait=$((attempt * 60))
-              echo "::warning::Download failed on attempt $attempt. Retrying in ${wait}s..."
-              sleep "$wait"
+
+            if [ "$attempt" -lt "$MAX_ATTEMPTS" ]; then
+              WAIT=$((60 * (2 ** (attempt - 1))))
+
+              echo "::warning::Temporary download failure."
+              echo "Retrying in ${WAIT} seconds..."
+
+              sleep "$WAIT"
             fi
           done
-          echo "::error::Build failed after 4 attempts."
+
+          echo "::error::Build failed after $MAX_ATTEMPTS attempts."
           exit 1
 
       - name: Name the APK
+        shell: bash
         run: |
           mkdir -p dist
+
           cp build/app/outputs/flutter-apk/app-release.apk \
-             "dist/Inventrix-${{ steps.version.outputs.tag }}.apk"
+            "dist/Inventrix-${{ steps.version.outputs.tag }}.apk"
 
       - name: Create GitHub release
         uses: softprops/action-gh-release@v2
@@ -102,5 +142,4 @@ jobs:
           name: Inventrix ${{ steps.version.outputs.tag }}
           files: dist/Inventrix-${{ steps.version.outputs.tag }}.apk
           generate_release_notes: true
-          # Tags with a dash (v1.0.0-beta.1) are marked as pre-releases.
           prerelease: ${{ contains(github.ref_name, '-') }}
