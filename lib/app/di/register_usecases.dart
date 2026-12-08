@@ -1,5 +1,6 @@
 import 'package:inventrix/features/credit/domain/repositories/credit_defaults_repository.dart';
 import 'package:inventrix/features/credit/domain/services/credit_enforcer.dart';
+import 'package:inventrix/features/sales/domain/services/invoice_extras.dart';
 import 'package:inventrix/features/credit/domain/repositories/credit_report_repository.dart';
 import 'package:inventrix/features/credit/domain/usecases/get_credit_exposure.dart';
 import 'package:inventrix/features/credit/domain/usecases/get_credit_period_figures.dart';
@@ -674,6 +675,10 @@ void registerUseCases(GetIt g) {
             '${const MoneyFormatter().format(money, withSymbol: false)}',
         formatDate: formatDocumentDate,
         logos: g<LogoStorage>(),
+        extras: InvoiceExtras(
+          customers: g<CustomerRepository>(),
+          settlements: g<GetOpenInvoices>(),
+        ),
       ),
     )
     ..registerLazySingleton(

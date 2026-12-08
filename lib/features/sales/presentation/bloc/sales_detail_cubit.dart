@@ -5,6 +5,9 @@ import 'package:inventrix/features/payments/domain/entities/payment_method.dart'
 import 'package:inventrix/features/payments/domain/repositories/payment_method_repository.dart';
 import 'package:inventrix/features/sales/domain/usecases/post_walk_in_sale.dart';
 import 'package:inventrix/features/credit/domain/entities/credit_override.dart';
+import 'package:inventrix/features/sales/domain/services/invoice_extras.dart';
+import 'package:inventrix/features/sales/domain/services/invoice_layout.dart';
+import 'package:inventrix/features/settings/domain/entities/business_profile.dart';
 import 'package:inventrix/features/credit/domain/services/credit_enforcer.dart';
 import 'package:inventrix/features/credit/presentation/bloc/posting_terms_cubit.dart';
 import 'package:inventrix/features/payments/domain/entities/party_type.dart';
@@ -34,7 +37,15 @@ final class SalesDetailState extends Equatable {
     this.message,
     this.paymentMethods = const [],
     this.walkInCreditAllowed = false,
+    this.customerInfo,
+    this.business,
   });
+
+  /// Customer address, phone and tax id as they are today (for display).
+  final InvoiceCustomerInfo? customerInfo;
+
+  /// The business details printed on the invoice.
+  final BusinessProfile? business;
 
   /// Load status.
   final DetailStatus status;
@@ -69,6 +80,8 @@ final class SalesDetailState extends Equatable {
     String? message,
     List<PaymentMethod>? paymentMethods,
     bool? walkInCreditAllowed,
+    InvoiceCustomerInfo? customerInfo,
+    BusinessProfile? business,
   }) => SalesDetailState(
     status: status ?? this.status,
     invoice: invoice ?? this.invoice,
@@ -77,6 +90,8 @@ final class SalesDetailState extends Equatable {
     message: message,
     paymentMethods: paymentMethods ?? this.paymentMethods,
     walkInCreditAllowed: walkInCreditAllowed ?? this.walkInCreditAllowed,
+    customerInfo: customerInfo ?? this.customerInfo,
+    business: business ?? this.business,
   );
 
   @override
@@ -88,6 +103,8 @@ final class SalesDetailState extends Equatable {
     message,
     paymentMethods,
     walkInCreditAllowed,
+    customerInfo,
+    business,
   ];
 }
 
@@ -106,7 +123,9 @@ class SalesDetailCubit extends Cubit<SalesDetailState> {
     WalkInCreditPolicy? walkInPolicy,
     PostSaleWithPayments? postWithPayments,
     CreditEnforcer? credit,
+    InvoiceExtras extras = const InvoiceExtras(),
   }) : _sales = sales,
+       _extras = extras,
        _settings = settings,
        _transition = transition,
        _post = post,
@@ -130,6 +149,7 @@ class SalesDetailCubit extends Cubit<SalesDetailState> {
   final WalkInCreditPolicy? _walkInPolicy;
   final PostSaleWithPayments? _postWithPayments;
   final CreditEnforcer? _credit;
+  final InvoiceExtras _extras;
   String? _id;
 
   /// Whether a sale to a registered customer can be posted with payments
@@ -192,6 +212,23 @@ class SalesDetailCubit extends Cubit<SalesDetailState> {
       ),
     );
     await _loadWalkInOptions();
+    await _loadPrintDetails();
+  }
+
+  /// Loads what the page shows besides the stored invoice: the business
+  /// profile and the customer's current address / tax id. Failures leave
+  /// those blocks out.
+  Future<void> _loadPrintDetails() async {
+    final invoice = state.invoice;
+    if (invoice == null) {
+      return;
+    }
+    final business = (await _settings.getBusinessProfile()).valueOrNull;
+    final customer = await _extras.customerOf(invoice);
+    if (isClosed) {
+      return;
+    }
+    emit(state.copyWith(business: business, customerInfo: customer));
   }
 
   /// Submits the draft for approval.

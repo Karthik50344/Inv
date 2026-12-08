@@ -134,6 +134,27 @@ class _SalesLineSheetState extends State<SalesLineSheet> {
     });
   }
 
+  /// Catalogues larger than this get a search box.
+  static const int _searchFrom = 12;
+
+  String _query = '';
+
+  /// Products matching the search; the chosen product always stays listed.
+  List<Product> get _matching {
+    final needle = _query.trim().toLowerCase();
+    if (needle.isEmpty || widget.products.length <= _searchFrom) {
+      return widget.products;
+    }
+    return [
+      for (final p in widget.products)
+        if (p.id == _productId ||
+            p.name.toLowerCase().contains(needle) ||
+            p.sku.toLowerCase().contains(needle) ||
+            (p.barcode ?? '').toLowerCase().contains(needle))
+          p,
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final product = _product;
@@ -156,6 +177,19 @@ class _SalesLineSheetState extends State<SalesLineSheet> {
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: AppDimensions.spaceMd),
+            // With a big catalogue the list is searched by name, SKU or
+            // barcode; small catalogues keep the plain choice.
+            if (widget.products.length > _searchFrom)
+              gap(
+                TextField(
+                  key: const Key('line_product_search'),
+                  decoration: const InputDecoration(
+                    labelText: 'Search product (name, SKU or barcode)',
+                    prefixIcon: Icon(Icons.search),
+                  ),
+                  onChanged: (text) => setState(() => _query = text),
+                ),
+              ),
             gap(
               DropdownButtonFormField<String>(
                 key: const Key('line_product'),
@@ -164,9 +198,13 @@ class _SalesLineSheetState extends State<SalesLineSheet> {
                 decoration: InputDecoration(
                   labelText: 'Product *',
                   errorText: _errors['product'],
+                  helperText: _query.trim().isEmpty ||
+                          widget.products.length <= _searchFrom
+                      ? null
+                      : '${_matching.length} match(es)',
                 ),
                 items: [
-                  for (final p in widget.products)
+                  for (final p in _matching)
                     DropdownMenuItem(
                       value: p.id,
                       child: Text('${p.name} (${p.sku})'),

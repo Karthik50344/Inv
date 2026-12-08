@@ -43,6 +43,7 @@ import 'package:inventrix/features/categories/domain/usecases/restore_category.d
 import 'package:inventrix/features/categories/domain/usecases/update_category.dart';
 import 'package:inventrix/features/categories/presentation/bloc/category_cubit.dart';
 import 'package:inventrix/features/customers/domain/repositories/customer_repository.dart';
+import 'package:inventrix/features/sales/domain/services/invoice_extras.dart';
 import 'package:inventrix/features/customers/domain/usecases/archive_customer.dart';
 import 'package:inventrix/features/customers/domain/usecases/create_customer.dart';
 import 'package:inventrix/features/customers/domain/usecases/restore_customer.dart';
@@ -361,6 +362,7 @@ void registerBlocs(GetIt g) {
         walkInPolicy: g<WalkInCreditPolicy>(),
         postWithPayments: g<PostSaleWithPayments>(),
         credit: g<CreditEnforcer>(),
+        extras: InvoiceExtras(customers: g<CustomerRepository>()),
         voidSale: g<VoidSale>(),
         shareInvoice: g<ShareInvoicePdf>(),
       ),

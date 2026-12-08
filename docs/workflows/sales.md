@@ -45,5 +45,23 @@ Each line stores product name, SKU, unit symbol/decimals, quantity, price, price
 ## Invoice PDF and sharing
 `InvoiceLayout` (pure domain) turns the stored invoice + business profile into the exact text printed. `PdfInvoiceRenderer` (data layer, `pdf` package) only lays it out; `SharePlusInvoiceFileSharer` writes a temp file and opens the system share sheet. Because the PDF comes from the stored invoice, it always matches it. Only posted or voided invoices can be shared (voided ones carry a VOID banner). Amounts print with the ISO currency code (for example `INR 1,180.00`) because the built-in PDF fonts lack the rupee sign. The on-screen detail page is the invoice preview.
 
+### Multi-page invoices (1 to 100+ items)
+* **Pagination** is automatic (`pw.MultiPage`, A4, 32 pt margins): the item table header is repeated on every page (`TableRow.repeat`), an item row is never split across pages, later pages carry a compact running header (business, invoice number, "continued"), every page has the footer "Page n of m", and the tax summary, totals and payment summary come after the last item as one block that moves to the next page as a whole. A voided invoice has a VOID watermark on every page and its VOID note. There is no item limit.
+* **Columns:** #, Item (name + SKU), HSN/SAC (only when some line has a code), Qty + unit, Rate (marked "incl. tax" for inclusive prices), Discount, Taxable, Tax (rate + amount), Amount.
+* **Header block:** business name, address, contact and tax id (labelled **GSTIN** when it has the GST format, otherwise "Tax ID"); bill-to name, address, phone and customer GSTIN; invoice number, date, due date, reference. The invoice stores only the customer's name, so address, phone and tax id are read from the customer record **as it is now** (this needs no migration; it is not a snapshot). The walk-in customer has none.
+* **Payment summary** (posted invoices): amount paid (net of refunds), outstanding and the payment status, from the same settlement figures as the settlement card (`InvoiceExtras`, `GetOpenInvoices.settlementOf`).
+
+### Tax summary (component-wise)
+`InvoiceTaxSummary` builds it from the **stored `LineTaxSnapshot` of each line** and the stored line amounts; nothing is recalculated from today's tax configuration, so a posted invoice prints the tax it was posted with. All arithmetic is integer minor units.
+* Components are added up across lines by type, name, rate and method: CGST 9 % + SGST 9 % for an intra-state sale, only IGST 18 % for an inter-state sale (no CGST / SGST row appears), several rates in one invoice are several rows, a fixed component has no rate. Each row shows the taxable value and the tax amount; the last row is **Total tax** with the single combined rate when all taxed lines share one.
+* **Exempt, zero-rated and out-of-scope** lines are listed as "Exempt supplies: amount (n items)" etc. and have no tax rows.
+* **Reverse-charge** tax is shown as a note ("payable by the buyer, not included in the total") and is never part of the invoice tax or total.
+* **Inclusive prices:** the taxable value is the stored net (price without tax); the table reconciles with the stored total.
+* **Old invoices** without snapshots (and any rounding difference between a line's stored tax and its components) appear as one "Tax" row with the stored amount, so `components + stored tax = invoice tax` always holds (`InvoiceTaxSummary.reconciles`).
+The detail page shows the same table (`InvoiceTaxSummaryCard`) under the totals, and a compact one-card item list (`InvoiceLinesList`) instead of a card per line.
+
+### Entering large invoices
+The sales form builds its lines lazily (`ListView.builder`, one `RepaintBoundary` per line), so a 100-line invoice scrolls and edits like a short one; totals update immediately from the existing calculation (no second calculation engine), and stock checks and validation are unchanged. In the line editor a catalogue of more than 12 products gets a search box (name, SKU or barcode); smaller catalogues keep the plain product choice.
+
 ## Receivable
 `outstanding = customer opening balance + posted sales` (voided/cancelled/draft excluded). Payments reduce it from Phase 6.

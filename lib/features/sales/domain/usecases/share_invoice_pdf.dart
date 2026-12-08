@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/core/result/result.dart';
 import 'package:inventrix/features/sales/domain/repositories/sales_repository.dart';
+import 'package:inventrix/features/sales/domain/services/invoice_extras.dart';
 import 'package:inventrix/features/sales/domain/services/invoice_layout.dart';
 import 'package:inventrix/features/sales/domain/services/invoice_pdf.dart';
 import 'package:inventrix/features/settings/domain/repositories/logo_storage.dart';
@@ -25,7 +26,9 @@ final class ShareInvoicePdf {
     required String Function(Money) formatMoney,
     required String Function(DateTime) formatDate,
     LogoStorage? logos,
+    InvoiceExtras extras = const InvoiceExtras(),
   }) : _logos = logos,
+       _extras = extras,
        _sales = sales,
        _settings = settings,
        _renderer = renderer,
@@ -34,6 +37,7 @@ final class ShareInvoicePdf {
        _formatDate = formatDate;
 
   final LogoStorage? _logos;
+  final InvoiceExtras _extras;
   final SalesRepository _sales;
   final SettingsRepository _settings;
   final InvoicePdfRenderer _renderer;
@@ -64,6 +68,8 @@ final class ShareInvoicePdf {
       business,
       money: _formatMoney,
       date: _formatDate,
+      customer: await _extras.customerOf(invoice),
+      payment: await _extras.paymentOf(invoice),
     );
     final logoPath = business.logoPath;
     final logoBytes = logoPath == null ? null : await _logos?.read(logoPath);

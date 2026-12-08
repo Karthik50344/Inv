@@ -139,9 +139,9 @@ class _SalesFormPageState extends State<SalesFormPage> {
         constraints: const BoxConstraints(
           maxWidth: AppDimensions.maxContentWidth,
         ),
-        child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.s16),
-          children: [
+        child: Builder(
+          builder: (context) {
+            final head = <Widget>[
             if (blocked != null)
               gap(
                 AppCard(
@@ -322,8 +322,8 @@ class _SalesFormPageState extends State<SalesFormPage> {
                   ),
                 ),
               ),
-            for (var i = 0; i < state.lines.length; i++)
-              _lineCard(context, cubit, state, i, formatter, blocked == null),
+            ];
+            final foot = <Widget>[
             const SizedBox(height: AppSpacing.s8),
             if (state.totals != null) SalesTotalsCard(totals: state.totals!),
             const SizedBox(height: AppSpacing.s16),
@@ -346,7 +346,35 @@ class _SalesFormPageState extends State<SalesFormPage> {
               'screen when the goods are handed over.',
               style: theme.textTheme.bodySmall,
             ),
-          ],
+            ];
+            // Lines are built lazily (only the visible ones), so a 100-line
+            // invoice scrolls and edits as smoothly as a 3-line one.
+            final lineCount = state.lines.length;
+            return ListView.builder(
+              padding: const EdgeInsets.all(AppSpacing.s16),
+              itemCount: head.length + lineCount + foot.length,
+              itemBuilder: (context, index) {
+                if (index < head.length) {
+                  return head[index];
+                }
+                final line = index - head.length;
+                if (line < lineCount) {
+                  return RepaintBoundary(
+                    key: ValueKey('line_boundary_$line'),
+                    child: _lineCard(
+                      context,
+                      cubit,
+                      state,
+                      line,
+                      formatter,
+                      blocked == null,
+                    ),
+                  );
+                }
+                return foot[line - lineCount];
+              },
+            );
+          },
         ),
       ),
     );

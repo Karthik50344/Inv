@@ -53,13 +53,19 @@ void main() {
     expect(row[2], '2 pcs');
     expect(row[3], 'INR 100.00');
     expect(row[4], 'INR 20.00');
-    expect(row[5], '18% INR 32.40');
-    expect(row[6], 'INR 212.40');
+    expect(row[5], 'INR 180.00'); // taxable amount
+    expect(row[6], '18% INR 32.40');
+    expect(row[7], 'INR 212.40');
     expect(layout.totals.first, const InvoiceField('Subtotal', 'INR 200.00'));
     expect(layout.totals.map((t) => t.label).toList(), [
       'Subtotal',
       'Discount',
-      'Tax',
+      'Taxable amount',
+      'Total tax',
+    ]);
+    // an invoice without component snapshots still shows its stored tax
+    expect(layout.taxTable!.rows, [
+      ['Tax', '', '', 'INR 32.40'],
     ]);
     expect(layout.grandTotal.value, 'INR 212.40');
     expect(layout.fileName, 'INV-000001.pdf');
@@ -116,7 +122,7 @@ void main() {
       money: money,
       date: date,
     );
-    expect(layout.rows.single[5], startsWith('2.5% '));
+    expect(layout.rows.single[6], startsWith('2.5% '));
   });
 }
 

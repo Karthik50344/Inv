@@ -16,6 +16,9 @@ import 'package:inventrix/features/products/presentation/bloc/product_detail_cub
 import 'package:inventrix/features/sales/domain/entities/sales_invoice.dart';
 import 'package:inventrix/features/sales/presentation/bloc/sales_detail_cubit.dart';
 import 'package:inventrix/features/sales/presentation/widgets/date_text.dart';
+import 'package:inventrix/features/sales/domain/services/invoice_layout.dart';
+import 'package:inventrix/features/sales/presentation/widgets/invoice_lines_list.dart';
+import 'package:inventrix/features/sales/presentation/widgets/invoice_tax_summary_card.dart';
 import 'package:inventrix/features/sales/presentation/widgets/sales_status_chip.dart';
 import 'package:inventrix/features/sales/presentation/widgets/sales_totals_card.dart';
 import 'package:inventrix/shared/domain/enums/document_status.dart';
@@ -92,8 +95,26 @@ class _Details extends StatelessWidget {
     const formatter = MoneyFormatter();
     final theme = Theme.of(context);
     final tokens = context.appColors;
+    final business = state.business;
+    final customer = state.customerInfo;
     final facts = <(String, String?, Key?)>[
+      if (business != null) ('Business', business.name, null),
+      if (business?.taxId != null)
+        (
+          InvoiceLayout.taxIdLabel(business!.taxId!),
+          business.taxId,
+          const Key('business_tax_id'),
+        ),
       ('Customer', invoice.customerName, null),
+      if (customer != null && customer.addressLines.isNotEmpty)
+        ('Address', customer.addressLines.join(', '), null),
+      if (customer?.phone != null) ('Phone', customer!.phone, null),
+      if (customer?.taxId != null)
+        (
+          InvoiceLayout.taxIdLabel(customer!.taxId!),
+          customer.taxId,
+          const Key('customer_tax_id'),
+        ),
       ('Invoice date', formatDocumentDate(invoice.invoiceDate), null),
       if (invoice.dueDate != null)
         ('Due date', formatDocumentDate(invoice.dueDate!), null),
@@ -186,48 +207,10 @@ class _Details extends StatelessWidget {
                 AppSpacing.s8,
               ),
             ),
-            for (final line in invoice.lines)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.s8),
-                child: AppCard(
-                  key: Key('detail_line_${line.lineNo}'),
-                  padding: const EdgeInsets.all(AppSpacing.s12),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${line.productName} (${line.sku})',
-                              style: theme.textTheme.titleSmall,
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              [
-                                '${line.quantity.toDecimalString()} ${line.unitSymbol} '
-                                    '× ${formatter.format(line.unitPrice)}'
-                                    '${line.priceIncludesTax ? ' (incl. tax)' : ''}',
-                                if (line.discountAmount.isPositive)
-                                  'discount ${formatter.format(line.discountAmount)}',
-                                if (line.taxRateBp > 0)
-                                  '${line.taxName ?? 'Tax'} ${formatter.format(line.tax)}',
-                              ].join(' · '),
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: tokens.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      AppSpacing.hGap8,
-                      AppCurrencyText(line.total),
-                    ],
-                  ),
-                ),
-              ),
+            InvoiceLinesList(lines: invoice.lines),
             AppSpacing.gap8,
             SalesTotalsCard(totals: invoice.totals),
+            InvoiceTaxSummaryCard(invoice: invoice),
             if (invoice.status == DocumentStatus.posted)
               InvoiceSettlementCard(
                 kind: InvoiceKind.sales,
