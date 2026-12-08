@@ -13,7 +13,13 @@ void main() {
   group('canonical serialisation', () {
     test('keys are sorted and the text has no whitespace', () {
       expect(
-        AuditCanonical.encode({'b': 1, 'a': {'d': 2, 'c': [3, 1]}}),
+        AuditCanonical.encode({
+          'b': 1,
+          'a': {
+            'd': 2,
+            'c': [3, 1],
+          },
+        }),
         '{"a":{"c":[3,1],"d":2},"b":1}',
       );
     });
@@ -34,7 +40,10 @@ void main() {
 
     test('unsupported values and non-finite numbers are rejected', () {
       expect(() => AuditCanonical.encode({'x': Object()}), throwsArgumentError);
-      expect(() => AuditCanonical.encode({'x': double.nan}), throwsArgumentError);
+      expect(
+        () => AuditCanonical.encode({'x': double.nan}),
+        throwsArgumentError,
+      );
     });
   });
 
@@ -122,7 +131,10 @@ void main() {
       }
       for (var i = 1; i < repo.events.length; i++) {
         expect(repo.events[i].previousEventHash, repo.events[i - 1].eventHash);
-        expect(repo.events[i].sequence, greaterThan(repo.events[i - 1].sequence!));
+        expect(
+          repo.events[i].sequence,
+          greaterThan(repo.events[i - 1].sequence!),
+        );
       }
     });
 
@@ -130,7 +142,11 @@ void main() {
       final clock = StepClock(DateTime.utc(2026, 6, 1, 9));
       final recorder = recorderFor(repo, clock: clock);
       await recorder.record(
-        draft(before: {'price': 100}, after: {'price': 120}, reason: 'Supplier change'),
+        draft(
+          before: {'price': 100},
+          after: {'price': 120},
+          reason: 'Supplier change',
+        ),
       );
       final e = repo.events.last;
       expect(e.actor.displayName, 'Ravi');
@@ -141,12 +157,15 @@ void main() {
       expect(e.occurredAtUtc.isUtc, isTrue);
     });
 
-    test('with no operator the device is the actor, never a made-up user', () async {
-      final recorder = recorderFor(repo, actor: AuditActor.device);
-      await recorder.record(draft());
-      expect(repo.events.last.actor.type, AuditActorType.device);
-      expect(repo.events.last.actor.isVerified, isFalse);
-    });
+    test(
+      'with no operator the device is the actor, never a made-up user',
+      () async {
+        final recorder = recorderFor(repo, actor: AuditActor.device);
+        await recorder.record(draft());
+        expect(repo.events.last.actor.type, AuditActorType.device);
+        expect(repo.events.last.actor.isVerified, isFalse);
+      },
+    );
 
     test('events of one operation share a correlation id', () async {
       final recorder = recorderFor(repo);
@@ -155,7 +174,9 @@ void main() {
         await recorder.record(draft(entityId: 'b'));
       });
       await recorder.record(draft(entityId: 'c'));
-      final byEntity = {for (final e in repo.events) e.entityId: e.correlationId};
+      final byEntity = {
+        for (final e in repo.events) e.entityId: e.correlationId,
+      };
       expect(byEntity['a'], 'op-1');
       expect(byEntity['b'], 'op-1');
       expect(byEntity['c'], isNot('op-1'));
@@ -169,12 +190,15 @@ void main() {
       expect(repo.events.last.correlationId, 'outer');
     });
 
-    test('a value that cannot be serialised fails before touching storage', () async {
-      final recorder = recorderFor(repo);
-      final r = await recorder.record(draft(after: {'bad': Object()}));
-      expect(r.failureOrNull, isA<AuditFailure>());
-      expect(repo.events, isEmpty);
-    });
+    test(
+      'a value that cannot be serialised fails before touching storage',
+      () async {
+        final recorder = recorderFor(repo);
+        final r = await recorder.record(draft(after: {'bad': Object()}));
+        expect(r.failureOrNull, isA<AuditFailure>());
+        expect(repo.events, isEmpty);
+      },
+    );
 
     test('record is fail-closed: a storage failure is returned', () async {
       repo.failAppend = true;
@@ -193,15 +217,27 @@ void main() {
       final clock = StepClock(DateTime.utc(2026, 6, 1, 8));
       final recorder = recorderFor(repo, clock: clock);
       repo.failAppend = true;
-      expect((await recorder.recordOrQueue(draft(type: 'backup.created', entityId: 'b1'))).isSuccess, isTrue);
-      expect((await recorder.recordOrQueue(draft(type: 'backup.created', entityId: 'b2'))).isSuccess, isTrue);
+      expect(
+        (await recorder.recordOrQueue(
+          draft(type: 'backup.created', entityId: 'b1'),
+        )).isSuccess,
+        isTrue,
+      );
+      expect(
+        (await recorder.recordOrQueue(
+          draft(type: 'backup.created', entityId: 'b2'),
+        )).isSuccess,
+        isTrue,
+      );
       expect(repo.outbox, hasLength(2));
       final firstTime = repo.outbox.first.draft.occurredAtUtc;
 
       repo.failAppend = false;
       expect((await recorder.flushOutbox()).valueOrNull, 2);
       expect(repo.outbox, isEmpty);
-      final written = repo.events.where((e) => e.entityType == 'product').toList();
+      final written = repo.events
+          .where((e) => e.entityType == 'product')
+          .toList();
       expect(written.map((e) => e.entityId), ['b1', 'b2']);
       expect(written.first.occurredAtUtc, firstTime);
     });
@@ -214,7 +250,9 @@ void main() {
       await recorder.recordOrQueue(draft(entityId: 'new'));
       expect(repo.outbox, isEmpty);
       expect(
-        repo.events.where((e) => e.entityType == 'product').map((e) => e.entityId),
+        repo.events
+            .where((e) => e.entityType == 'product')
+            .map((e) => e.entityId),
         ['old', 'new'],
       );
     });
@@ -317,8 +355,10 @@ void main() {
     });
 
     test('...but a retained checkpoint catches it', () async {
-      final checkpoint = (await CreateAuditCheckpoint(repository: repo, clock: StepClock())())
-          .valueOrNull!;
+      final checkpoint = (await CreateAuditCheckpoint(
+        repository: repo,
+        clock: StepClock(),
+      )()).valueOrNull!;
       repo.events.removeRange(4, repo.events.length);
       final v = (await verify()(checkpoint: checkpoint)).valueOrNull!;
       expect(v.problem, AuditProblem.checkpointMissing);
@@ -326,63 +366,70 @@ void main() {
     });
 
     test('a checkpoint on an intact chain passes', () async {
-      final checkpoint = (await CreateAuditCheckpoint(repository: repo, clock: StepClock())())
-          .valueOrNull!;
+      final checkpoint = (await CreateAuditCheckpoint(
+        repository: repo,
+        clock: StepClock(),
+      )()).valueOrNull!;
       final v = (await verify()(checkpoint: checkpoint)).valueOrNull!;
       expect(v.isValid, isTrue);
       expect(v.checkpointChecked, isTrue);
     });
 
-    test('a chain rebuilt consistently after an edit still fails the checkpoint', () async {
-      final checkpoint = (await CreateAuditCheckpoint(repository: repo, clock: StepClock())())
-          .valueOrNull!;
-      // An attacker with database access edits event 3 and re-hashes the
-      // rest of the chain so the links are consistent again.
-      final rebuilt = <AuditEvent>[];
-      var previous = kAuditGenesisHash;
-      for (final e in repo.events) {
-        final fresh = AuditEvent.seal(
-          id: e.id,
-          eventType: e.eventType,
-          entityType: e.entityType,
-          entityId: e.entityId,
-          action: e.action,
-          actor: e.actor,
-          occurredAtUtc: e.occurredAtUtc,
-          source: e.source,
-          correlationId: e.correlationId,
-          previousEventHash: previous,
-          hasher: hasher,
-          newValues: e.sequence == 3 ? {'n': 999} : e.newValues,
-        );
-        previous = fresh.eventHash;
-        rebuilt.add(
-          AuditEvent.stored(
-            id: fresh.id,
-            sequence: e.sequence,
-            eventType: fresh.eventType,
-            entityType: fresh.entityType,
-            entityId: fresh.entityId,
-            action: fresh.action,
-            actor: fresh.actor,
-            occurredAtUtc: fresh.occurredAtUtc,
-            source: fresh.source,
-            correlationId: fresh.correlationId,
-            previousEventHash: fresh.previousEventHash,
-            eventHash: fresh.eventHash,
-            schemaVersion: fresh.schemaVersion,
-            newValues: fresh.newValues,
-          ),
-        );
-      }
-      repo.events
-        ..clear()
-        ..addAll(rebuilt);
-      // The chain alone is consistent (documented limitation)...
-      expect((await verify()()).valueOrNull!.isValid, isTrue);
-      // ...but the checkpoint kept outside the database exposes it.
-      final v = (await verify()(checkpoint: checkpoint)).valueOrNull!;
-      expect(v.problem, AuditProblem.checkpointMissing);
-    });
+    test(
+      'a chain rebuilt consistently after an edit still fails the checkpoint',
+      () async {
+        final checkpoint = (await CreateAuditCheckpoint(
+          repository: repo,
+          clock: StepClock(),
+        )()).valueOrNull!;
+        // An attacker with database access edits event 3 and re-hashes the
+        // rest of the chain so the links are consistent again.
+        final rebuilt = <AuditEvent>[];
+        var previous = kAuditGenesisHash;
+        for (final e in repo.events) {
+          final fresh = AuditEvent.seal(
+            id: e.id,
+            eventType: e.eventType,
+            entityType: e.entityType,
+            entityId: e.entityId,
+            action: e.action,
+            actor: e.actor,
+            occurredAtUtc: e.occurredAtUtc,
+            source: e.source,
+            correlationId: e.correlationId,
+            previousEventHash: previous,
+            hasher: hasher,
+            newValues: e.sequence == 3 ? {'n': 999} : e.newValues,
+          );
+          previous = fresh.eventHash;
+          rebuilt.add(
+            AuditEvent.stored(
+              id: fresh.id,
+              sequence: e.sequence,
+              eventType: fresh.eventType,
+              entityType: fresh.entityType,
+              entityId: fresh.entityId,
+              action: fresh.action,
+              actor: fresh.actor,
+              occurredAtUtc: fresh.occurredAtUtc,
+              source: fresh.source,
+              correlationId: fresh.correlationId,
+              previousEventHash: fresh.previousEventHash,
+              eventHash: fresh.eventHash,
+              schemaVersion: fresh.schemaVersion,
+              newValues: fresh.newValues,
+            ),
+          );
+        }
+        repo.events
+          ..clear()
+          ..addAll(rebuilt);
+        // The chain alone is consistent (documented limitation)...
+        expect((await verify()()).valueOrNull!.isValid, isTrue);
+        // ...but the checkpoint kept outside the database exposes it.
+        final v = (await verify()(checkpoint: checkpoint)).valueOrNull!;
+        expect(v.problem, AuditProblem.checkpointMissing);
+      },
+    );
   });
 }

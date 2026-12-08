@@ -170,38 +170,40 @@ void main() {
   });
 
   group('matching and actions', () {
-    test('create, update, unchanged and invalid in one add-and-update file',
-        () async {
-      final p = await plan(
-        adapter,
-        table(
-          ['sku', 'name', 'price'],
-          [
-            ['FR001', 'Premium Apple', '120'], // update
-            ['FR003', 'Banana', '30'], // create
-            ['FR002', 'Orange', '50'], // unchanged
-            ['FR004', 'Mango', 'abc'], // invalid
-          ],
-        ),
-      );
-      expect(p.rows.map((r) => r.action), [
-        RowAction.update,
-        RowAction.create,
-        RowAction.unchanged,
-        RowAction.invalid,
-      ]);
-      expect(p.rows.first.rowNumber, 2);
-      expect(p.rows.first.matchedId, 'i1');
-      expect(
-        p.rows.first.changes.map((c) => (c.field, c.before, c.after)),
-        [('name', 'Apple', 'Premium Apple'), ('price', '100.00', '120.00')],
-      );
-      expect(
-        (p.creates, p.updates, p.unchanged, p.invalid, p.valid, p.totalRows),
-        (1, 1, 1, 1, 2, 4),
-      );
-      expect(p.rows.last.errors.single.field, 'price');
-    });
+    test(
+      'create, update, unchanged and invalid in one add-and-update file',
+      () async {
+        final p = await plan(
+          adapter,
+          table(
+            ['sku', 'name', 'price'],
+            [
+              ['FR001', 'Premium Apple', '120'], // update
+              ['FR003', 'Banana', '30'], // create
+              ['FR002', 'Orange', '50'], // unchanged
+              ['FR004', 'Mango', 'abc'], // invalid
+            ],
+          ),
+        );
+        expect(p.rows.map((r) => r.action), [
+          RowAction.update,
+          RowAction.create,
+          RowAction.unchanged,
+          RowAction.invalid,
+        ]);
+        expect(p.rows.first.rowNumber, 2);
+        expect(p.rows.first.matchedId, 'i1');
+        expect(p.rows.first.changes.map((c) => (c.field, c.before, c.after)), [
+          ('name', 'Apple', 'Premium Apple'),
+          ('price', '100.00', '120.00'),
+        ]);
+        expect(
+          (p.creates, p.updates, p.unchanged, p.invalid, p.valid, p.totalRows),
+          (1, 1, 1, 1, 2, 4),
+        );
+        expect(p.rows.last.errors.single.field, 'price');
+      },
+    );
 
     test('add-only skips existing records and never overwrites them', () async {
       final p = await plan(
@@ -235,37 +237,41 @@ void main() {
       expect(p.rows.map((r) => r.action), [RowAction.update, RowAction.skip]);
     });
 
-    test('the id wins over the business key; an unknown id is an error',
-        () async {
-      final p = await plan(
-        adapter,
-        table(
-          ['id', 'sku', 'name'],
-          [
-            ['i2', '', 'Renamed Orange'],
-            ['zzz', 'FR001', 'Nope'],
-          ],
-        ),
-      );
-      expect(p.rows[0].action, RowAction.update);
-      expect(p.rows[0].matchedId, 'i2');
-      expect(p.rows[1].action, RowAction.invalid);
-      expect(p.rows[1].issues.first.code, 'unknown_id');
-    });
+    test(
+      'the id wins over the business key; an unknown id is an error',
+      () async {
+        final p = await plan(
+          adapter,
+          table(
+            ['id', 'sku', 'name'],
+            [
+              ['i2', '', 'Renamed Orange'],
+              ['zzz', 'FR001', 'Nope'],
+            ],
+          ),
+        );
+        expect(p.rows[0].action, RowAction.update);
+        expect(p.rows[0].matchedId, 'i2');
+        expect(p.rows[1].action, RowAction.invalid);
+        expect(p.rows[1].issues.first.code, 'unknown_id');
+      },
+    );
 
-    test('the business key is matched without case or spacing issues',
-        () async {
-      final p = await plan(
-        adapter,
-        table(
-          ['sku', 'name'],
-          [
-            [' fr001 ', 'Apple X'],
-          ],
-        ),
-      );
-      expect(p.rows.single.matchedId, 'i1');
-    });
+    test(
+      'the business key is matched without case or spacing issues',
+      () async {
+        final p = await plan(
+          adapter,
+          table(
+            ['sku', 'name'],
+            [
+              [' fr001 ', 'Apple X'],
+            ],
+          ),
+        );
+        expect(p.rows.single.matchedId, 'i1');
+      },
+    );
 
     test('blank rows are ignored', () async {
       final p = await plan(
@@ -284,24 +290,26 @@ void main() {
   });
 
   group('partial updates', () {
-    test('only the mapped column changes; everything else is preserved',
-        () async {
-      final p = await plan(
-        adapter,
-        table(
-          ['sku', 'price'],
-          [
-            ['FR001', '120'],
-          ],
-        ),
-      );
-      final row = p.rows.single;
-      expect(row.action, RowAction.update);
-      expect(row.changes.map((c) => c.field), ['price']);
-      expect(row.values['name'], 'Apple');
-      expect(row.values['note'], 'red');
-      expect(row.values['balance'], '500.00');
-    });
+    test(
+      'only the mapped column changes; everything else is preserved',
+      () async {
+        final p = await plan(
+          adapter,
+          table(
+            ['sku', 'price'],
+            [
+              ['FR001', '120'],
+            ],
+          ),
+        );
+        final row = p.rows.single;
+        expect(row.action, RowAction.update);
+        expect(row.changes.map((c) => c.field), ['price']);
+        expect(row.values['name'], 'Apple');
+        expect(row.values['note'], 'red');
+        expect(row.values['balance'], '500.00');
+      },
+    );
 
     test('an empty cell keeps the existing value', () async {
       final p = await plan(
@@ -391,25 +399,27 @@ void main() {
       expect(p.rows.single.issues.first.code, 'required');
     });
 
-    test('a missing required column blocks new records but not updates',
-        () async {
-      final p = await plan(
-        adapter,
-        table(
-          ['sku', 'price'],
-          [
-            ['FR001', '120'],
-            ['FR030', '5'],
-          ],
-        ),
-      );
-      expect(
-        p.fileIssues.any((i) => i.code == 'required_column_missing'),
-        isTrue,
-      );
-      expect(p.rows[0].action, RowAction.update);
-      expect(p.rows[1].action, RowAction.invalid);
-    });
+    test(
+      'a missing required column blocks new records but not updates',
+      () async {
+        final p = await plan(
+          adapter,
+          table(
+            ['sku', 'price'],
+            [
+              ['FR001', '120'],
+              ['FR030', '5'],
+            ],
+          ),
+        );
+        expect(
+          p.fileIssues.any((i) => i.code == 'required_column_missing'),
+          isTrue,
+        );
+        expect(p.rows[0].action, RowAction.update);
+        expect(p.rows[1].action, RowAction.invalid);
+      },
+    );
 
     test('update-only needs an identifier column', () async {
       final p = await plan(
@@ -473,20 +483,25 @@ void main() {
       expect(p.rows[1].issues.any((i) => i.code == 'duplicate_row'), isTrue);
     });
 
-    test('renaming a record onto another record business key is refused',
-        () async {
-      final p = await plan(
-        adapter,
-        table(
-          ['id', 'sku'],
-          [
-            ['i1', 'FR002'],
-          ],
-        ),
-      );
-      expect(p.rows.single.action, RowAction.invalid);
-      expect(p.rows.single.issues.any((i) => i.code == 'duplicate_key'), isTrue);
-    });
+    test(
+      'renaming a record onto another record business key is refused',
+      () async {
+        final p = await plan(
+          adapter,
+          table(
+            ['id', 'sku'],
+            [
+              ['i1', 'FR002'],
+            ],
+          ),
+        );
+        expect(p.rows.single.action, RowAction.invalid);
+        expect(
+          p.rows.single.issues.any((i) => i.code == 'duplicate_key'),
+          isTrue,
+        );
+      },
+    );
   });
 
   group('selection helpers', () {

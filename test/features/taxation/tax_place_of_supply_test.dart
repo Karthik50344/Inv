@@ -44,7 +44,10 @@ void main() {
   TaxContext ctx({String? state = 'Karnataka', String? legacyRegion}) =>
       TaxContext(
         taxProfileId: kProfile,
-        sellerLocation: TaxLocation(countryCode: 'IN', regionCode: legacyRegion),
+        sellerLocation: TaxLocation(
+          countryCode: 'IN',
+          regionCode: legacyRegion,
+        ),
         sellerState: state,
       );
 
@@ -68,7 +71,8 @@ void main() {
     TaxContext context, {
     TaxTransactionType type = TaxTransactionType.sale,
     String? other,
-  }) async => (await run(context, type: type, other: other)).valueOrNull!.taxName;
+  }) async =>
+      (await run(context, type: type, other: other)).valueOrNull!.taxName;
 
   group('sales', () {
     test('a customer in the same state is taxed locally', () async {
@@ -86,51 +90,86 @@ void main() {
       expect(await name(ctx(state: 'ka'), other: 'MH'), 'IGST');
     });
 
-    test('no customer state, or a walk-in sale, counts as the business state', () async {
-      expect(await name(ctx()), 'CGST + SGST');
-      expect(await name(ctx(), other: ''), 'CGST + SGST');
-      expect(await name(ctx(), other: '   '), 'CGST + SGST');
-    });
+    test(
+      'no customer state, or a walk-in sale, counts as the business state',
+      () async {
+        expect(await name(ctx()), 'CGST + SGST');
+        expect(await name(ctx(), other: ''), 'CGST + SGST');
+        expect(await name(ctx(), other: '   '), 'CGST + SGST');
+      },
+    );
 
-    test('the tax amount is the same either way here, only the split differs', () async {
-      final local = (await run(ctx(), other: 'KA')).valueOrNull!;
-      final inter = (await run(ctx(), other: 'MH')).valueOrNull!;
-      expect(local.amounts.tax, inr(1800));
-      expect(inter.amounts.tax, inr(1800));
-      expect(local.snapshot.supplyRelation, 'intra');
-      expect(inter.snapshot.supplyRelation, 'inter');
-    });
+    test(
+      'the tax amount is the same either way here, only the split differs',
+      () async {
+        final local = (await run(ctx(), other: 'KA')).valueOrNull!;
+        final inter = (await run(ctx(), other: 'MH')).valueOrNull!;
+        expect(local.amounts.tax, inr(1800));
+        expect(inter.amounts.tax, inr(1800));
+        expect(local.snapshot.supplyRelation, 'intra');
+        expect(inter.snapshot.supplyRelation, 'inter');
+      },
+    );
 
     test('a sales return follows the customer state like a sale', () async {
-      expect(await name(ctx(), type: TaxTransactionType.salesReturn, other: 'MH'), 'IGST');
-      expect(await name(ctx(), type: TaxTransactionType.salesReturn, other: 'KA'), 'CGST + SGST');
+      expect(
+        await name(ctx(), type: TaxTransactionType.salesReturn, other: 'MH'),
+        'IGST',
+      );
+      expect(
+        await name(ctx(), type: TaxTransactionType.salesReturn, other: 'KA'),
+        'CGST + SGST',
+      );
     });
   });
 
   group('purchases', () {
     test('a supplier in the same state is local', () async {
-      expect(await name(ctx(), type: TaxTransactionType.purchase, other: 'karnataka'), 'CGST + SGST');
+      expect(
+        await name(
+          ctx(),
+          type: TaxTransactionType.purchase,
+          other: 'karnataka',
+        ),
+        'CGST + SGST',
+      );
     });
 
     test('a supplier in another state is inter-state', () async {
-      expect(await name(ctx(), type: TaxTransactionType.purchase, other: 'Tamil Nadu'), 'IGST');
+      expect(
+        await name(
+          ctx(),
+          type: TaxTransactionType.purchase,
+          other: 'Tamil Nadu',
+        ),
+        'IGST',
+      );
     });
 
     test('a supplier without a state counts as the business state', () async {
-      expect(await name(ctx(), type: TaxTransactionType.purchase), 'CGST + SGST');
+      expect(
+        await name(ctx(), type: TaxTransactionType.purchase),
+        'CGST + SGST',
+      );
     });
 
     test('a purchase return follows the supplier state', () async {
-      expect(await name(ctx(), type: TaxTransactionType.purchaseReturn, other: 'TN'), 'IGST');
+      expect(
+        await name(ctx(), type: TaxTransactionType.purchaseReturn, other: 'TN'),
+        'IGST',
+      );
     });
   });
 
   group('the business state', () {
-    test('an older tax preference region is still used when no state is set', () async {
-      final legacy = ctx(state: null, legacyRegion: 'KA');
-      expect(await name(legacy, other: 'KA'), 'CGST + SGST');
-      expect(await name(legacy, other: 'MH'), 'IGST');
-    });
+    test(
+      'an older tax preference region is still used when no state is set',
+      () async {
+        final legacy = ctx(state: null, legacyRegion: 'KA');
+        expect(await name(legacy, other: 'KA'), 'CGST + SGST');
+        expect(await name(legacy, other: 'MH'), 'IGST');
+      },
+    );
 
     test('the business profile state wins over the older preference', () async {
       final both = ctx(state: 'Maharashtra', legacyRegion: 'KA');
@@ -139,7 +178,13 @@ void main() {
     });
 
     test('a blank profile state falls back to the older preference', () async {
-      expect(await name(ctx(state: '  ', legacyRegion: 'KA'), other: 'KA'), 'CGST + SGST');
+      expect(
+        await name(
+          ctx(state: '  ', legacyRegion: 'KA'),
+          other: 'KA',
+        ),
+        'CGST + SGST',
+      );
     });
 
     test('without any business state, India GST asks for it', () async {

@@ -8,8 +8,9 @@ import '../../support/widget_helpers.dart';
 /// Widget tests of the backup screen on top of the real router. (Written
 /// without a Flutter SDK: not yet executed.)
 void main() {
-  testWidgets('Backup opens from More, shows the warning and empty history',
-      (tester) async {
+  testWidgets('Backup opens from More, shows the warning and empty history', (
+    tester,
+  ) async {
     final wiring = TestWiring();
     await pumpInventrix(tester, wiring, location: '/more/backup');
     expect(find.text('Backup & restore'), findsOneWidget);

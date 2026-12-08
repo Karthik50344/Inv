@@ -88,26 +88,29 @@ void main() {
 
   Future<String> backupOnA({String? passphrase}) async {
     storage.database.writeAsStringSync('customer-ledger-data');
-    final record =
-        (await deviceA.create(recoveryPassphrase: passphrase)).valueOrNull!;
+    final record = (await deviceA.create(recoveryPassphrase: passphrase))
+        .valueOrNull!;
     return storage.locations.resolveBackup(record.storedPath!);
   }
 
-  test('the backup file is encrypted and leaves no plaintext scratch files', () async {
-    final path = await backupOnA();
-    final bytes = File(path).readAsBytesSync();
-    final text = String.fromCharCodes(bytes);
-    expect(text.startsWith('IVXBAK'), isTrue);
-    expect(text.startsWith('PK'), isFalse);
-    expect(text.contains('customer-ledger-data'), isFalse);
-    expect(text.contains('secret-receipt-content'), isFalse);
-    expect(text.contains('manifest'), isFalse);
-    final leftovers = Directory('${storage.root.path}/tmp')
-        .listSync(recursive: true)
-        .whereType<File>();
-    expect(leftovers, isEmpty);
-    expect(deviceA.inspector.inspectedWithKeys.last, keyA);
-  });
+  test(
+    'the backup file is encrypted and leaves no plaintext scratch files',
+    () async {
+      final path = await backupOnA();
+      final bytes = File(path).readAsBytesSync();
+      final text = String.fromCharCodes(bytes);
+      expect(text.startsWith('IVXBAK'), isTrue);
+      expect(text.startsWith('PK'), isFalse);
+      expect(text.contains('customer-ledger-data'), isFalse);
+      expect(text.contains('secret-receipt-content'), isFalse);
+      expect(text.contains('manifest'), isFalse);
+      final leftovers = Directory('${storage.root.path}/tmp')
+          .listSync(recursive: true)
+          .whereType<File>();
+      expect(leftovers, isEmpty);
+      expect(deviceA.inspector.inspectedWithKeys.last, keyA);
+    },
+  );
 
   test('same device restores without a passphrase and keeps its key', () async {
     final path = await backupOnA();
@@ -116,43 +119,57 @@ void main() {
     expect(prepared.staged.databaseKey, keyA);
     expect(prepared.staged.isLegacyPlaintext, isFalse);
     expect(
-      (await deviceA.restore(staged: prepared.staged, confirmed: true)).isSuccess,
+      (await deviceA.restore(
+        staged: prepared.staged,
+        confirmed: true,
+      )).isSuccess,
       isTrue,
     );
     expect(storage.database.readAsStringSync(), 'customer-ledger-data');
     expect(deviceA.aligner.calls.single.$2, keyA);
   });
 
-  test('another device needs the passphrase, then re-keys to its own key', () async {
-    final path = await backupOnA(passphrase: 'a long recovery phrase');
-    final deviceB = _Device(storage, FakeKeys(databaseKey: keyB), clock);
+  test(
+    'another device needs the passphrase, then re-keys to its own key',
+    () async {
+      final path = await backupOnA(passphrase: 'a long recovery phrase');
+      final deviceB = _Device(storage, FakeKeys(databaseKey: keyB), clock);
 
-    final none = await deviceB.prepare(path);
-    expect(none.failureOrNull, isA<BackupPassphraseFailure>());
-    expect((none.failureOrNull! as BackupPassphraseFailure).incorrect, isFalse);
+      final none = await deviceB.prepare(path);
+      expect(none.failureOrNull, isA<BackupPassphraseFailure>());
+      expect(
+        (none.failureOrNull! as BackupPassphraseFailure).incorrect,
+        isFalse,
+      );
 
-    final wrong = await deviceB.prepare(path, passphrase: 'not the phrase');
-    expect((wrong.failureOrNull! as BackupPassphraseFailure).incorrect, isTrue);
-    expect(
-      Directory('${storage.docs.path}/restore_staging').existsSync()
-          ? Directory('${storage.docs.path}/restore_staging').listSync()
-          : <FileSystemEntity>[],
-      isEmpty,
-    );
+      final wrong = await deviceB.prepare(path, passphrase: 'not the phrase');
+      expect(
+        (wrong.failureOrNull! as BackupPassphraseFailure).incorrect,
+        isTrue,
+      );
+      expect(
+        Directory('${storage.docs.path}/restore_staging').existsSync()
+            ? Directory('${storage.docs.path}/restore_staging').listSync()
+            : <FileSystemEntity>[],
+        isEmpty,
+      );
 
-    storage.database.writeAsStringSync('changed-later');
-    final ok = (await deviceB.prepare(path, passphrase: 'a long recovery phrase'))
-        .valueOrNull!;
-    expect(ok.staged.databaseKey, keyA); // key of the file inside the backup
-    expect(
-      (await deviceB.restore(staged: ok.staged, confirmed: true)).isSuccess,
-      isTrue,
-    );
-    // The staged database was converted from the backup's key to B's key.
-    expect(deviceB.aligner.calls.single.$1, keyA);
-    expect(deviceB.aligner.calls.single.$2, keyB);
-    expect(storage.database.readAsStringSync(), 'customer-ledger-data');
-  });
+      storage.database.writeAsStringSync('changed-later');
+      final ok = (await deviceB.prepare(
+        path,
+        passphrase: 'a long recovery phrase',
+      )).valueOrNull!;
+      expect(ok.staged.databaseKey, keyA); // key of the file inside the backup
+      expect(
+        (await deviceB.restore(staged: ok.staged, confirmed: true)).isSuccess,
+        isTrue,
+      );
+      // The staged database was converted from the backup's key to B's key.
+      expect(deviceB.aligner.calls.single.$1, keyA);
+      expect(deviceB.aligner.calls.single.$2, keyB);
+      expect(storage.database.readAsStringSync(), 'customer-ledger-data');
+    },
+  );
 
   test('without a passphrase slot another device cannot restore', () async {
     final path = await backupOnA();
@@ -182,43 +199,54 @@ void main() {
   test('a file that is not a backup is rejected', () async {
     final junk = File('${storage.root.path}/junk.ivxbak')
       ..writeAsStringSync('this is just text');
-    expect((await deviceA.prepare(junk.path)).failureOrNull, isA<RestoreFailure>());
+    expect(
+      (await deviceA.prepare(junk.path)).failureOrNull,
+      isA<RestoreFailure>(),
+    );
   });
 
-  test('legacy unencrypted backups can still be restored and are re-keyed', () async {
-    storage.database.writeAsStringSync('legacy-data');
-    final legacy = '${storage.root.path}/old.zip';
-    final packed = await ZipBackupPackager().pack(
-      PackRequest(
-        databasePath: storage.database.path,
-        dataFolders: const [],
-        outputPath: legacy,
-        createdAt: clock.now(),
-        appVersion: '1.0.0',
-        schemaVersion: 9,
-      ),
-    );
-    expect(packed.isSuccess, isTrue);
-    storage.database.writeAsStringSync('live-now');
-    final prepared = (await deviceA.prepare(legacy)).valueOrNull!;
-    expect(prepared.staged.isLegacyPlaintext, isTrue);
-    expect(prepared.staged.databaseKey, isNull);
-    expect(
-      (await deviceA.restore(staged: prepared.staged, confirmed: true)).isSuccess,
-      isTrue,
-    );
-    expect(deviceA.aligner.calls.single.$1, isNull);
-    expect(deviceA.aligner.calls.single.$2, keyA);
-    expect(storage.database.readAsStringSync(), 'legacy-data');
-  });
+  test(
+    'legacy unencrypted backups can still be restored and are re-keyed',
+    () async {
+      storage.database.writeAsStringSync('legacy-data');
+      final legacy = '${storage.root.path}/old.zip';
+      final packed = await ZipBackupPackager().pack(
+        PackRequest(
+          databasePath: storage.database.path,
+          dataFolders: const [],
+          outputPath: legacy,
+          createdAt: clock.now(),
+          appVersion: '1.0.0',
+          schemaVersion: 9,
+        ),
+      );
+      expect(packed.isSuccess, isTrue);
+      storage.database.writeAsStringSync('live-now');
+      final prepared = (await deviceA.prepare(legacy)).valueOrNull!;
+      expect(prepared.staged.isLegacyPlaintext, isTrue);
+      expect(prepared.staged.databaseKey, isNull);
+      expect(
+        (await deviceA.restore(
+          staged: prepared.staged,
+          confirmed: true,
+        )).isSuccess,
+        isTrue,
+      );
+      expect(deviceA.aligner.calls.single.$1, isNull);
+      expect(deviceA.aligner.calls.single.$2, keyA);
+      expect(storage.database.readAsStringSync(), 'legacy-data');
+    },
+  );
 
   test('a failed re-key leaves the live data untouched', () async {
     final path = await backupOnA();
     storage.database.writeAsStringSync('live-now');
     final prepared = (await deviceA.prepare(path)).valueOrNull!;
     deviceA.aligner.failure = const RestoreFailure('cannot rekey');
-    final result =
-        await deviceA.restore(staged: prepared.staged, confirmed: true);
+    final result = await deviceA.restore(
+      staged: prepared.staged,
+      confirmed: true,
+    );
     expect(result.isSuccess, isFalse);
     expect(storage.database.readAsStringSync(), 'live-now');
   });

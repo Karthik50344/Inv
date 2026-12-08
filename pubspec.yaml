@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.1.3+8
+version: 1.1.4+9
 
 environment:
   # sqlite3 3.x (hook-based SQLCipher) needs Dart 3.10 / Flutter 3.38 or newer.
@@ -69,6 +69,17 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   # AES-256-GCM, HKDF and Argon2id for the encrypted backup container.
   cryptography: ^2.9.0
+
+  # POS billing (Feature 2). Wide ranges: pub.dev could not be reached while
+  # writing; `flutter pub get` resolves compatible versions.
+  # Camera barcode / QR scanning (ML Kit on Android, Vision on iOS). The code
+  # only uses the API shared by 6.x and 7.x.
+  mobile_scanner: ">=6.0.0 <8.0.0"
+  # System print dialog for PDF receipts (USB / Wi-Fi / AirPrint printers).
+  printing: ">=5.13.0 <7.0.0"
+  # Paired Bluetooth thermal printers (ESC/POS), used by one file only:
+  # lib/features/pos/data/bluetooth_thermal_transport.dart.
+  print_bluetooth_thermal: ">=1.1.0 <3.0.0"
 
   material_ui: any
   cupertino_ui: any

@@ -10,15 +10,17 @@ PaymentPlanLine line(String method, int minor) =>
 
 void main() {
   group('PaymentPlan', () {
-    test('credit is what the payments do not cover (3,000 = 500 + 500 + 2,000)',
-        () {
-      final plan = PaymentPlan([line('cash', 50000), line('upi', 50000)]);
-      final total = inr(300000);
-      expect(plan.paidTotal(total), inr(100000));
-      expect(plan.creditFor(total), inr(200000));
-      expect(plan.paidTotal(total) + plan.creditFor(total), total);
-      expect(plan.problemFor(total), isNull);
-    });
+    test(
+      'credit is what the payments do not cover (3,000 = 500 + 500 + 2,000)',
+      () {
+        final plan = PaymentPlan([line('cash', 50000), line('upi', 50000)]);
+        final total = inr(300000);
+        expect(plan.paidTotal(total), inr(100000));
+        expect(plan.creditFor(total), inr(200000));
+        expect(plan.paidTotal(total) + plan.creditFor(total), total);
+        expect(plan.problemFor(total), isNull);
+      },
+    );
 
     test('an empty plan puts everything on credit', () {
       final total = inr(12345);
@@ -54,11 +56,7 @@ void main() {
       final usd = PaymentPlan([
         PaymentPlanLine(
           methodId: 'cash',
-          amount: Money.fromMinor(
-            100,
-            currencyCode: 'USD',
-            decimalPlaces: 2,
-          ),
+          amount: Money.fromMinor(100, currencyCode: 'USD', decimalPlaces: 2),
         ),
       ]);
       expect(usd.problemFor(inr(10000)), isNotNull);

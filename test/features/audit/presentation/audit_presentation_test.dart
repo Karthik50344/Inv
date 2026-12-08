@@ -35,12 +35,15 @@ class _Queries implements AuditQueryRepository {
     if (failure != null) {
       return Result.failure(failure!);
     }
-    final matching = events.where((e) => f.search.isEmpty || e.entityId.contains(f.search)).toList();
+    final matching = events
+        .where((e) => f.search.isEmpty || e.entityId.contains(f.search))
+        .toList();
     return Result.success(matching.skip(f.offset).take(f.limit).toList());
   }
 
   @override
-  Future<Result<AuditStats>> stats({int recentLimit = 10}) async => throw UnimplementedError();
+  Future<Result<AuditStats>> stats({int recentLimit = 10}) async =>
+      throw UnimplementedError();
 
   @override
   Future<Result<AuditEvent?>> byId(String id) async {
@@ -54,16 +57,29 @@ class _Queries implements AuditQueryRepository {
 
   @override
   Future<Result<List<AuditEvent>>> byCorrelation(String correlationId) async =>
-      Result.success(events.where((e) => e.correlationId == correlationId).toList());
+      Result.success(
+        events.where((e) => e.correlationId == correlationId).toList(),
+      );
 
   @override
-  Future<Result<List<String>>> eventTypes() async => const Result.success(['a.b']);
+  Future<Result<List<String>>> eventTypes() async =>
+      const Result.success(['a.b']);
 
   @override
-  Future<Result<List<String>>> entityTypes() async => const Result.success(['a']);
+  Future<Result<List<String>>> entityTypes() async =>
+      const Result.success(['a']);
 }
 
-AuditEvent event(String id, {String entity = 'sales_invoice', String action = 'posted', Map<String, Object?>? before, Map<String, Object?>? after, Map<String, Object?>? meta, String correlation = 'c', String? hash}) {
+AuditEvent event(
+  String id, {
+  String entity = 'sales_invoice',
+  String action = 'posted',
+  Map<String, Object?>? before,
+  Map<String, Object?>? after,
+  Map<String, Object?>? meta,
+  String correlation = 'c',
+  String? hash,
+}) {
   final sealed = AuditEvent.seal(
     id: id,
     eventType: '$entity.$action',
@@ -103,8 +119,20 @@ Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 20));
 void main() {
   group('labels', () {
     test('events read as plain words', () {
-      expect(AuditLabels.title(event('x', action: 'voided')), 'Sales invoice voided');
-      expect(AuditLabels.title(event('x', entity: 'product_classification', action: 'primary_changed')), 'Product classification primary changed');
+      expect(
+        AuditLabels.title(event('x', action: 'voided')),
+        'Sales invoice voided',
+      );
+      expect(
+        AuditLabels.title(
+          event(
+            'x',
+            entity: 'product_classification',
+            action: 'primary_changed',
+          ),
+        ),
+        'Product classification primary changed',
+      );
       expect(AuditLabels.entity('something_new'), 'something new');
       expect(AuditLabels.action('file_deleted'), 'File deleted');
     });
@@ -118,13 +146,19 @@ void main() {
     });
 
     test('actors are never presented as verified people', () {
-      expect(AuditLabels.actor(AuditActor.localOperator('Ravi')), contains('not verified'));
+      expect(
+        AuditLabels.actor(AuditActor.localOperator('Ravi')),
+        contains('not verified'),
+      );
       expect(AuditLabels.actor(AuditActor.device), contains('no person'));
       expect(AuditLabels.actor(AuditActor.system), 'System');
     });
 
     test('the summary comes from the event details', () {
-      expect(AuditLabels.summary(event('x', meta: {'summary': 'Posted INV-1'})), 'Posted INV-1');
+      expect(
+        AuditLabels.summary(event('x', meta: {'summary': 'Posted INV-1'})),
+        'Posted INV-1',
+      );
       expect(AuditLabels.summary(event('x')), isNull);
     });
   });
@@ -173,13 +207,19 @@ void main() {
       await cubit.loadMore();
       await cubit.apply(const AuditEventFilter(search: 'e1'));
       expect(queries.searches.last.offset, 0);
-      expect(cubit.state.events.every((e) => e.entityId.contains('e1')), isTrue);
+      expect(
+        cubit.state.events.every((e) => e.entityId.contains('e1')),
+        isTrue,
+      );
       await cubit.close();
     });
 
     test('typing searches after a pause, not on every key', () async {
       final queries = _Queries(many(10));
-      final cubit = AuditLogCubit(queries: queries, debounce: const Duration(milliseconds: 10));
+      final cubit = AuditLogCubit(
+        queries: queries,
+        debounce: const Duration(milliseconds: 10),
+      );
       await cubit.load();
       final before = queries.searches.length;
       cubit
@@ -193,7 +233,8 @@ void main() {
     });
 
     test('a slow older response never overwrites a newer one', () async {
-      final queries = _Queries(many(10))..delay = const Duration(milliseconds: 30);
+      final queries = _Queries(many(10))
+        ..delay = const Duration(milliseconds: 30);
       final cubit = AuditLogCubit(queries: queries);
       final first = cubit.apply(const AuditEventFilter(search: 'e1'));
       queries.delay = Duration.zero;
@@ -205,7 +246,14 @@ void main() {
 
     test('the number of active filters ignores the search text', () async {
       final cubit = AuditLogCubit(queries: _Queries(many(3)));
-      await cubit.apply(AuditEventFilter(search: 'x', eventType: 'a.b', from: DateTime.utc(2026), actor: 'Ravi'));
+      await cubit.apply(
+        AuditEventFilter(
+          search: 'x',
+          eventType: 'a.b',
+          from: DateTime.utc(2026),
+          actor: 'Ravi',
+        ),
+      );
       expect(cubit.state.activeFilterCount, 3);
       await cubit.clearFilters();
       expect(cubit.state.activeFilterCount, 0);
@@ -251,7 +299,10 @@ void main() {
       }
       cubit = AuditIntegrityCubit(
         verify: VerifyAuditChain(repository: repo, hasher: hasher),
-        createCheckpoint: CreateAuditCheckpoint(repository: repo, clock: StepClock()),
+        createCheckpoint: CreateAuditCheckpoint(
+          repository: repo,
+          clock: StepClock(),
+        ),
         clock: StepClock(),
       );
     });
@@ -284,11 +335,14 @@ void main() {
       expect(cubit.state.result!.problem, AuditProblem.checkpointMissing);
     });
 
-    test('a badly typed checkpoint is refused before checking anything', () async {
-      await cubit.verifyAgainst('x', 'short');
-      expect(cubit.state.checkpointError, isNotNull);
-      expect(cubit.state.result, isNull);
-    });
+    test(
+      'a badly typed checkpoint is refused before checking anything',
+      () async {
+        await cubit.verifyAgainst('x', 'short');
+        expect(cubit.state.checkpointError, isNotNull);
+        expect(cubit.state.result, isNull);
+      },
+    );
 
     test('the code may be typed in capitals', () async {
       await cubit.makeCheckpoint();
@@ -299,23 +353,43 @@ void main() {
   });
 
   group('widgets', () {
-    Future<void> pump(WidgetTester tester, Widget child, {ThemeData? theme}) async {
+    Future<void> pump(
+      WidgetTester tester,
+      Widget child, {
+      ThemeData? theme,
+    }) async {
       tester.view
         ..physicalSize = const Size(420, 1200)
         ..devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(MaterialApp(theme: theme ?? AppTheme.light(), home: Scaffold(body: SingleChildScrollView(child: child))));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme ?? AppTheme.light(),
+          home: Scaffold(body: SingleChildScrollView(child: child)),
+        ),
+      );
     }
 
-    for (final theme in {'light': AppTheme.light(), 'dark': AppTheme.dark()}.entries) {
-      testWidgets('before and after are both shown, in ${theme.key}', (tester) async {
+    for (final theme in {
+      'light': AppTheme.light(),
+      'dark': AppTheme.dark(),
+    }.entries) {
+      testWidgets('before and after are both shown, in ${theme.key}', (
+        tester,
+      ) async {
         await pump(
           tester,
-          const ValueDiff(previous: {'sellingPriceMinor': 100, 'name': 'Hammer'}, next: {'sellingPriceMinor': 120, 'name': 'Hammer'}),
+          const ValueDiff(
+            previous: {'sellingPriceMinor': 100, 'name': 'Hammer'},
+            next: {'sellingPriceMinor': 120, 'name': 'Hammer'},
+          ),
           theme: theme.value,
         );
         expect(find.text('Selling price minor'), findsOneWidget);
-        expect(find.text('Before'), findsNWidgets(2)); // changed and unchanged row
+        expect(
+          find.text('Before'),
+          findsNWidgets(2),
+        ); // changed and unchanged row
         expect(find.text('100'), findsOneWidget);
         expect(find.text('120'), findsOneWidget);
         expect(find.text('Unchanged'), findsOneWidget);
@@ -334,12 +408,18 @@ void main() {
       expect(find.textContaining('No values were recorded'), findsOneWidget);
     });
 
-    testWidgets('the event tile shows the title, summary and person', (tester) async {
+    testWidgets('the event tile shows the title, summary and person', (
+      tester,
+    ) async {
       var tapped = false;
       await pump(
         tester,
         AuditEventTile(
-          event: event('x', action: 'voided', meta: {'summary': 'Voided INV-1: wrong customer'}),
+          event: event(
+            'x',
+            action: 'voided',
+            meta: {'summary': 'Voided INV-1: wrong customer'},
+          ),
           onTap: () => tapped = true,
         ),
       );

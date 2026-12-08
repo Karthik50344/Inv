@@ -120,6 +120,13 @@ class _SettingsPageState extends State<SettingsPage> {
               subtitle: 'Add methods and choose the default',
               onTap: () => context.pushNamed(RouteNames.paymentMethods),
             ),
+            SettingsTile(
+              key: const Key('settings_pos'),
+              icon: Icons.point_of_sale,
+              title: 'POS billing',
+              subtitle: 'Receipts, scanner and receipt printer',
+              onTap: () => context.pushNamed(RouteNames.settingsPos),
+            ),
             SettingsSwitchTile(
               key: const Key('settings_sales_approval'),
               icon: Icons.verified_outlined,

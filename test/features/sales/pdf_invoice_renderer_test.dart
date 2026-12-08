@@ -23,24 +23,26 @@ InvoiceLayout layoutOf(
   customer: customer,
 );
 
-SalesInvoice invoiceWith(int items, {DocumentStatus status = DocumentStatus.posted}) =>
-    invoice([
-      for (var i = 1; i <= items; i++)
-        line(
-          i,
-          10000 + i,
-          i.isEven ? 1800 : 500,
-          components: i.isEven
-              ? [
-                  comp('CGST', 'cgst', 900, 10000 + i, 900 + (i % 3)),
-                  comp('SGST', 'sgst', 900, 10000 + i, 900 + (i % 3)),
-                ]
-              : [
-                  comp('CGST', 'cgst', 250, 10000 + i, 250),
-                  comp('SGST', 'sgst', 250, 10000 + i, 250),
-                ],
-        ),
-    ], status: status);
+SalesInvoice invoiceWith(
+  int items, {
+  DocumentStatus status = DocumentStatus.posted,
+}) => invoice([
+  for (var i = 1; i <= items; i++)
+    line(
+      i,
+      10000 + i,
+      i.isEven ? 1800 : 500,
+      components: i.isEven
+          ? [
+              comp('CGST', 'cgst', 900, 10000 + i, 900 + (i % 3)),
+              comp('SGST', 'sgst', 900, 10000 + i, 900 + (i % 3)),
+            ]
+          : [
+              comp('CGST', 'cgst', 250, 10000 + i, 250),
+              comp('SGST', 'sgst', 250, 10000 + i, 250),
+            ],
+    ),
+], status: status);
 
 /// Number of pages of a PDF (the page objects, not the page tree).
 int pagesOf(Uint8List pdf) =>
@@ -53,8 +55,7 @@ void main() {
     SalesInvoice i, {
     PdfInvoiceRenderer r = const PdfInvoiceRenderer(),
     InvoicePaymentInfo? payment,
-  }) async =>
-      (await r.render(layoutOf(i, payment: payment))).valueOrNull!;
+  }) async => (await r.render(layoutOf(i, payment: payment))).valueOrNull!;
 
   group('PdfInvoiceRenderer pagination', () {
     test('a one-item invoice is a valid single page PDF', () async {
@@ -110,7 +111,10 @@ void main() {
         markTestSkipped('PDF text is not readable without a decoder');
         return;
       }
-      expect(RegExp('Taxable').allMatches(text).length, greaterThanOrEqualTo(pages));
+      expect(
+        RegExp('Taxable').allMatches(text).length,
+        greaterThanOrEqualTo(pages),
+      );
     });
 
     test('pages are numbered "Page n of m"', () async {
@@ -162,9 +166,21 @@ void main() {
 
     test('paid and partially paid summaries render', () async {
       for (final info in [
-        InvoicePaymentInfo(paid: inr(0), outstanding: inr(5000), statusLabel: 'Unpaid'),
-        InvoicePaymentInfo(paid: inr(2000), outstanding: inr(3000), statusLabel: 'Partially paid'),
-        InvoicePaymentInfo(paid: inr(5000), outstanding: inr(0), statusLabel: 'Paid'),
+        InvoicePaymentInfo(
+          paid: inr(0),
+          outstanding: inr(5000),
+          statusLabel: 'Unpaid',
+        ),
+        InvoicePaymentInfo(
+          paid: inr(2000),
+          outstanding: inr(3000),
+          statusLabel: 'Partially paid',
+        ),
+        InvoicePaymentInfo(
+          paid: inr(5000),
+          outstanding: inr(0),
+          statusLabel: 'Paid',
+        ),
       ]) {
         final pdf = await render(invoiceWith(2), payment: info);
         expect(pagesOf(pdf), 1);
@@ -183,8 +199,24 @@ void main() {
         'render', () async {
       final i = invoice([
         line(1, 10000, 1800, storedTax: 1800),
-        line(2, 5000, 0, snapshot: snap(const [], treatment: 'exempt'), components: const []),
-        line(3, 10000, 0, storedTax: 0, snapshot: snap([comp('IGST', 'igst', 1800, 10000, 1800)], treatment: 'reverse_charge', reverseCharge: 1800)),
+        line(
+          2,
+          5000,
+          0,
+          snapshot: snap(const [], treatment: 'exempt'),
+          components: const [],
+        ),
+        line(
+          3,
+          10000,
+          0,
+          storedTax: 0,
+          snapshot: snap(
+            [comp('IGST', 'igst', 1800, 10000, 1800)],
+            treatment: 'reverse_charge',
+            reverseCharge: 1800,
+          ),
+        ),
       ]);
       expect(pagesOf(await render(i)), 1);
     });

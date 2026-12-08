@@ -136,11 +136,19 @@ void main() {
 
   test('an explicit override replaces the category', () async {
     final cfg = config(
-      categories: [category(kCategory), category('ex', treatment: TaxTreatment.exempt)],
+      categories: [
+        category(kCategory),
+        category('ex', treatment: TaxTreatment.exempt),
+      ],
       rules: [rule('r')],
       components: [component('c', 'r', rate: 1800)],
       overrides: const [
-        TaxOverride(id: 'o', name: 'Export', taxCategoryId: 'ex', reason: 'Export'),
+        TaxOverride(
+          id: 'o',
+          name: 'Export',
+          taxCategoryId: 'ex',
+          reason: 'Export',
+        ),
       ],
     );
     final taxed = (await run(
@@ -158,7 +166,10 @@ void main() {
 
   test('a discount larger than the line is a field error', () async {
     final service = TaxLineService(repository: _Repo(migrated, context: _ctx));
-    final f = (await run(service, discount: Discount.amount(inr(999999)))).failureOrNull!;
+    final f = (await run(
+      service,
+      discount: Discount.amount(inr(999999)),
+    )).failureOrNull!;
     expect(f, isA<ValidationFailure>());
     expect((f as ValidationFailure).fieldErrors.keys, ['discount']);
   });

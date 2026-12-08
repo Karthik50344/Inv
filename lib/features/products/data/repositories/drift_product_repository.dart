@@ -8,6 +8,7 @@ import 'package:inventrix/features/products/data/mappers/product_mapper.dart';
 import 'package:inventrix/features/products/domain/entities/product.dart';
 import 'package:inventrix/features/products/domain/entities/product_filter.dart';
 import 'package:inventrix/features/products/domain/repositories/product_repository.dart';
+import 'package:inventrix/features/products/domain/services/product_code_matcher.dart';
 import 'package:inventrix/features/settings/domain/repositories/settings_repository.dart';
 import 'package:inventrix/shared/domain/value_objects/currency_config.dart';
 
@@ -80,6 +81,29 @@ final class DriftProductRepository implements ProductRepository {
           predicate = predicate & products.id.equals(excludeId).not();
         }
         return _exists(predicate);
+      });
+
+  @override
+  Future<Result<Product?>> findByCode(List<String> codes) =>
+      guardDatabase<Product?>(() async {
+        final wanted = {
+          for (final code in codes)
+            if (code.trim().isNotEmpty) code.trim(),
+        };
+        if (wanted.isEmpty) {
+          return null;
+        }
+        final skus = {for (final code in wanted) code.toUpperCase()};
+        final rows = await (_db.select(
+          _db.products,
+        )..where((t) => t.barcode.isIn(wanted) | t.sku.isIn(skus))).get();
+        if (rows.isEmpty) {
+          return null;
+        }
+        final currency = await _currency();
+        return ProductCodeMatcher.pick([
+          for (final row in rows) productFromRow(row, currency),
+        ], wanted.toList());
       });
 
   @override

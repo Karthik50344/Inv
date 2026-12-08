@@ -12,6 +12,7 @@ import 'package:inventrix/features/products/domain/entities/unit_of_measure.dart
 import 'package:inventrix/features/products/domain/repositories/image_storage.dart';
 import 'package:inventrix/features/products/domain/repositories/product_repository.dart';
 import 'package:inventrix/features/products/domain/repositories/unit_repository.dart';
+import 'package:inventrix/features/products/domain/services/product_code_matcher.dart';
 import 'package:inventrix/features/settings/domain/entities/business_profile.dart';
 import 'package:inventrix/features/settings/domain/entities/tax_rate.dart';
 import 'package:inventrix/features/settings/domain/repositories/settings_repository.dart';
@@ -185,6 +186,10 @@ class FakeProductRepository implements ProductRepository {
   }) async => Result.success(
     items.values.any((p) => p.barcode == barcode && p.id != excludeId),
   );
+
+  @override
+  Future<Result<Product?>> findByCode(List<String> codes) async =>
+      Result.success(ProductCodeMatcher.pick(items.values, codes));
 
   @override
   Future<Result<int>> nextAutoSkuNumber() async {

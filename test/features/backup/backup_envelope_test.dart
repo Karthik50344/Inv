@@ -61,15 +61,7 @@ void main() {
   }
 
   group('round trip', () {
-    for (final length in [
-      0,
-      1,
-      65535,
-      65536,
-      65537,
-      131072,
-      200000,
-    ]) {
+    for (final length in [0, 1, 65535, 65536, 65537, 131072, 200000]) {
       test('$length bytes', () async {
         final path = await sealed(length);
         final result = await envelope.open(
@@ -88,7 +80,10 @@ void main() {
       final bytes = File(path).readAsBytesSync();
       expect(String.fromCharCodes(bytes.sublist(0, 6)), 'IVXBAK');
       expect(String.fromCharCodes(bytes.sublist(0, 2)), isNot('PK'));
-      expect(String.fromCharCodes(bytes.sublist(0, 15)), isNot('SQLite format 3'));
+      expect(
+        String.fromCharCodes(bytes.sublist(0, 15)),
+        isNot('SQLite format 3'),
+      );
       expect(await BackupEnvelope.isEnvelope(path), isTrue);
       // Ciphertext does not contain a long run of the plaintext.
       final plain = payload(100000);
@@ -178,8 +173,8 @@ void main() {
 
     test('truncated at a chunk boundary', () async {
       final path = await sealed(200000);
-      final headerEnd = 12 +
-          ByteData.sublistView(File(path).readAsBytesSync()).getUint32(8);
+      final headerEnd =
+          12 + ByteData.sublistView(File(path).readAsBytesSync()).getUint32(8);
       final copy = await mutate(
         path,
         (b) => b.sublist(0, headerEnd + 2 * (65536 + 16)),
@@ -209,8 +204,8 @@ void main() {
 
     test('chunks swapped', () async {
       final path = await sealed(3 * 65536 + 10);
-      final headerEnd = 12 +
-          ByteData.sublistView(File(path).readAsBytesSync()).getUint32(8);
+      final headerEnd =
+          12 + ByteData.sublistView(File(path).readAsBytesSync()).getUint32(8);
       final copy = await mutate(path, (b) {
         const size = 65536 + 16;
         final a = b.sublist(headerEnd, headerEnd + size);
@@ -225,7 +220,8 @@ void main() {
     test('empty, tiny, foreign and newer-version files', () async {
       final empty = File('${dir.path}/empty')..writeAsBytesSync([]);
       expect(await opens(empty.path), BackupEnvelopeProblem.notAnEnvelope);
-      final zip = File('${dir.path}/z.zip')..writeAsBytesSync([0x50, 0x4b, 3, 4]);
+      final zip = File('${dir.path}/z.zip')
+        ..writeAsBytesSync([0x50, 0x4b, 3, 4]);
       expect(await opens(zip.path), BackupEnvelopeProblem.notAnEnvelope);
       final magicOnly = File('${dir.path}/m')
         ..writeAsBytesSync('IVXBAK'.codeUnits);

@@ -58,14 +58,25 @@ void main() {
 
     test('rule lines and places are described', () {
       final c = config(
-        rules: [rule('r1'), rule('r2', method: TaxCalculationMethod.fixed), rule('r3')],
+        rules: [
+          rule('r1'),
+          rule('r2', method: TaxCalculationMethod.fixed),
+          rule('r3'),
+        ],
         components: [
           component('a', 'r1', name: 'CGST', rate: 900),
           component('b', 'r1', name: 'SGST', rate: 950, order: 2),
           component('f', 'r2', name: 'Levy', fixed: 500),
         ],
         jurisdictions: const [
-          TaxJurisdiction(id: 'ka', regimeId: 'r1', countryCode: 'IN', regionCode: 'KA', regionName: 'Karnataka', jurisdictionType: JurisdictionType.state),
+          TaxJurisdiction(
+            id: 'ka',
+            regimeId: 'r1',
+            countryCode: 'IN',
+            regionCode: 'KA',
+            regionName: 'Karnataka',
+            jurisdictionType: JurisdictionType.state,
+          ),
         ],
       );
       expect(TaxLabels.ruleLines(c, c.rules[0]), 'CGST 9% + SGST 9.5%');
@@ -103,26 +114,47 @@ void main() {
       expect(taxSetupWarnings(c, prefs), isEmpty);
     });
 
-    test('a charging category without a rule is reported, an exempt one is not', () {
-      final c = config(categories: [category(kCategory), category('ex', treatment: TaxTreatment.exempt)]);
-      final w = taxSetupWarnings(c, prefs);
-      expect(w.where((m) => m.contains('Category c1')), hasLength(1));
-      expect(w.any((m) => m.contains('Category ex')), isFalse);
-    });
+    test(
+      'a charging category without a rule is reported, an exempt one is not',
+      () {
+        final c = config(
+          categories: [
+            category(kCategory),
+            category('ex', treatment: TaxTreatment.exempt),
+          ],
+        );
+        final w = taxSetupWarnings(c, prefs);
+        expect(w.where((m) => m.contains('Category c1')), hasLength(1));
+        expect(w.any((m) => m.contains('Category ex')), isFalse);
+      },
+    );
 
     test('a rule without tax lines is reported', () {
       final c = config(rules: [rule('r1')]);
-      expect(taxSetupWarnings(c, prefs).any((m) => m.contains('no tax lines')), isTrue);
+      expect(
+        taxSetupWarnings(c, prefs).any((m) => m.contains('no tax lines')),
+        isTrue,
+      );
     });
 
     test('a missing country is reported', () {
-      final c = config(rules: [rule('r1')], components: [component('c', 'r1', rate: 100)]);
-      expect(taxSetupWarnings(c, const TaxPreferences()).single, contains('country'));
+      final c = config(
+        rules: [rule('r1')],
+        components: [component('c', 'r1', rate: 100)],
+      );
+      expect(
+        taxSetupWarnings(c, const TaxPreferences()).single,
+        contains('country'),
+      );
     });
   });
 
   group('forms', () {
-    Future<void> open(WidgetTester tester, Widget form, {ThemeData? theme}) async {
+    Future<void> open(
+      WidgetTester tester,
+      Widget form, {
+      ThemeData? theme,
+    }) async {
       tester.view
         ..physicalSize = const Size(420, 1400)
         ..devicePixelRatio = 1;
@@ -130,7 +162,14 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: theme ?? AppTheme.light(),
-          home: Scaffold(body: Builder(builder: (context) => TextButton(onPressed: () => showTaxFormSheet(context, form), child: const Text('open')))),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showTaxFormSheet(context, form),
+                child: const Text('open'),
+              ),
+            ),
+          ),
         ),
       );
       await tester.tap(find.text('open'));
@@ -140,90 +179,152 @@ void main() {
     final percentRule = rule('r1');
     final fixedRule = rule('rf', method: TaxCalculationMethod.fixed);
 
-    for (final theme in {'light': AppTheme.light(), 'dark': AppTheme.dark()}.entries) {
-      testWidgets('a percentage line is saved as basis points, in ${theme.key}', (tester) async {
-        TaxComponent? saved;
-        await open(
-          tester,
-          TaxComponentForm(
-            id: 'new',
-            rule: percentRule,
-            nextOrder: 2,
-            currencyDecimals: 2,
-            onSave: (c) async {
-              saved = c;
-              return null;
-            },
-          ),
-          theme: theme.value,
-        );
-        await tester.enterText(find.widgetWithText(TextField, 'Name on invoices'), 'CGST');
-        await tester.enterText(find.widgetWithText(TextField, 'Rate (%)'), '9.5');
-        await tester.tap(find.text('Save'));
-        await tester.pumpAndSettle();
-        expect(saved!.name, 'CGST');
-        expect(saved!.rateBasisPoints, 950);
-        expect(saved!.calculationOrder, 2);
-        expect(saved!.taxRuleId, 'r1');
-        expect(saved!.fixedAmountMinor, isNull);
-        expect(find.text('Add a tax line'), findsNothing); // sheet closed
-      });
+    for (final theme in {
+      'light': AppTheme.light(),
+      'dark': AppTheme.dark(),
+    }.entries) {
+      testWidgets(
+        'a percentage line is saved as basis points, in ${theme.key}',
+        (tester) async {
+          TaxComponent? saved;
+          await open(
+            tester,
+            TaxComponentForm(
+              id: 'new',
+              rule: percentRule,
+              nextOrder: 2,
+              currencyDecimals: 2,
+              onSave: (c) async {
+                saved = c;
+                return null;
+              },
+            ),
+            theme: theme.value,
+          );
+          await tester.enterText(
+            find.widgetWithText(TextField, 'Name on invoices'),
+            'CGST',
+          );
+          await tester.enterText(
+            find.widgetWithText(TextField, 'Rate (%)'),
+            '9.5',
+          );
+          await tester.tap(find.text('Save'));
+          await tester.pumpAndSettle();
+          expect(saved!.name, 'CGST');
+          expect(saved!.rateBasisPoints, 950);
+          expect(saved!.calculationOrder, 2);
+          expect(saved!.taxRuleId, 'r1');
+          expect(saved!.fixedAmountMinor, isNull);
+          expect(find.text('Add a tax line'), findsNothing); // sheet closed
+        },
+      );
     }
 
     testWidgets('a bad rate is explained and nothing is saved', (tester) async {
       var calls = 0;
       await open(
         tester,
-        TaxComponentForm(id: 'new', rule: percentRule, nextOrder: 1, currencyDecimals: 2, onSave: (_) async {
-          calls++;
-          return null;
-        }),
+        TaxComponentForm(
+          id: 'new',
+          rule: percentRule,
+          nextOrder: 1,
+          currencyDecimals: 2,
+          onSave: (_) async {
+            calls++;
+            return null;
+          },
+        ),
       );
-      await tester.enterText(find.widgetWithText(TextField, 'Name on invoices'), 'CGST');
-      await tester.enterText(find.widgetWithText(TextField, 'Rate (%)'), '1200');
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Name on invoices'),
+        'CGST',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Rate (%)'),
+        '1200',
+      );
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
       expect(find.textContaining('from 0 to 1000'), findsOneWidget);
       expect(calls, 0);
     });
 
-    testWidgets('a fixed rule asks for an amount and uses the currency decimals', (tester) async {
-      TaxComponent? saved;
-      await open(
-        tester,
-        TaxComponentForm(id: 'new', rule: fixedRule, nextOrder: 1, currencyDecimals: 3, onSave: (c) async {
-          saved = c;
-          return null;
-        }),
-      );
-      expect(find.text('Rate (%)'), findsNothing);
-      await tester.enterText(find.widgetWithText(TextField, 'Name on invoices'), 'Levy');
-      await tester.enterText(find.widgetWithText(TextField, 'Amount per unit'), '1.234');
-      await tester.tap(find.text('Save'));
-      await tester.pumpAndSettle();
-      expect(saved!.fixedAmountMinor, 1234);
-      expect(saved!.rateBasisPoints, 0);
-      expect(saved!.isCompound, isFalse);
-    });
+    testWidgets(
+      'a fixed rule asks for an amount and uses the currency decimals',
+      (tester) async {
+        TaxComponent? saved;
+        await open(
+          tester,
+          TaxComponentForm(
+            id: 'new',
+            rule: fixedRule,
+            nextOrder: 1,
+            currencyDecimals: 3,
+            onSave: (c) async {
+              saved = c;
+              return null;
+            },
+          ),
+        );
+        expect(find.text('Rate (%)'), findsNothing);
+        await tester.enterText(
+          find.widgetWithText(TextField, 'Name on invoices'),
+          'Levy',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextField, 'Amount per unit'),
+          '1.234',
+        );
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+        expect(saved!.fixedAmountMinor, 1234);
+        expect(saved!.rateBasisPoints, 0);
+        expect(saved!.isCompound, isFalse);
+      },
+    );
 
-    testWidgets('field errors from the save are shown and the sheet stays open', (tester) async {
+    testWidgets(
+      'field errors from the save are shown and the sheet stays open',
+      (tester) async {
+        await open(
+          tester,
+          TaxCategoryForm(
+            id: 'new',
+            onSave: (_) async => const ValidationFailure(
+              'x',
+              fieldErrors: {'code': 'Another category already uses this code.'},
+            ),
+          ),
+        );
+        await tester.enterText(
+          find.widgetWithText(TextField, 'Name'),
+          'Standard',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextField, 'Short code'),
+          'STD',
+        );
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Another category already uses this code.'),
+          findsOneWidget,
+        );
+        expect(find.text('Add a tax category'), findsOneWidget);
+      },
+    );
+
+    testWidgets('a failure without field errors is shown as a message', (
+      tester,
+    ) async {
       await open(
         tester,
         TaxCategoryForm(
           id: 'new',
-          onSave: (_) async => const ValidationFailure('x', fieldErrors: {'code': 'Another category already uses this code.'}),
+          onSave: (_) async => const DatabaseFailure('The data is locked.'),
         ),
       );
-      await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Standard');
-      await tester.enterText(find.widgetWithText(TextField, 'Short code'), 'STD');
-      await tester.tap(find.text('Save'));
-      await tester.pumpAndSettle();
-      expect(find.text('Another category already uses this code.'), findsOneWidget);
-      expect(find.text('Add a tax category'), findsOneWidget);
-    });
-
-    testWidgets('a failure without field errors is shown as a message', (tester) async {
-      await open(tester, TaxCategoryForm(id: 'new', onSave: (_) async => const DatabaseFailure('The data is locked.')));
       await tester.enterText(find.widgetWithText(TextField, 'Name'), 'A');
       await tester.enterText(find.widgetWithText(TextField, 'Short code'), 'A');
       await tester.tap(find.text('Save'));
@@ -231,11 +332,23 @@ void main() {
       expect(find.text('The data is locked.'), findsOneWidget);
     });
 
-    testWidgets('editing a rule shows its profile and category as fixed', (tester) async {
+    testWidgets('editing a rule shows its profile and category as fixed', (
+      tester,
+    ) async {
       final c = config(rules: [percentRule]);
-      await open(tester, TaxRuleForm(id: 'x', configuration: c, existing: percentRule, onSave: (_) async => null));
+      await open(
+        tester,
+        TaxRuleForm(
+          id: 'x',
+          configuration: c,
+          existing: percentRule,
+          onSave: (_) async => null,
+        ),
+      );
       expect(find.text('Edit tax rule'), findsOneWidget);
-      final profile = tester.widget<DropdownButtonFormField<String?>>(find.byType(DropdownButtonFormField<String?>).first);
+      final profile = tester.widget<DropdownButtonFormField<String?>>(
+        find.byType(DropdownButtonFormField<String?>).first,
+      );
       expect(profile.onChanged, isNull);
     });
   });

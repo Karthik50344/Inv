@@ -134,8 +134,14 @@ void main() {
       String.fromCharCodes(bytes).startsWith('ENC:${session.key.toHex()}:'),
       isTrue,
     );
-    expect(String.fromCharCodes(bytes).endsWith('customers-and-invoices'), isTrue);
-    expect(await EncryptedDatabaseOpener.formatOf(db), DatabaseFileFormat.opaque);
+    expect(
+      String.fromCharCodes(bytes).endsWith('customers-and-invoices'),
+      isTrue,
+    );
+    expect(
+      await EncryptedDatabaseOpener.formatOf(db),
+      DatabaseFileFormat.opaque,
+    );
     expect(leftovers(), ['inventory_management.sqlite']);
   });
 
@@ -165,14 +171,17 @@ void main() {
     expect(leftovers(), ['inventory_management.sqlite']);
   });
 
-  test('encrypted database without its key is never replaced or reset', () async {
-    final key = SecretKey256.generate();
-    final content = [...'ENC:${key.toHex()}:data'.codeUnits];
-    File(db).writeAsBytesSync(content);
-    await expectProblem(opener.open(), DatabaseSecurityProblem.keyMissing);
-    expect(store.values, isEmpty); // no new key generated
-    expect(File(db).readAsBytesSync(), content);
-  });
+  test(
+    'encrypted database without its key is never replaced or reset',
+    () async {
+      final key = SecretKey256.generate();
+      final content = [...'ENC:${key.toHex()}:data'.codeUnits];
+      File(db).writeAsBytesSync(content);
+      await expectProblem(opener.open(), DatabaseSecurityProblem.keyMissing);
+      expect(store.values, isEmpty); // no new key generated
+      expect(File(db).readAsBytesSync(), content);
+    },
+  );
 
   test('wrong stored key is reported and nothing changes', () async {
     final real = SecretKey256.generate();
@@ -192,16 +201,19 @@ void main() {
   });
 
   group('recovery from a crash', () {
-    test('after the first rename the original is restored and migrated', () async {
-      File('$db.plaintext-old').writeAsBytesSync(plaintextDb('precious'));
-      final session = await opener.open();
-      expect(
-        String.fromCharCodes(File(db).readAsBytesSync()).endsWith('precious'),
-        isTrue,
-      );
-      expect(store.values[SecretNames.databaseKey], session.key.toHex());
-      expect(leftovers(), ['inventory_management.sqlite']);
-    });
+    test(
+      'after the first rename the original is restored and migrated',
+      () async {
+        File('$db.plaintext-old').writeAsBytesSync(plaintextDb('precious'));
+        final session = await opener.open();
+        expect(
+          String.fromCharCodes(File(db).readAsBytesSync()).endsWith('precious'),
+          isTrue,
+        );
+        expect(store.values[SecretNames.databaseKey], session.key.toHex());
+        expect(leftovers(), ['inventory_management.sqlite']);
+      },
+    );
 
     test('half-written encrypted copy is discarded', () async {
       File(db).writeAsBytesSync(plaintextDb('precious'));
@@ -238,7 +250,9 @@ void main() {
       opener.assertEncryptedOnDisk(),
       DatabaseSecurityProblem.engineNotEncrypted,
     );
-    File(db).writeAsBytesSync([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
+    File(
+      db,
+    ).writeAsBytesSync([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
     await opener.assertEncryptedOnDisk();
   });
 }

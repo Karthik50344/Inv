@@ -71,20 +71,25 @@ void main() {
         isNotNull,
       );
       expect(
-        errors(system: 'sac', code: '9983', type: ClassificationType.services)['code'],
+        errors(
+          system: 'sac',
+          code: '9983',
+          type: ClassificationType.services,
+        )['code'],
         isNotNull,
       );
-      expect(
-        errors(system: 'sac', code: '998314')['type'],
-        isNotNull,
-      );
+      expect(errors(system: 'sac', code: '998314')['type'], isNotNull);
     });
   });
 
   group('HS and custom systems', () {
     test('HS accepts even lengths from 2 to 12', () {
       for (final code in ['85', '8517', '851712', '85171200', '8517120000']) {
-        expect(ok(system: 'hs', code: code), isNotNull, reason: code);
+        expect(
+          ok(system: 'hs', code: code),
+          isNotNull,
+          reason: code,
+        );
       }
       expect(errors(system: 'hs', code: '85171')['code'], isNotNull);
     });
@@ -101,14 +106,22 @@ void main() {
 
     test('a custom code with odd characters is rejected', () {
       expect(
-        errors(system: 'taric', code: 'ab;12', type: ClassificationType.other)['code'],
+        errors(
+          system: 'taric',
+          code: 'ab;12',
+          type: ClassificationType.other,
+        )['code'],
         isNotNull,
       );
     });
 
     test('a system name with spaces becomes a dashed code', () {
       expect(
-        ok(system: 'My System', code: 'X1', type: ClassificationType.other)!.system.code,
+        ok(
+          system: 'My System',
+          code: 'X1',
+          type: ClassificationType.other,
+        )!.system.code,
         'my-system',
       );
     });
@@ -139,6 +152,9 @@ void main() {
   });
 
   test('the snapshot label reads HSN 8471', () {
-    expect(const ClassificationSnapshot(system: 'hsn', code: '8471').label, 'HSN 8471');
+    expect(
+      const ClassificationSnapshot(system: 'hsn', code: '8471').label,
+      'HSN 8471',
+    );
   });
 }

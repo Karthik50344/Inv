@@ -5,12 +5,22 @@ import 'package:inventrix/features/taxation/domain/entities/tax_types.dart';
 import 'package:inventrix/features/taxation/domain/services/region_resolver.dart';
 
 void main() {
-  String? code(String? text, {String country = 'IN', List<TaxJurisdiction> j = const []}) =>
-      RegionResolver.codeOf(text, countryCode: country, jurisdictions: j);
+  String? code(
+    String? text, {
+    String country = 'IN',
+    List<TaxJurisdiction> j = const [],
+  }) => RegionResolver.codeOf(text, countryCode: country, jurisdictions: j);
 
   group('India', () {
     test('a name, a code and a sloppy spelling give the same code', () {
-      for (final text in ['Karnataka', 'karnataka', '  KARNATAKA ', 'KA', 'ka', 'Ka ']) {
+      for (final text in [
+        'Karnataka',
+        'karnataka',
+        '  KARNATAKA ',
+        'KA',
+        'ka',
+        'Ka ',
+      ]) {
         expect(code(text), 'KA', reason: text);
       }
     });
@@ -30,10 +40,13 @@ void main() {
       expect(code('Uttaranchal'), 'UK');
     });
 
-    test('an unknown text is kept (upper-cased) so equal text still matches', () {
-      expect(code('Atlantis'), 'ATLANTIS');
-      expect(code('Atlantis'), code(' atlantis '));
-    });
+    test(
+      'an unknown text is kept (upper-cased) so equal text still matches',
+      () {
+        expect(code('Atlantis'), 'ATLANTIS');
+        expect(code('Atlantis'), code(' atlantis '));
+      },
+    );
 
     test('blank means unknown', () {
       expect(code(null), isNull);

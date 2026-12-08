@@ -306,12 +306,7 @@ void main() {
       expect(s.isBlank, isFalse);
     });
     test('top products, trend and derived figures', () async {
-      f.reports.sales = figures(
-        count: 3,
-        net: 3000,
-        tax: 540,
-        returnsTax: 36,
-      );
+      f.reports.sales = figures(count: 3, net: 3000, tax: 540, returnsTax: 36);
       f.reports.salesSeries = DailySeries(
         documents: [
           DatedAmount(DateTime.utc(2026, 11, 2), inr(1000)),
@@ -404,13 +399,15 @@ void main() {
       expect(s.receivable, f.pay.money('750'));
       expect(s.customerDues.partlyPaidOutstanding, f.pay.money('750'));
     });
-    test('pending documents come from the repository and are not blank',
-        () async {
-      f.reports.pending = const PendingFigures(sales: 2, purchases: 1);
-      final s = (await f.dashboard(f.range)).getOrThrow();
-      expect(s.pending.total, 3);
-      expect(s.isBlank, isFalse);
-    });
+    test(
+      'pending documents come from the repository and are not blank',
+      () async {
+        f.reports.pending = const PendingFigures(sales: 2, purchases: 1);
+        final s = (await f.dashboard(f.range)).getOrThrow();
+        expect(s.pending.total, 3);
+        expect(s.isBlank, isFalse);
+      },
+    );
     test('a failure anywhere fails the dashboard', () async {
       f.reports.failure = const DatabaseFailure('boom');
       expect((await f.dashboard(f.range)).isFailure, isTrue);

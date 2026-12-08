@@ -9,8 +9,22 @@ void main() {
   final cfg = config(
     rules: [rule('r')],
     components: [
-      component('a', 'r', name: 'CGST', type: TaxComponentType.cgst, rate: 900, recoverable: true),
-      component('b', 'r', name: 'SGST', type: TaxComponentType.sgst, rate: 900, order: 2),
+      component(
+        'a',
+        'r',
+        name: 'CGST',
+        type: TaxComponentType.cgst,
+        rate: 900,
+        recoverable: true,
+      ),
+      component(
+        'b',
+        'r',
+        name: 'SGST',
+        type: TaxComponentType.sgst,
+        rate: 900,
+        order: 2,
+      ),
     ],
   );
   final result = const TaxCalculator().calculate(cfg, input()).valueOrNull!;
@@ -47,7 +61,9 @@ void main() {
   });
 
   test('a snapshot of an exempt line has no components', () {
-    final exempt = config(categories: [category(kCategory, treatment: TaxTreatment.exempt)]);
+    final exempt = config(
+      categories: [category(kCategory, treatment: TaxTreatment.exempt)],
+    );
     final r = const TaxCalculator().calculate(exempt, input()).valueOrNull!;
     final s = LineTaxSnapshot.decode(LineTaxSnapshot.fromResult(r).encode());
     expect(s.treatment, 'exempt');

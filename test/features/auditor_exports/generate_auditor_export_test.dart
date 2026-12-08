@@ -22,7 +22,13 @@ void main() {
     String? name,
   }) => ExportRequest(
     period: period ?? ExportPeriod.financialYear(2025),
-    datasets: datasets ?? {ExportDataset.products, ExportDataset.salesInvoices, ExportDataset.taxSummaries},
+    datasets:
+        datasets ??
+        {
+          ExportDataset.products,
+          ExportDataset.salesInvoices,
+          ExportDataset.taxSummaries,
+        },
     format: format,
     name: name,
   );
@@ -43,35 +49,53 @@ void main() {
       expect(record.fileName, endsWith('.zip'));
       expect(record.integrityStatus, 'verified');
       expect(record.format, ExportFormat.zip);
-      expect(record.datasets, [ExportDataset.products, ExportDataset.salesInvoices, ExportDataset.taxSummaries]);
-      expect(record.sha256, byteHasher.sha256Hex(h.store.files[record.fileName]!));
+      expect(record.datasets, [
+        ExportDataset.products,
+        ExportDataset.salesInvoices,
+        ExportDataset.taxSummaries,
+      ]);
+      expect(
+        record.sha256,
+        byteHasher.sha256Hex(h.store.files[record.fileName]!),
+      );
       expect(record.sizeBytes, h.store.files[record.fileName]!.length);
       expect(h.history.records.single.id, record.id);
     });
 
-    test('the archive on disk is a valid package with the spec layout', () async {
-      final h = await seeded();
-      final record = (await h.useCase(request())).valueOrNull!;
-      final files = zip.decode(h.store.files[record.fileName]!).valueOrNull!;
-      expect(verifier.verify(files).isValid, isTrue);
-      expect(files.keys, containsAll([
-        'Inventrix_Audit_Export/manifest.json',
-        'Inventrix_Audit_Export/checksums/SHA256SUMS',
-        'Inventrix_Audit_Export/master_data/products.csv',
-        'Inventrix_Audit_Export/sales/sales_invoices.csv',
-        'Inventrix_Audit_Export/sales/sales_invoice_items.csv',
-        'Inventrix_Audit_Export/taxation/tax_summaries.csv',
-      ]));
-    });
+    test(
+      'the archive on disk is a valid package with the spec layout',
+      () async {
+        final h = await seeded();
+        final record = (await h.useCase(request())).valueOrNull!;
+        final files = zip.decode(h.store.files[record.fileName]!).valueOrNull!;
+        expect(verifier.verify(files).isValid, isTrue);
+        expect(
+          files.keys,
+          containsAll([
+            'Inventrix_Audit_Export/manifest.json',
+            'Inventrix_Audit_Export/checksums/SHA256SUMS',
+            'Inventrix_Audit_Export/master_data/products.csv',
+            'Inventrix_Audit_Export/sales/sales_invoices.csv',
+            'Inventrix_Audit_Export/sales/sales_invoice_items.csv',
+            'Inventrix_Audit_Export/taxation/tax_summaries.csv',
+          ]),
+        );
+      },
+    );
 
-    test('only selected datasets are included and nothing is invented', () async {
-      final h = await seeded();
-      final record = (await h.useCase(request(datasets: {ExportDataset.products}))).valueOrNull!;
-      final files = zip.decode(h.store.files[record.fileName]!).valueOrNull!;
-      final csvs = files.keys.where((p) => p.endsWith('.csv')).toList();
-      expect(csvs, ['Inventrix_Audit_Export/master_data/products.csv']);
-      expect(h.snapshot.reads, [ExportDataset.products]);
-    });
+    test(
+      'only selected datasets are included and nothing is invented',
+      () async {
+        final h = await seeded();
+        final record = (await h.useCase(
+          request(datasets: {ExportDataset.products}),
+        )).valueOrNull!;
+        final files = zip.decode(h.store.files[record.fileName]!).valueOrNull!;
+        final csvs = files.keys.where((p) => p.endsWith('.csv')).toList();
+        expect(csvs, ['Inventrix_Audit_Export/master_data/products.csv']);
+        expect(h.snapshot.reads, [ExportDataset.products]);
+      },
+    );
 
     test('every dataset is read inside one consistent snapshot', () async {
       final h = await seeded();
@@ -81,76 +105,146 @@ void main() {
 
     test('dangerous text in the data is neutralised in the CSV', () async {
       final h = await seeded();
-      final record = (await h.useCase(request(datasets: {ExportDataset.products}))).valueOrNull!;
+      final record = (await h.useCase(
+        request(datasets: {ExportDataset.products}),
+      )).valueOrNull!;
       final files = zip.decode(h.store.files[record.fileName]!).valueOrNull!;
-      final text = utf8.decode(files['Inventrix_Audit_Export/master_data/products.csv']!);
+      final text = utf8.decode(
+        files['Inventrix_Audit_Export/master_data/products.csv']!,
+      );
       expect(text, contains("'=HYPERLINK"));
     });
 
-    test('the business profile and integrity PDFs are included when asked', () async {
-      final h = await seeded();
-      final r = await h.useCase(request(datasets: {ExportDataset.businessProfile, ExportDataset.auditTrail}));
-      final files = zip.decode(h.store.files[r.valueOrNull!.fileName]!).valueOrNull!;
-      expect(files.keys, containsAll([
-        'Inventrix_Audit_Export/business_profile/business_profile.pdf',
-        'Inventrix_Audit_Export/audit/audit_integrity_report.pdf',
-        'Inventrix_Audit_Export/audit/audit_events.csv',
-      ]));
-      expect(utf8.decode(files['Inventrix_Audit_Export/audit/audit_integrity_report.pdf']!), 'INTEGRITY intact');
-    });
+    test(
+      'the business profile and integrity PDFs are included when asked',
+      () async {
+        final h = await seeded();
+        final r = await h.useCase(
+          request(
+            datasets: {ExportDataset.businessProfile, ExportDataset.auditTrail},
+          ),
+        );
+        final files = zip
+            .decode(h.store.files[r.valueOrNull!.fileName]!)
+            .valueOrNull!;
+        expect(
+          files.keys,
+          containsAll([
+            'Inventrix_Audit_Export/business_profile/business_profile.pdf',
+            'Inventrix_Audit_Export/audit/audit_integrity_report.pdf',
+            'Inventrix_Audit_Export/audit/audit_events.csv',
+          ]),
+        );
+        expect(
+          utf8.decode(
+            files['Inventrix_Audit_Export/audit/audit_integrity_report.pdf']!,
+          ),
+          'INTEGRITY intact',
+        );
+      },
+    );
 
     test('attachments are included, and a missing one is reported, not faked', () async {
       final h = ExportHarness(
         attachments: const [
-          ExportAttachment(id: 'a1', ownerType: 'expense', ownerId: 'e1', fileName: 'bill.jpg', storedPath: 'att/a1'),
-          ExportAttachment(id: 'a2', ownerType: 'expense', ownerId: 'e1', fileName: 'gone.jpg', storedPath: 'att/a2'),
+          ExportAttachment(
+            id: 'a1',
+            ownerType: 'expense',
+            ownerId: 'e1',
+            fileName: 'bill.jpg',
+            storedPath: 'att/a1',
+          ),
+          ExportAttachment(
+            id: 'a2',
+            ownerType: 'expense',
+            ownerId: 'e1',
+            fileName: 'gone.jpg',
+            storedPath: 'att/a2',
+          ),
         ],
       );
       h.assets.attachmentFiles['att/a1'] = bytes('IMG');
       await recorderFor(h.audit).record(draft());
       final r = await h.useCase(request(datasets: {ExportDataset.attachments}));
-      final files = zip.decode(h.store.files[r.valueOrNull!.fileName]!).valueOrNull!;
-      expect(files.keys, contains('Inventrix_Audit_Export/documents/attachments/expense/e1/a1_bill.jpg'));
+      final files = zip
+          .decode(h.store.files[r.valueOrNull!.fileName]!)
+          .valueOrNull!;
+      expect(
+        files.keys,
+        contains(
+          'Inventrix_Audit_Export/documents/attachments/expense/e1/a1_bill.jpg',
+        ),
+      );
       expect(files.keys.any((k) => k.contains('gone.jpg')), isFalse);
-      final index = utf8.decode(files['Inventrix_Audit_Export/documents/attachments_index.csv']!);
+      final index = utf8.decode(
+        files['Inventrix_Audit_Export/documents/attachments_index.csv']!,
+      );
       expect(index, contains('a2'));
-      final manifest = utf8.decode(files['Inventrix_Audit_Export/manifest.json']!);
+      final manifest = utf8.decode(
+        files['Inventrix_Audit_Export/manifest.json']!,
+      );
       expect(manifest, contains('gone.jpg could not be read'));
     });
 
     test('invoice PDFs are included, one per invoice', () async {
-      final h = ExportHarness(invoices: const [
-        ExportInvoiceRef(id: 'i1', number: 'INV-1'),
-        ExportInvoiceRef(id: 'i2', number: 'INV/2'),
-      ]);
+      final h = ExportHarness(
+        invoices: const [
+          ExportInvoiceRef(id: 'i1', number: 'INV-1'),
+          ExportInvoiceRef(id: 'i2', number: 'INV/2'),
+        ],
+      );
       final r = await h.useCase(request(datasets: {ExportDataset.invoicePdfs}));
-      final files = zip.decode(h.store.files[r.valueOrNull!.fileName]!).valueOrNull!;
-      expect(files.keys, containsAll([
-        'Inventrix_Audit_Export/documents/invoice_pdfs/INV-1.pdf',
-        'Inventrix_Audit_Export/documents/invoice_pdfs/INV_2.pdf',
-      ]));
+      final files = zip
+          .decode(h.store.files[r.valueOrNull!.fileName]!)
+          .valueOrNull!;
+      expect(
+        files.keys,
+        containsAll([
+          'Inventrix_Audit_Export/documents/invoice_pdfs/INV-1.pdf',
+          'Inventrix_Audit_Export/documents/invoice_pdfs/INV_2.pdf',
+        ]),
+      );
     });
 
-    test('the manifest states the audit chain and a checkpoint to keep', () async {
-      final h = await seeded();
-      final r = await h.useCase(request());
-      final files = zip.decode(h.store.files[r.valueOrNull!.fileName]!).valueOrNull!;
-      final manifest = jsonDecode(utf8.decode(files['Inventrix_Audit_Export/manifest.json']!)) as Map<String, Object?>;
-      final auditInfo = manifest['audit']! as Map<String, Object?>;
-      expect(auditInfo['chainStatus'], 'intact');
-      expect(auditInfo['checkpointSequence'], h.audit.events.last.sequence);
-      expect(auditInfo['checkpointHash'], h.audit.events.last.eventHash);
-      expect(r.valueOrNull!.chainStatus, 'intact');
-    });
+    test(
+      'the manifest states the audit chain and a checkpoint to keep',
+      () async {
+        final h = await seeded();
+        final r = await h.useCase(request());
+        final files = zip
+            .decode(h.store.files[r.valueOrNull!.fileName]!)
+            .valueOrNull!;
+        final manifest = jsonDecode(
+          utf8.decode(files['Inventrix_Audit_Export/manifest.json']!),
+        ) as Map<String, Object?>;
+        final auditInfo = manifest['audit']! as Map<String, Object?>;
+        expect(auditInfo['chainStatus'], 'intact');
+        expect(auditInfo['checkpointSequence'], h.audit.events.last.sequence);
+        expect(auditInfo['checkpointHash'], h.audit.events.last.eventHash);
+        expect(r.valueOrNull!.chainStatus, 'intact');
+      },
+    );
 
-    test('a broken audit chain is reported in the export, not hidden', () async {
-      final h = await seeded();
-      h.audit.events.removeAt(0); // someone deleted the first event
-      final r = await h.useCase(request(datasets: {ExportDataset.auditTrail}));
-      expect(r.valueOrNull!.chainStatus, 'broken');
-      final files = zip.decode(h.store.files[r.valueOrNull!.fileName]!).valueOrNull!;
-      expect(utf8.decode(files['Inventrix_Audit_Export/audit/audit_integrity_report.pdf']!), 'INTEGRITY broken');
-    });
+    test(
+      'a broken audit chain is reported in the export, not hidden',
+      () async {
+        final h = await seeded();
+        h.audit.events.removeAt(0); // someone deleted the first event
+        final r = await h.useCase(
+          request(datasets: {ExportDataset.auditTrail}),
+        );
+        expect(r.valueOrNull!.chainStatus, 'broken');
+        final files = zip
+            .decode(h.store.files[r.valueOrNull!.fileName]!)
+            .valueOrNull!;
+        expect(
+          utf8.decode(
+            files['Inventrix_Audit_Export/audit/audit_integrity_report.pdf']!,
+          ),
+          'INTEGRITY broken',
+        );
+      },
+    );
 
     test('an export with no audit events yet says so', () async {
       final h = ExportHarness();
@@ -164,7 +258,9 @@ void main() {
       final h = await seeded();
       final r = await h.useCase(request(format: ExportFormat.xlsx));
       expect(r.valueOrNull!.fileName, endsWith('.xlsx'));
-      final parts = zip.decode(h.store.files[r.valueOrNull!.fileName]!).valueOrNull!;
+      final parts = zip
+          .decode(h.store.files[r.valueOrNull!.fileName]!)
+          .valueOrNull!;
       final workbook = utf8.decode(parts['xl/workbook.xml']!);
       expect(workbook, contains('name="manifest"'));
       expect(workbook, contains('name="products"'));
@@ -175,21 +271,33 @@ void main() {
       final h = await seeded();
       final r = await h.useCase(request(format: ExportFormat.pdf));
       expect(r.valueOrNull!.fileName, endsWith('.pdf'));
-      expect(utf8.decode(h.store.files[r.valueOrNull!.fileName]!), startsWith('REPORT '));
+      expect(
+        utf8.decode(h.store.files[r.valueOrNull!.fileName]!),
+        startsWith('REPORT '),
+      );
     });
 
     test('CSV of a single table is a plain .csv', () async {
       final h = await seeded();
-      final r = await h.useCase(request(datasets: {ExportDataset.products}, format: ExportFormat.csv));
+      final r = await h.useCase(
+        request(datasets: {ExportDataset.products}, format: ExportFormat.csv),
+      );
       expect(r.valueOrNull!.fileName, endsWith('.csv'));
-      expect(utf8.decode(h.store.files[r.valueOrNull!.fileName]!).replaceFirst('\uFEFF', ''), startsWith('id,sku,name'));
+      expect(
+        utf8
+            .decode(h.store.files[r.valueOrNull!.fileName]!)
+            .replaceFirst('\uFEFF', ''),
+        startsWith('id,sku,name'),
+      );
     });
 
     test('CSV of several tables is a verified zip of CSV files', () async {
       final h = await seeded();
       final r = await h.useCase(request(format: ExportFormat.csv));
       expect(r.valueOrNull!.fileName, endsWith('.zip'));
-      final files = zip.decode(h.store.files[r.valueOrNull!.fileName]!).valueOrNull!;
+      final files = zip
+          .decode(h.store.files[r.valueOrNull!.fileName]!)
+          .valueOrNull!;
       expect(verifier.verify(files).isValid, isTrue);
       expect(files.keys.where((k) => k.endsWith('.pdf')), isEmpty);
     });
@@ -203,7 +311,12 @@ void main() {
 
     test('a start date after the end date is refused', () async {
       final r = await ExportHarness().useCase(
-        request(period: ExportPeriod.custom(DateTime.utc(2026, 7), DateTime.utc(2026, 6))),
+        request(
+          period: ExportPeriod.custom(
+            DateTime.utc(2026, 7),
+            DateTime.utc(2026, 6),
+          ),
+        ),
       );
       expect(r.failureOrNull, isA<ValidationFailure>());
     });
@@ -254,13 +367,19 @@ void main() {
     test('an export is recorded as an audit event with its hash', () async {
       final h = await seeded();
       final r = await h.useCase(request(name: 'Year end'));
-      final events = h.audit.events.where((e) => e.eventType == 'data_export.created').toList();
+      final events = h.audit.events
+          .where((e) => e.eventType == 'data_export.created')
+          .toList();
       expect(events, hasLength(1));
       final e = events.single;
       expect(e.entityId, r.valueOrNull!.id);
       expect(e.metadata!['name'], 'Year end');
       expect(e.metadata!['sha256'], r.valueOrNull!.sha256);
-      expect(e.metadata!['datasets'], ['products', 'sales_invoices', 'tax_summaries']);
+      expect(e.metadata!['datasets'], [
+        'products',
+        'sales_invoices',
+        'tax_summaries',
+      ]);
       expect(e.actor.type, AuditActorType.localOperator);
     });
 
@@ -283,17 +402,29 @@ void main() {
   });
 
   test('a large export completes and verifies', () async {
-    final rows = [for (var i = 0; i < 20000; i++) ['id$i', 'INV-$i', i * 100]];
+    final rows = [
+      for (var i = 0; i < 20000; i++) ['id$i', 'INV-$i', i * 100],
+    ];
     final h = ExportHarness(
       data: {
-        ExportDataset.salesInvoices: [table('sales/sales_invoices.csv', ['id', 'number', 'total_minor'], rows)],
+        ExportDataset.salesInvoices: [
+          table('sales/sales_invoices.csv', [
+            'id',
+            'number',
+            'total_minor',
+          ], rows),
+        ],
       },
     );
     final r = await h.useCase(request(datasets: {ExportDataset.salesInvoices}));
     expect(r.isSuccess, isTrue, reason: r.failureOrNull?.toString());
-    final files = zip.decode(h.store.files[r.valueOrNull!.fileName]!).valueOrNull!;
+    final files = zip
+        .decode(h.store.files[r.valueOrNull!.fileName]!)
+        .valueOrNull!;
     expect(verifier.verify(files).isValid, isTrue);
-    final csv = utf8.decode(files['Inventrix_Audit_Export/sales/sales_invoices.csv']!);
+    final csv = utf8.decode(
+      files['Inventrix_Audit_Export/sales/sales_invoices.csv']!,
+    );
     expect('\n'.allMatches(csv).length, 20001);
   });
 }

@@ -132,13 +132,7 @@ void main() {
   test('database refuses to return more than was invoiced', () async {
     await repo.insert(doc(qty: 2500, net: 800, tax: 100));
     final r = await repo.insert(
-      doc(
-        id: 'r2',
-        number: 'SRN-000002',
-        key: 'k2',
-        net: 100,
-        tax: 10,
-      ),
+      doc(id: 'r2', number: 'SRN-000002', key: 'k2', net: 100, tax: 10),
     );
     expect(r.isFailure, isTrue);
   });

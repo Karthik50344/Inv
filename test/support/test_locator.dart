@@ -158,7 +158,10 @@ class TestWiring {
           exporter: bk.FakeExporter(),
           clock: backupClock,
         ),
-        deleteBackup: DeleteStoredBackup(history: history, locations: locations),
+        deleteBackup: DeleteStoredBackup(
+          history: history,
+          locations: locations,
+        ),
         prepareRestore: PrepareRestore(
           packager: packager,
           inspector: inspector,

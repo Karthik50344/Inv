@@ -29,12 +29,19 @@ class _Clock implements Clock {
 class _Exporter implements BackupExporter {
   bool completed = true;
   @override
-  Future<Result<ExportResult>> export({required String path, required String fileName, required ExportMode mode}) async =>
-      Result.success(ExportResult(completed: completed));
+  Future<Result<ExportResult>> export({
+    required String path,
+    required String fileName,
+    required ExportMode mode,
+  }) async => Result.success(ExportResult(completed: completed));
 }
 
 void main() {
-  ExportWizardCubit wizard(ExportHarness h, {DateTime? now, ExportPreset? preset}) => ExportWizardCubit(
+  ExportWizardCubit wizard(
+    ExportHarness h, {
+    DateTime? now,
+    ExportPreset? preset,
+  }) => ExportWizardCubit(
     generate: h.useCase,
     clock: _Clock(now ?? DateTime.utc(2026, 11, 22)),
     preset: preset,
@@ -74,7 +81,9 @@ void main() {
     });
 
     test('at least one item must be chosen', () {
-      final c = wizard(ExportHarness())..next()..selectNone();
+      final c = wizard(ExportHarness())
+        ..next()
+        ..selectNone();
       c.next();
       expect(c.state.step, ExportStep.content);
       expect(c.state.contentError, isNotNull);
@@ -85,11 +94,15 @@ void main() {
     });
 
     test('back goes one step and the first step has nothing before it', () {
-      final c = wizard(ExportHarness())..next()..next();
+      final c = wizard(ExportHarness())
+        ..next()
+        ..next();
       expect(c.state.step, ExportStep.format);
       c.back();
       expect(c.state.step, ExportStep.content);
-      c..back()..back();
+      c
+        ..back()
+        ..back();
       expect(c.state.step, ExportStep.period);
     });
 
@@ -107,7 +120,9 @@ void main() {
     });
 
     test('ticking and unticking items', () {
-      final c = wizard(ExportHarness())..selectNone()..selectAll();
+      final c = wizard(ExportHarness())
+        ..selectNone()
+        ..selectAll();
       expect(c.state.datasets.length, ExportDataset.values.length - 1);
       c.toggleDataset(ExportDataset.customers, selected: false);
       expect(c.state.datasets, isNot(contains(ExportDataset.customers)));
@@ -116,7 +131,10 @@ void main() {
     test('a preset from the audit log picks the audit trail and its dates', () {
       final c = wizard(
         ExportHarness(),
-        preset: ExportPreset.auditTrail(from: DateTime.utc(2026, 5), to: DateTime.utc(2026, 5, 31)),
+        preset: ExportPreset.auditTrail(
+          from: DateTime.utc(2026, 5),
+          to: DateTime.utc(2026, 5, 31),
+        ),
       );
       expect(c.state.datasets, {ExportDataset.auditTrail});
       expect(c.state.periodKind, ExportPeriodKind.custom);
@@ -128,14 +146,19 @@ void main() {
       expect(c.state.datasets, {ExportDataset.auditTrail});
       expect(c.state.periodKind, ExportPeriodKind.financialYear);
       c.toggleDataset(ExportDataset.products, selected: true);
-      expect(c.state.datasets, {ExportDataset.auditTrail, ExportDataset.products});
+      expect(c.state.datasets, {
+        ExportDataset.auditTrail,
+        ExportDataset.products,
+      });
       c.selectAll();
       expect(c.state.datasets, isNot(contains(ExportDataset.invoicePdfs)));
     });
 
     test('creating the export gives a verified record', () async {
       final h = ExportHarness();
-      final c = wizard(h)..selectNone()..toggleDataset(ExportDataset.products, selected: true);
+      final c = wizard(h)
+        ..selectNone()
+        ..toggleDataset(ExportDataset.products, selected: true);
       await c.submit();
       expect(c.state.submitting, isFalse);
       expect(c.state.error, isNull);
@@ -180,16 +203,36 @@ void main() {
       return ExportListCubit(
         list: ListExportHistory(h.history),
         history: h.history,
-        verify: VerifyExportFile(history: h.history, store: h.store, zip: const ArchiveExportZipCodec(), hasher: byteHasher, clock: clock),
-        share: ShareExportFile(history: h.history, store: h.store, exporter: exporter, recorder: recorder),
-        deleteFile: DeleteExportFile(history: h.history, store: h.store, recorder: recorder, clock: clock),
+        verify: VerifyExportFile(
+          history: h.history,
+          store: h.store,
+          zip: const ArchiveExportZipCodec(),
+          hasher: byteHasher,
+          clock: clock,
+        ),
+        share: ShareExportFile(
+          history: h.history,
+          store: h.store,
+          exporter: exporter,
+          recorder: recorder,
+        ),
+        deleteFile: DeleteExportFile(
+          history: h.history,
+          store: h.store,
+          recorder: recorder,
+          clock: clock,
+        ),
         only: only,
       );
     }
 
     Future<String> make() async {
       final r = await h.useCase(
-        const ExportRequest(period: ExportPeriod.all(), datasets: {ExportDataset.products}, format: ExportFormat.zip),
+        const ExportRequest(
+          period: ExportPeriod.all(),
+          datasets: {ExportDataset.products},
+          format: ExportFormat.zip,
+        ),
       );
       return r.valueOrNull!.id;
     }
@@ -205,32 +248,38 @@ void main() {
       expect(c.state.status, ViewStatus.empty);
     });
 
-    test('lists exports and loads a single one for the detail screen', () async {
-      final id = await make();
-      final all = cubit();
-      await all.load();
-      expect(all.state.records.single.id, id);
-      final one = cubit(only: id);
-      await one.load();
-      expect(one.state.status, ViewStatus.loaded);
-      final missing = cubit(only: 'nope');
-      await missing.load();
-      expect(missing.state.status, ViewStatus.failure);
-    });
+    test(
+      'lists exports and loads a single one for the detail screen',
+      () async {
+        final id = await make();
+        final all = cubit();
+        await all.load();
+        expect(all.state.records.single.id, id);
+        final one = cubit(only: id);
+        await one.load();
+        expect(one.state.status, ViewStatus.loaded);
+        final missing = cubit(only: 'nope');
+        await missing.load();
+        expect(missing.state.status, ViewStatus.failure);
+      },
+    );
 
-    test('checking a good file says so, a changed file says not to rely on it', () async {
-      final id = await make();
-      final c = cubit();
-      await c.load();
-      await c.verify(id);
-      expect(c.state.message, contains('exactly as it was'));
-      expect(c.state.records.single.integrityStatus, 'verified');
-      final name = c.state.records.single.fileName;
-      h.store.files[name] = bytes('tampered');
-      await c.verify(id);
-      expect(c.state.message, contains('Do not rely on it'));
-      expect(c.state.records.single.integrityStatus, 'failed');
-    });
+    test(
+      'checking a good file says so, a changed file says not to rely on it',
+      () async {
+        final id = await make();
+        final c = cubit();
+        await c.load();
+        await c.verify(id);
+        expect(c.state.message, contains('exactly as it was'));
+        expect(c.state.records.single.integrityStatus, 'verified');
+        final name = c.state.records.single.fileName;
+        h.store.files[name] = bytes('tampered');
+        await c.verify(id);
+        expect(c.state.message, contains('Do not rely on it'));
+        expect(c.state.records.single.integrityStatus, 'failed');
+      },
+    );
 
     test('each message can be shown even if it repeats', () async {
       final id = await make();
@@ -242,17 +291,20 @@ void main() {
       expect(c.state.messageSerial, greaterThan(first));
     });
 
-    test('sharing reports success, and a cancelled share reports nothing', () async {
-      final id = await make();
-      final c = cubit();
-      await c.load();
-      await c.share(id, ExportMode.share);
-      expect(c.state.message, 'Shared.');
-      exporter.completed = false;
-      await c.share(id, ExportMode.saveToDevice);
-      expect(c.state.message, isNull);
-      expect(c.state.busyId, isNull);
-    });
+    test(
+      'sharing reports success, and a cancelled share reports nothing',
+      () async {
+        final id = await make();
+        final c = cubit();
+        await c.load();
+        await c.share(id, ExportMode.share);
+        expect(c.state.message, 'Shared.');
+        exporter.completed = false;
+        await c.share(id, ExportMode.saveToDevice);
+        expect(c.state.message, isNull);
+        expect(c.state.busyId, isNull);
+      },
+    );
 
     test('removing the file updates the record and keeps it listed', () async {
       final id = await make();
@@ -261,7 +313,10 @@ void main() {
       await c.deleteFile(id);
       expect(c.state.records.single.hasFile, isFalse);
       expect(c.state.message, contains('removed'));
-      expect(h.audit.events.where((e) => e.eventType == 'data_export.file_deleted'), hasLength(1));
+      expect(
+        h.audit.events.where((e) => e.eventType == 'data_export.file_deleted'),
+        hasLength(1),
+      );
     });
 
     test('labels', () {
@@ -279,8 +334,13 @@ void main() {
   });
 
   group('wizard page', () {
-    for (final theme in {'light': AppTheme.light(), 'dark': AppTheme.dark()}.entries) {
-      testWidgets('walks through the four steps in ${theme.key}', (tester) async {
+    for (final theme in {
+      'light': AppTheme.light(),
+      'dark': AppTheme.dark(),
+    }.entries) {
+      testWidgets('walks through the four steps in ${theme.key}', (
+        tester,
+      ) async {
         tester.view
           ..physicalSize = const Size(420, 900)
           ..devicePixelRatio = 1;
@@ -289,7 +349,13 @@ void main() {
         final cubit = wizard(h);
         addTearDown(cubit.close);
         await tester.pumpWidget(
-          MaterialApp(theme: theme.value, home: BlocProvider.value(value: cubit, child: const ExportWizardPage())),
+          MaterialApp(
+            theme: theme.value,
+            home: BlocProvider.value(
+              value: cubit,
+              child: const ExportWizardPage(),
+            ),
+          ),
         );
         expect(find.text('Step 1 of 4: Period'), findsOneWidget);
         expect(find.text('FY 2026-27'), findsWidgets);
@@ -312,19 +378,32 @@ void main() {
       });
     }
 
-    testWidgets('choosing nothing shows a message and stays on the step', (tester) async {
+    testWidgets('choosing nothing shows a message and stays on the step', (
+      tester,
+    ) async {
       tester.view
         ..physicalSize = const Size(420, 900)
         ..devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      final cubit = wizard(ExportHarness())..next()..selectNone();
+      final cubit = wizard(ExportHarness())
+        ..next()
+        ..selectNone();
       addTearDown(cubit.close);
       await tester.pumpWidget(
-        MaterialApp(theme: AppTheme.light(), home: BlocProvider.value(value: cubit, child: const ExportWizardPage())),
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: BlocProvider.value(
+            value: cubit,
+            child: const ExportWizardPage(),
+          ),
+        ),
       );
       await tester.tap(find.text('Next'));
       await tester.pump();
-      expect(find.text('Choose at least one thing to include.'), findsOneWidget);
+      expect(
+        find.text('Choose at least one thing to include.'),
+        findsOneWidget,
+      );
       expect(find.text('Step 2 of 4: Content'), findsOneWidget);
     });
   });

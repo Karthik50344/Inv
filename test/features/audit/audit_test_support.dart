@@ -125,7 +125,9 @@ class MemoryAuditRepository implements AuditEventRepository {
     if (failEnqueue) {
       return const Result.failure(DatabaseFailure('outbox unavailable'));
     }
-    outbox.add(QueuedAuditEvent(id: id, draft: draft, createdAt: at, attempts: 0));
+    outbox.add(
+      QueuedAuditEvent(id: id, draft: draft, createdAt: at, attempts: 0),
+    );
     return const Result.success(null);
   }
 

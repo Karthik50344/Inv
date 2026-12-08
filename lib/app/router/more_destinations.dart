@@ -57,6 +57,15 @@ class MoreDestination {
 /// Everything reachable from the "More" tab.
 const List<MoreDestination> moreDestinations = [
   MoreDestination(
+    name: RouteNames.posBilling,
+    path: RoutePaths.pos,
+    title: 'POS billing',
+    icon: Icons.point_of_sale,
+    phase: 4,
+    group: MoreGroup.operations,
+    subtitle: 'Scan, bill and print receipts fast',
+  ),
+  MoreDestination(
     name: RouteNames.purchases,
     path: RoutePaths.purchases,
     title: 'Purchases',

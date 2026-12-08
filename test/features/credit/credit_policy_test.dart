@@ -38,8 +38,10 @@ void main() {
     });
 
     test('the balance counts, an advance makes room', () {
-      expect(check(limit: 10000, balance: 9000, increase: 1001).status,
-          CreditStatus.exceeded);
+      expect(
+        check(limit: 10000, balance: 9000, increase: 1001).status,
+        CreditStatus.exceeded,
+      );
       final c = check(limit: 10000, balance: -5000, increase: 12000);
       expect(c.status, CreditStatus.ok); // projected 7000
       expect(c.available, m(15000));
@@ -48,10 +50,14 @@ void main() {
 
     test('limit zero means no credit', () {
       expect(check(limit: 0, increase: 1).status, CreditStatus.exceeded);
-      expect(check(limit: 0, balance: -500, increase: 500).status,
-          CreditStatus.ok);
-      expect(check(limit: 0, balance: -500, increase: 501).status,
-          CreditStatus.exceeded);
+      expect(
+        check(limit: 0, balance: -500, increase: 500).status,
+        CreditStatus.ok,
+      );
+      expect(
+        check(limit: 0, balance: -500, increase: 501).status,
+        CreditStatus.exceeded,
+      );
     });
 
     test('a document adding nothing is never blocked, even over limit', () {
@@ -80,8 +86,10 @@ void main() {
 
   group('CreditOverrideRequest', () {
     test('reasons are trimmed, collapsed and length checked', () {
-      expect(const CreditOverrideRequest(reason: '  a   b  c ').cleanReason,
-          'a b c');
+      expect(
+        const CreditOverrideRequest(reason: '  a   b  c ').cleanReason,
+        'a b c',
+      );
       expect(const CreditOverrideRequest(reason: 'abcd').isValid, isFalse);
       expect(const CreditOverrideRequest(reason: 'abcde').isValid, isTrue);
       expect(CreditOverrideRequest(reason: 'x' * 200).isValid, isTrue);

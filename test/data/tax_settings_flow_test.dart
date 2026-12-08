@@ -38,7 +38,13 @@ void main() {
   late DriftProductClassificationRepository classifications;
 
   Future<List<Map<String, Object?>>> events(String where) async => [
-    for (final r in await db.customSelect('SELECT * FROM audit_events WHERE $where ORDER BY seq').get()) r.data,
+    for (final r
+        in await db
+            .customSelect(
+              'SELECT * FROM audit_events WHERE $where ORDER BY seq',
+            )
+            .get())
+      r.data,
   ];
 
   setUp(() async {
@@ -54,7 +60,11 @@ void main() {
       clock: StepClock(DateTime.utc(2026, 6)),
       ids: CountingIds(),
     );
-    final audit = AuditEventLogRepository(recorder: recorder, events: eventsRepo, legacy: DriftAuditLogRepository(db));
+    final audit = AuditEventLogRepository(
+      recorder: recorder,
+      events: eventsRepo,
+      legacy: DriftAuditLogRepository(db),
+    );
     final tx = DriftTransactionRunner(db, ids: CountingIds());
     final clock = StepClock(DateTime.utc(2026, 6));
     final ids = CountingIds();
@@ -69,17 +79,53 @@ void main() {
       ids: ids,
     );
     final settings = DriftSettingsRepository(db);
-    settingsCubit = TaxSettingsCubit(read: tax, preferences: DriftTaxPreferencesRepository(db), settings: settings, editor: editor);
+    settingsCubit = TaxSettingsCubit(
+      read: tax,
+      preferences: DriftTaxPreferencesRepository(db),
+      settings: settings,
+      editor: editor,
+    );
     classifications = DriftProductClassificationRepository(db);
     productCubit = ProductTaxCubit(
       products: DriftProductRepository(db, settings),
       tax: tax,
       classifications: classifications,
-      setTreatment: SetProductTaxTreatment(products: DriftProductRepository(db, settings), tax: tax, transactions: tx, audit: audit, clock: clock, ids: ids),
-      add: AddProductClassification(repository: classifications, ids: ids, clock: clock, audit: audit, transactions: tx),
-      update: UpdateProductClassification(repository: classifications, clock: clock, ids: ids, audit: audit, transactions: tx),
-      remove: RemoveProductClassification(classifications, clock: clock, ids: ids, audit: audit, transactions: tx),
-      setPrimary: SetPrimaryProductClassification(classifications, clock: clock, ids: ids, audit: audit, transactions: tx),
+      setTreatment: SetProductTaxTreatment(
+        products: DriftProductRepository(db, settings),
+        tax: tax,
+        transactions: tx,
+        audit: audit,
+        clock: clock,
+        ids: ids,
+      ),
+      add: AddProductClassification(
+        repository: classifications,
+        ids: ids,
+        clock: clock,
+        audit: audit,
+        transactions: tx,
+      ),
+      update: UpdateProductClassification(
+        repository: classifications,
+        clock: clock,
+        ids: ids,
+        audit: audit,
+        transactions: tx,
+      ),
+      remove: RemoveProductClassification(
+        classifications,
+        clock: clock,
+        ids: ids,
+        audit: audit,
+        transactions: tx,
+      ),
+      setPrimary: SetPrimaryProductClassification(
+        classifications,
+        clock: clock,
+        ids: ids,
+        audit: audit,
+        transactions: tx,
+      ),
     );
   });
 
@@ -91,11 +137,62 @@ void main() {
 
   Future<void> seed() async {
     await settingsCubit.load();
-    expect(await settingsCubit.saveRegime(const TaxRegime(id: 'r', name: 'GST', countryCode: 'IN', currencyCode: 'INR')), isNull);
-    expect(await settingsCubit.saveCategory(const TaxCategory(id: 'std', name: 'Standard', code: 'STD', defaultTaxTreatment: TaxTreatment.standardRated)), isNull);
-    expect(await settingsCubit.saveCategory(const TaxCategory(id: 'ex', name: 'Exempt', code: 'EX', defaultTaxTreatment: TaxTreatment.exempt)), isNull);
-    expect(await settingsCubit.saveProfile(const TaxProfile(id: 'prof', name: 'Main', regimeId: 'r', isDefault: true, defaultTaxCategoryId: 'std')), isNull);
-    expect(await settingsCubit.saveOverride(const TaxOverride(id: 'o1', name: 'Export', taxCategoryId: 'ex', reason: 'Export certificate')), isNull);
+    expect(
+      await settingsCubit.saveRegime(
+        const TaxRegime(
+          id: 'r',
+          name: 'GST',
+          countryCode: 'IN',
+          currencyCode: 'INR',
+        ),
+      ),
+      isNull,
+    );
+    expect(
+      await settingsCubit.saveCategory(
+        const TaxCategory(
+          id: 'std',
+          name: 'Standard',
+          code: 'STD',
+          defaultTaxTreatment: TaxTreatment.standardRated,
+        ),
+      ),
+      isNull,
+    );
+    expect(
+      await settingsCubit.saveCategory(
+        const TaxCategory(
+          id: 'ex',
+          name: 'Exempt',
+          code: 'EX',
+          defaultTaxTreatment: TaxTreatment.exempt,
+        ),
+      ),
+      isNull,
+    );
+    expect(
+      await settingsCubit.saveProfile(
+        const TaxProfile(
+          id: 'prof',
+          name: 'Main',
+          regimeId: 'r',
+          isDefault: true,
+          defaultTaxCategoryId: 'std',
+        ),
+      ),
+      isNull,
+    );
+    expect(
+      await settingsCubit.saveOverride(
+        const TaxOverride(
+          id: 'o1',
+          name: 'Export',
+          taxCategoryId: 'ex',
+          reason: 'Export certificate',
+        ),
+      ),
+      isNull,
+    );
   }
 
   group('TaxSettingsCubit', () {
@@ -110,33 +207,72 @@ void main() {
     test('a successful save reloads the data and announces it once', () async {
       await settingsCubit.load();
       final before = settingsCubit.state.messageSerial;
-      expect(await settingsCubit.saveRegime(const TaxRegime(id: 'r', name: 'GST', countryCode: 'IN', currencyCode: 'INR')), isNull);
+      expect(
+        await settingsCubit.saveRegime(
+          const TaxRegime(
+            id: 'r',
+            name: 'GST',
+            countryCode: 'IN',
+            currencyCode: 'INR',
+          ),
+        ),
+        isNull,
+      );
       expect(settingsCubit.state.configuration!.regimes.single.name, 'GST');
       expect(settingsCubit.state.message, 'Tax system saved.');
       expect(settingsCubit.state.messageSerial, before + 1);
     });
 
-    test('a validation failure is returned to the form and does not pop a message', () async {
-      await settingsCubit.load();
-      final before = settingsCubit.state.messageSerial;
-      final failure = await settingsCubit.saveCategory(const TaxCategory(id: 'c', name: '', code: '', defaultTaxTreatment: TaxTreatment.exempt));
-      expect(failure, isA<ValidationFailure>());
-      expect((failure! as ValidationFailure).fieldErrors.keys, containsAll(['name', 'code']));
-      expect(settingsCubit.state.messageSerial, before);
-    });
+    test(
+      'a validation failure is returned to the form and does not pop a message',
+      () async {
+        await settingsCubit.load();
+        final before = settingsCubit.state.messageSerial;
+        final failure = await settingsCubit.saveCategory(
+          const TaxCategory(
+            id: 'c',
+            name: '',
+            code: '',
+            defaultTaxTreatment: TaxTreatment.exempt,
+          ),
+        );
+        expect(failure, isA<ValidationFailure>());
+        expect(
+          (failure! as ValidationFailure).fieldErrors.keys,
+          containsAll(['name', 'code']),
+        );
+        expect(settingsCubit.state.messageSerial, before);
+      },
+    );
 
     test('a refused switch-off is reported as a message', () async {
       await seed();
-      final failure = await settingsCubit.setActive(TaxConfigKind.profile, 'prof', active: false);
+      final failure = await settingsCubit.setActive(
+        TaxConfigKind.profile,
+        'prof',
+        active: false,
+      );
       expect(failure, isNotNull);
       expect(settingsCubit.state.message, contains('default profile'));
     });
 
     test('preferences are saved and read back', () async {
       await settingsCubit.load();
-      expect(await settingsCubit.savePreferences(const TaxPreferences(countryCode: 'IN', regionCode: 'KA', sellerRegistered: false)), isNull);
+      expect(
+        await settingsCubit.savePreferences(
+          const TaxPreferences(
+            countryCode: 'IN',
+            regionCode: 'KA',
+            sellerRegistered: false,
+          ),
+        ),
+        isNull,
+      );
       final p = settingsCubit.state.preferences;
-      expect((p.countryCode, p.regionCode, p.sellerRegistered), ('IN', 'KA', false));
+      expect(
+        (p.countryCode, p.regionCode, p.sellerRegistered),
+        ('IN', 'KA', false),
+      );
     });
 
     test('new ids are unique', () {
@@ -156,7 +292,10 @@ void main() {
       await seed();
       await productCubit.load('p1');
       expect(productCubit.state.hasProfile, isTrue);
-      expect(productCubit.state.effective!.source.label, 'Inherited from the tax profile');
+      expect(
+        productCubit.state.effective!.source.label,
+        'Inherited from the tax profile',
+      );
       expect(productCubit.state.effectiveCategory!.name, 'Standard');
     });
 
@@ -166,29 +305,46 @@ void main() {
 
       await productCubit.setCategory('ex');
       expect(productCubit.state.product!.taxCategoryId, 'ex');
-      expect(productCubit.state.effective!.source.label, 'Assigned to the product');
-      expect(productCubit.state.effectiveCategory!.defaultTaxTreatment, TaxTreatment.exempt);
+      expect(
+        productCubit.state.effective!.source.label,
+        'Assigned to the product',
+      );
+      expect(
+        productCubit.state.effectiveCategory!.defaultTaxTreatment,
+        TaxTreatment.exempt,
+      );
       expect(productCubit.state.message, 'Tax category saved.');
 
       await productCubit.setOverride('o1');
-      expect(productCubit.state.effective!.source.label, 'Explicit tax override');
+      expect(
+        productCubit.state.effective!.source.label,
+        'Explicit tax override',
+      );
       expect(productCubit.state.effective!.overrideId, 'o1');
 
       await productCubit.setOverride(null);
       await productCubit.setCategory(null);
       expect(productCubit.state.product!.taxCategoryId, isNull);
-      expect(productCubit.state.effective!.source.label, 'Inherited from the tax profile');
+      expect(
+        productCubit.state.effective!.source.label,
+        'Inherited from the tax profile',
+      );
     });
 
-    test('every change is audited with before and after, flagged as a tax change', () async {
-      await seed();
-      await productCubit.load('p1');
-      await productCubit.setCategory('ex');
-      final e = (await events("entity_type = 'product' AND action = 'updated'")).single;
-      expect(e['previous_values'], '{"taxCategoryId":null}');
-      expect(e['new_values'], '{"taxCategoryId":"ex"}');
-      expect(e['metadata'], contains('"taxTreatmentChanged":true'));
-    });
+    test(
+      'every change is audited with before and after, flagged as a tax change',
+      () async {
+        await seed();
+        await productCubit.load('p1');
+        await productCubit.setCategory('ex');
+        final e = (await events(
+          "entity_type = 'product' AND action = 'updated'",
+        )).single;
+        expect(e['previous_values'], '{"taxCategoryId":null}');
+        expect(e['new_values'], '{"taxCategoryId":"ex"}');
+        expect(e['metadata'], contains('"taxTreatmentChanged":true'));
+      },
+    );
 
     test('choosing the same thing again records nothing', () async {
       await seed();
@@ -222,56 +378,114 @@ void main() {
     test('classifications: the first is primary, others can be promoted, removal promotes the next', () async {
       await seed();
       await productCubit.load('p1');
-      expect(await productCubit.addClassification(system: 'hsn', code: '8471', type: ClassificationType.goods, description: 'Computers'), isNull);
-      expect(await productCubit.addClassification(system: 'hsn', code: '8472', type: ClassificationType.goods), isNull);
-      expect(productCubit.state.classifications.map((c) => c.code), ['8471', '8472']);
+      expect(
+        await productCubit.addClassification(
+          system: 'hsn',
+          code: '8471',
+          type: ClassificationType.goods,
+          description: 'Computers',
+        ),
+        isNull,
+      );
+      expect(
+        await productCubit.addClassification(
+          system: 'hsn',
+          code: '8472',
+          type: ClassificationType.goods,
+        ),
+        isNull,
+      );
+      expect(productCubit.state.classifications.map((c) => c.code), [
+        '8471',
+        '8472',
+      ]);
       expect(productCubit.state.classifications.first.isPrimary, isTrue);
 
       await productCubit.makePrimary(productCubit.state.classifications.last);
       expect(productCubit.state.classifications.first.code, '8472');
 
-      await productCubit.removeClassification(productCubit.state.classifications.first);
+      await productCubit.removeClassification(
+        productCubit.state.classifications.first,
+      );
       expect(productCubit.state.classifications.single.code, '8471');
       expect(productCubit.state.classifications.single.isPrimary, isTrue);
       expect(
-        (await events("entity_type = 'product_classification'")).map((e) => e['action']),
+        (await events("entity_type = 'product_classification'"))
+            .map((e) => e['action']),
         ['added', 'added', 'primary_changed', 'removed'],
       );
     });
 
-    test('a bad code comes back as field errors and nothing is saved', () async {
-      await productCubit.load('p1');
-      final failure = await productCubit.addClassification(system: 'sac', code: '12', type: ClassificationType.goods);
-      expect(failure, isA<ValidationFailure>());
-      expect((failure! as ValidationFailure).fieldErrors.keys, containsAll(['code', 'type']));
-      expect(productCubit.state.classifications, isEmpty);
-    });
+    test(
+      'a bad code comes back as field errors and nothing is saved',
+      () async {
+        await productCubit.load('p1');
+        final failure = await productCubit.addClassification(
+          system: 'sac',
+          code: '12',
+          type: ClassificationType.goods,
+        );
+        expect(failure, isA<ValidationFailure>());
+        expect(
+          (failure! as ValidationFailure).fieldErrors.keys,
+          containsAll(['code', 'type']),
+        );
+        expect(productCubit.state.classifications, isEmpty);
+      },
+    );
 
     test('the same code twice is a duplicate; editing a code works', () async {
       await productCubit.load('p1');
-      await productCubit.addClassification(system: 'hsn', code: '8471', type: ClassificationType.goods);
-      final dup = await productCubit.addClassification(system: 'hsn', code: '8471', type: ClassificationType.goods);
+      await productCubit.addClassification(
+        system: 'hsn',
+        code: '8471',
+        type: ClassificationType.goods,
+      );
+      final dup = await productCubit.addClassification(
+        system: 'hsn',
+        code: '8471',
+        type: ClassificationType.goods,
+      );
       expect(dup, isA<DuplicateEntryFailure>());
       final existing = productCubit.state.classifications.single;
-      expect(await productCubit.updateClassification(existing, system: 'hsn', code: '847130', type: ClassificationType.goods, description: 'Laptops'), isNull);
+      expect(
+        await productCubit.updateClassification(
+          existing,
+          system: 'hsn',
+          code: '847130',
+          type: ClassificationType.goods,
+          description: 'Laptops',
+        ),
+        isNull,
+      );
       expect(productCubit.state.classifications.single.code, '847130');
       expect(productCubit.state.classifications.single.description, 'Laptops');
     });
 
-    test('codes used elsewhere are suggested, short searches are ignored', () async {
-      await insertProduct(db, 'p2', sku: 'B');
-      await classifications.add(
-        ProductClassification(
-          id: 'c9', productId: 'p2', system: ClassificationSystem.hsn, code: '8471', description: 'Computers',
-          type: ClassificationType.goods, isPrimary: true, createdAt: DateTime.utc(2026), updatedAt: DateTime.utc(2026),
-        ),
-      );
-      await productCubit.load('p1');
-      await productCubit.searchSuggestions('84');
-      expect(productCubit.state.suggestions.single.code, '8471');
-      await productCubit.searchSuggestions('8');
-      expect(productCubit.state.suggestions, isEmpty);
-    });
+    test(
+      'codes used elsewhere are suggested, short searches are ignored',
+      () async {
+        await insertProduct(db, 'p2', sku: 'B');
+        await classifications.add(
+          ProductClassification(
+            id: 'c9',
+            productId: 'p2',
+            system: ClassificationSystem.hsn,
+            code: '8471',
+            description: 'Computers',
+            type: ClassificationType.goods,
+            isPrimary: true,
+            createdAt: DateTime.utc(2026),
+            updatedAt: DateTime.utc(2026),
+          ),
+        );
+        await productCubit.load('p1');
+        await productCubit.searchSuggestions('84');
+        expect(productCubit.state.suggestions.single.code, '8471');
+        await productCubit.searchSuggestions('8');
+        expect(productCubit.state.suggestions, isEmpty);
+      },
+    );
 
     test('a missing product is reported', () async {
       await productCubit.load('nope');

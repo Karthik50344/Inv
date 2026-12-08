@@ -75,7 +75,9 @@ void main() {
         expect(result, false);
       });
 
-      testWidgets('AppFormDialog disables buttons while saving', (tester) async {
+      testWidgets('AppFormDialog disables buttons while saving', (
+        tester,
+      ) async {
         await tester.pumpWidget(
           MaterialApp(
             theme: entry.value,

@@ -6,11 +6,8 @@ import 'package:inventrix/shared/domain/value_objects/money.dart';
 
 import '../../support/credit_fakes.dart';
 
-Money inr(int major) => Money.fromMinor(
-  major * 100,
-  currencyCode: 'INR',
-  decimalPlaces: 2,
-);
+Money inr(int major) =>
+    Money.fromMinor(major * 100, currencyCode: 'INR', decimalPlaces: 2);
 
 void main() {
   late FakeCreditRepository credits;
@@ -60,16 +57,25 @@ void main() {
     expect(r.source, CreditLimitSource.unlimited);
   });
 
-  test('setting an own limit ends unlimited, and unlimited ends the limit', () async {
-    await credits.setUnlimited(PartyType.customer, 'p1');
-    await credits.setLimit(PartyType.customer, 'p1', inr(50));
-    expect((await resolve(PartyType.customer)).source, CreditLimitSource.own);
-    await credits.setUnlimited(PartyType.customer, 'p1');
-    expect((await resolve(PartyType.customer)).source, CreditLimitSource.unlimited);
-    await credits.setLimit(PartyType.customer, 'p1', null);
-    defaults.defaults[PartyType.customer] = inr(9);
-    expect((await resolve(PartyType.customer)).source, CreditLimitSource.defaultLimit);
-  });
+  test(
+    'setting an own limit ends unlimited, and unlimited ends the limit',
+    () async {
+      await credits.setUnlimited(PartyType.customer, 'p1');
+      await credits.setLimit(PartyType.customer, 'p1', inr(50));
+      expect((await resolve(PartyType.customer)).source, CreditLimitSource.own);
+      await credits.setUnlimited(PartyType.customer, 'p1');
+      expect(
+        (await resolve(PartyType.customer)).source,
+        CreditLimitSource.unlimited,
+      );
+      await credits.setLimit(PartyType.customer, 'p1', null);
+      defaults.defaults[PartyType.customer] = inr(9);
+      expect(
+        (await resolve(PartyType.customer)).source,
+        CreditLimitSource.defaultLimit,
+      );
+    },
+  );
 
   test('customers and suppliers have separate defaults', () async {
     defaults.defaults[PartyType.customer] = inr(500);
@@ -81,8 +87,14 @@ void main() {
     expect((await resolve(PartyType.customer)).limit, inr(500));
   });
 
-  test('a customer and a supplier with the same id do not share a limit', () async {
-    await credits.setLimit(PartyType.customer, 'x', inr(10));
-    expect((await resolve(PartyType.supplier, 'x')).source, CreditLimitSource.none);
-  });
+  test(
+    'a customer and a supplier with the same id do not share a limit',
+    () async {
+      await credits.setLimit(PartyType.customer, 'x', inr(10));
+      expect(
+        (await resolve(PartyType.supplier, 'x')).source,
+        CreditLimitSource.none,
+      );
+    },
+  );
 }

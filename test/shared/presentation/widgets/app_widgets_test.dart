@@ -19,7 +19,11 @@ Widget _host(Widget child, {ThemeData? theme}) => MaterialApp(
   home: Scaffold(body: Center(child: child)),
 );
 
-Future<void> _pumpNarrow(WidgetTester tester, Widget app, {double w = 320}) async {
+Future<void> _pumpNarrow(
+  WidgetTester tester,
+  Widget app, {
+  double w = 320,
+}) async {
   tester.view
     ..physicalSize = Size(w, 700)
     ..devicePixelRatio = 1;

@@ -39,7 +39,9 @@ void main() {
   });
 
   test('saving again updates them and a blank removes them', () async {
-    await repo.save(const BusinessProfile(name: 'Acme', city: 'Pune', state: 'Maharashtra'));
+    await repo.save(
+      const BusinessProfile(name: 'Acme', city: 'Pune', state: 'Maharashtra'),
+    );
     await repo.save(const BusinessProfile(name: 'Acme', state: 'Kerala'));
     final found = (await repo.find()).valueOrNull!;
     expect(found.city, isNull);
@@ -48,22 +50,30 @@ void main() {
     expect((await repo.find()).valueOrNull!.state, isNull);
   });
 
-  test('an older tax preference region is shown as the state until saved', () async {
-    await repo.save(const BusinessProfile(name: 'Acme'));
-    await h.db.customStatement(
-      "INSERT INTO app_settings (key, value, updated_at) VALUES ('tax_region_code', 'KA', 1)",
-    );
-    expect((await repo.find()).valueOrNull!.state, 'KA');
-    // A state saved in the profile takes over.
-    await repo.save(const BusinessProfile(name: 'Acme', state: 'Kerala'));
-    expect((await repo.find()).valueOrNull!.state, 'Kerala');
-  });
+  test(
+    'an older tax preference region is shown as the state until saved',
+    () async {
+      await repo.save(const BusinessProfile(name: 'Acme'));
+      await h.db.customStatement(
+        "INSERT INTO app_settings (key, value, updated_at) VALUES ('tax_region_code', 'KA', 1)",
+      );
+      expect((await repo.find()).valueOrNull!.state, 'KA');
+      // A state saved in the profile takes over.
+      await repo.save(const BusinessProfile(name: 'Acme', state: 'Kerala'));
+      expect((await repo.find()).valueOrNull!.state, 'Kerala');
+    },
+  );
 
-  test('the business state is stored under the key the tax engine reads', () async {
-    await repo.save(const BusinessProfile(name: 'Acme', state: 'Karnataka'));
-    final row = await h.db
-        .customSelect("SELECT value FROM app_settings WHERE key = 'business_state'")
-        .getSingle();
-    expect(row.read<String>('value'), 'Karnataka');
-  });
+  test(
+    'the business state is stored under the key the tax engine reads',
+    () async {
+      await repo.save(const BusinessProfile(name: 'Acme', state: 'Karnataka'));
+      final row = await h.db
+          .customSelect(
+            "SELECT value FROM app_settings WHERE key = 'business_state'",
+          )
+          .getSingle();
+      expect(row.read<String>('value'), 'Karnataka');
+    },
+  );
 }

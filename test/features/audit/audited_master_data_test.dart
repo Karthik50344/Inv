@@ -16,15 +16,18 @@ void main() {
   late FakeAuditLogRepository audit;
   late FakeTransactionRunner tx;
 
-  ProductDraft draft({String name = 'Hammer', String selling = '20', String taxRateId = ''}) =>
-      ProductDraft(
-        name: name,
-        sku: 'H-1',
-        unitId: 'u1',
-        purchasePrice: '10',
-        sellingPrice: selling,
-        taxRateId: taxRateId.isEmpty ? null : taxRateId,
-      );
+  ProductDraft draft({
+    String name = 'Hammer',
+    String selling = '20',
+    String taxRateId = '',
+  }) => ProductDraft(
+    name: name,
+    sku: 'H-1',
+    unitId: 'u1',
+    purchasePrice: '10',
+    sellingPrice: selling,
+    taxRateId: taxRateId.isEmpty ? null : taxRateId,
+  );
 
   CreateProduct create() => CreateProduct(
     validator: f.validator,
@@ -70,7 +73,10 @@ void main() {
     expect(e.action, 'updated');
     expect(e.previousValues!.keys, ['sellingPriceMinor']);
     expect(e.newValues!.keys, ['sellingPriceMinor']);
-    expect(e.previousValues!['sellingPriceMinor'], isNot(e.newValues!['sellingPriceMinor']));
+    expect(
+      e.previousValues!['sellingPriceMinor'],
+      isNot(e.newValues!['sellingPriceMinor']),
+    );
   });
 
   test('saving without any change records nothing', () async {
@@ -83,8 +89,20 @@ void main() {
   test('archive and restore are recorded', () async {
     final product = (await create()(draft())).valueOrNull!;
     audit.entries.clear();
-    await ArchiveProduct(products: f.products, clock: f.clock, audit: audit, transactions: tx, ids: f.ids)(product.id);
-    await RestoreProduct(products: f.products, clock: f.clock, audit: audit, transactions: tx, ids: f.ids)(product.id);
+    await ArchiveProduct(
+      products: f.products,
+      clock: f.clock,
+      audit: audit,
+      transactions: tx,
+      ids: f.ids,
+    )(product.id);
+    await RestoreProduct(
+      products: f.products,
+      clock: f.clock,
+      audit: audit,
+      transactions: tx,
+      ids: f.ids,
+    )(product.id);
     expect(audit.entries.map((e) => e.action), ['archived', 'restored']);
     expect(audit.entries.first.newValues, {'archived': true});
     expect(audit.entries.last.previousValues, {'archived': true});
@@ -92,7 +110,13 @@ void main() {
 
   test('archiving an already archived product records nothing more', () async {
     final product = (await create()(draft())).valueOrNull!;
-    final archive = ArchiveProduct(products: f.products, clock: f.clock, audit: audit, transactions: tx, ids: f.ids);
+    final archive = ArchiveProduct(
+      products: f.products,
+      clock: f.clock,
+      audit: audit,
+      transactions: tx,
+      ids: f.ids,
+    );
     await archive(product.id);
     audit.entries.clear();
     await archive(product.id);

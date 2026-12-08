@@ -76,6 +76,14 @@ import 'package:inventrix/features/inventory/presentation/pages/stock_operation_
 import 'package:inventrix/features/onboarding/presentation/pages/intro_page.dart';
 import 'package:inventrix/features/onboarding/presentation/pages/setup_page.dart';
 import 'package:inventrix/features/payments/domain/entities/party_type.dart';
+import 'package:inventrix/features/pos/presentation/bloc/billing_mode_cubit.dart';
+import 'package:inventrix/features/products/presentation/bloc/product_barcode_cubit.dart';
+import 'package:inventrix/features/pos/presentation/bloc/pos_cart_cubit.dart';
+import 'package:inventrix/features/pos/presentation/bloc/pos_checkout_cubit.dart';
+import 'package:inventrix/features/pos/presentation/bloc/pos_reprint_cubit.dart';
+import 'package:inventrix/features/pos/presentation/bloc/pos_settings_cubit.dart';
+import 'package:inventrix/features/pos/presentation/pages/pos_billing_page.dart';
+import 'package:inventrix/features/pos/presentation/pages/pos_settings_page.dart';
 import 'package:inventrix/features/payments/presentation/bloc/balance_cubits.dart';
 import 'package:inventrix/features/payments/presentation/bloc/payment_detail_cubit.dart';
 import 'package:inventrix/features/payments/presentation/bloc/payment_form_cubit.dart';
@@ -148,6 +156,7 @@ import 'package:material_ui/material_ui.dart';
 /// Builds the application [GoRouter].
 abstract final class AppRouter {
   static const Set<String> _implementedMore = {
+    RouteNames.posBilling,
     RouteNames.customers,
     RouteNames.suppliers,
     RouteNames.purchases,
@@ -231,6 +240,28 @@ abstract final class AppRouter {
             ),
           ],
         ),
+        GoRoute(
+          path: RoutePaths.pos,
+          name: RouteNames.posBilling,
+          builder: (context, state) => MultiBlocProvider(
+            providers: [
+              BlocProvider(create: (_) => di<PosCartCubit>()..load()),
+              BlocProvider(create: (_) => di<PosCheckoutCubit>()),
+              BlocProvider(create: (_) => di<PosReprintCubit>()),
+            ],
+            child: const PosBillingPage(),
+          ),
+          routes: [
+            GoRoute(
+              path: 'settings',
+              name: RouteNames.settingsPos,
+              builder: (context, state) => BlocProvider(
+                create: (_) => di<PosSettingsCubit>()..load(),
+                child: const PosSettingsPage(),
+              ),
+            ),
+          ],
+        ),
         StatefulShellRoute.indexedStack(
           builder: (context, state, navigationShell) =>
               AppShell(navigationShell: navigationShell),
@@ -294,9 +325,14 @@ abstract final class AppRouter {
                     GoRoute(
                       path: ':id',
                       name: RouteNames.productDetail,
-                      builder: (context, state) => BlocProvider(
-                        create: (_) =>
-                            di<ProductDetailCubit>()..load(id(state)),
+                      builder: (context, state) => MultiBlocProvider(
+                        providers: [
+                          BlocProvider(
+                            create: (_) =>
+                                di<ProductDetailCubit>()..load(id(state)),
+                          ),
+                          BlocProvider(create: (_) => di<ProductBarcodeCubit>()),
+                        ],
                         child: ProductDetailPage(productId: id(state)),
                       ),
                       routes: [
@@ -400,8 +436,15 @@ abstract final class AppRouter {
                 GoRoute(
                   path: RoutePaths.sales,
                   name: RouteNames.sales,
-                  builder: (context, state) => BlocProvider(
-                    create: (_) => di<SalesBloc>()..add(const SalesStarted()),
+                  builder: (context, state) => MultiBlocProvider(
+                    providers: [
+                      BlocProvider(
+                        create: (_) => di<SalesBloc>()..add(const SalesStarted()),
+                      ),
+                      BlocProvider(
+                        create: (_) => di<BillingModeCubit>()..load(),
+                      ),
+                    ],
                     child: const SalesPage(),
                   ),
                   routes: [

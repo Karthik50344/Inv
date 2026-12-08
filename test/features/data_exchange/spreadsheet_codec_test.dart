@@ -19,10 +19,8 @@ const _types =
 
 Map<String, String> workbook(String sheetXml, {String? shared}) => {
   '[Content_Types].xml': _types,
-  'xl/workbook.xml':
-      '<workbook xmlns:r="x"><sheets><sheet name="Data" sheetId="1" r:id="rId1"/></sheets></workbook>',
-  'xl/_rels/workbook.xml.rels':
-      '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>',
+  'xl/workbook.xml': '<workbook xmlns:r="x"><sheets><sheet name="Data" sheetId="1" r:id="rId1"/></sheets></workbook>',
+  'xl/_rels/workbook.xml.rels': '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>',
   'xl/worksheets/sheet1.xml': sheetXml,
   if (shared != null) 'xl/sharedStrings.xml': shared,
 };
@@ -40,22 +38,38 @@ void main() {
         ],
         numericColumns: {2},
       );
-      final read = codec.readWorkbook(codec.writeWorkbook([sheet])).valueOrNull!;
+      final read = codec
+          .readWorkbook(codec.writeWorkbook([sheet]))
+          .valueOrNull!;
       expect(read.single.name, 'Products');
       expect(read.single.headers, sheet.headers);
       expect(read.single.rows, sheet.rows);
     });
 
-    test('several sheets keep their names; duplicate names are made unique',
-        () {
-      final book = codec.writeWorkbook([
-        const TabularData(name: 'A', headers: ['x'], rows: [['1']]),
-        const TabularData(name: 'A', headers: ['y'], rows: [['2']]),
-      ]);
-      final read = codec.readWorkbook(book).valueOrNull!;
-      expect(read.map((s) => s.name).toSet().length, 2);
-      expect(read[1].headers, ['y']);
-    });
+    test(
+      'several sheets keep their names; duplicate names are made unique',
+      () {
+        final book = codec.writeWorkbook([
+          const TabularData(
+            name: 'A',
+            headers: ['x'],
+            rows: [
+              ['1'],
+            ],
+          ),
+          const TabularData(
+            name: 'A',
+            headers: ['y'],
+            rows: [
+              ['2'],
+            ],
+          ),
+        ]);
+        final read = codec.readWorkbook(book).valueOrNull!;
+        expect(read.map((s) => s.name).toSet().length, 2);
+        expect(read[1].headers, ['y']);
+      },
+    );
 
     test('reads shared strings, numbers, booleans and gaps', () {
       final xml = zip(
@@ -65,30 +79,31 @@ void main() {
           '<row r="3"><c r="A3"><v>12.5</v></c><c r="B3" t="b"><v>1</v></c>'
           '<c r="C3"><v>1.2E+2</v></c></row>'
           '</sheetData></worksheet>',
-          shared:
-              '<sst><si><t>a</t></si><si><r><t>c</t></r><r><t>c2</t></r></si></sst>',
+          shared: '<sst><si><t>a</t></si><si><r><t>c</t></r><r><t>c2</t></r></si></sst>',
         ),
       );
       final t = codec.readWorkbook(xml).valueOrNull!.single;
       expect(t.headers, ['a', '', 'cc2']);
       expect(t.rows, [
-        [ '', '', ''],
+        ['', '', ''],
         ['12.5', 'true', '120'],
       ]);
     });
 
-    test('formulas are never evaluated: the saved value is used and reported',
-        () {
-      final xml = zip(
-        workbook(
-          '<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>a</t></is></c></row>'
-          '<row r="2"><c r="A2"><f>SUM(1,2)</f><v>3</v></c></row></sheetData></worksheet>',
-        ),
-      );
-      final t = codec.readWorkbook(xml).valueOrNull!.single;
-      expect(t.rows.single, ['3']);
-      expect(t.warnings.single, contains('formulas'));
-    });
+    test(
+      'formulas are never evaluated: the saved value is used and reported',
+      () {
+        final xml = zip(
+          workbook(
+            '<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>a</t></is></c></row>'
+            '<row r="2"><c r="A2"><f>SUM(1,2)</f><v>3</v></c></row></sheetData></worksheet>',
+          ),
+        );
+        final t = codec.readWorkbook(xml).valueOrNull!.single;
+        expect(t.rows.single, ['3']);
+        expect(t.warnings.single, contains('formulas'));
+      },
+    );
 
     test('macro workbooks are refused', () {
       final files = workbook('<worksheet><sheetData/></worksheet>')
@@ -119,7 +134,10 @@ void main() {
 
     test('looksLikeZip checks the content', () {
       expect(codec.looksLikeZip(zip({'a': 'b'})), isTrue);
-      expect(codec.looksLikeZip(Uint8List.fromList(utf8.encode('a,b'))), isFalse);
+      expect(
+        codec.looksLikeZip(Uint8List.fromList(utf8.encode('a,b'))),
+        isFalse,
+      );
     });
 
     test('zip write then read returns the same files', () {
@@ -135,7 +153,9 @@ void main() {
     test('too many columns are refused', () {
       final cells = StringBuffer('<row r="1">');
       for (var c = 0; c < 70; c++) {
-        cells.write('<c r="${String.fromCharCode(65 + c % 26)}${c ~/ 26 == 0 ? '' : String.fromCharCode(65 + c ~/ 26 - 1)}1" t="inlineStr"><is><t>h</t></is></c>');
+        cells.write(
+          '<c r="${String.fromCharCode(65 + c % 26)}${c ~/ 26 == 0 ? '' : String.fromCharCode(65 + c ~/ 26 - 1)}1" t="inlineStr"><is><t>h</t></is></c>',
+        );
       }
       cells.write('</row>');
       final xml = zip(

@@ -19,15 +19,23 @@ void main() {
           ['3', '', ''],
         ],
       );
-      final back = CsvCodec.decode(CsvCodec.encode(table), name: 't')
-          .valueOrNull!;
+      final back = CsvCodec.decode(
+        CsvCodec.encode(table),
+        name: 't',
+      ).valueOrNull!;
       expect(back.headers, table.headers);
       expect(back.rows, table.rows);
     });
 
     test('writes a UTF-8 byte-order mark and reads it back', () {
       final out = CsvCodec.encode(
-        const TabularData(name: 't', headers: ['a'], rows: [['x']]),
+        const TabularData(
+          name: 't',
+          headers: ['a'],
+          rows: [
+            ['x'],
+          ],
+        ),
       );
       expect(out.sublist(0, 3), [0xEF, 0xBB, 0xBF]);
       expect(CsvCodec.decode(out, name: 't').valueOrNull!.headers, ['a']);
@@ -50,8 +58,10 @@ void main() {
       expect(raw, contains("'=SUM(A1:A9)"));
       expect(raw, contains("'@cmd"));
       expect(raw, contains(',-5')); // numbers are not guarded
-      final back = CsvCodec.decode(CsvCodec.encode(table), name: 't')
-          .valueOrNull!;
+      final back = CsvCodec.decode(
+        CsvCodec.encode(table),
+        name: 't',
+      ).valueOrNull!;
       expect(back.rows, table.rows);
     });
 
@@ -76,8 +86,10 @@ void main() {
     });
 
     test('blank lines are ignored, short rows are padded', () {
-      final t = CsvCodec.decode(bytes('a,b,c\n\n1,2\n'), name: 't')
-          .valueOrNull!;
+      final t = CsvCodec.decode(
+        bytes('a,b,c\n\n1,2\n'),
+        name: 't',
+      ).valueOrNull!;
       expect(t.rows, [
         ['1', '2', ''],
       ]);
@@ -85,13 +97,17 @@ void main() {
 
     test('rejects binary and non UTF-8 content', () {
       expect(
-        CsvCodec.decode(Uint8List.fromList([0x61, 0, 0x62]), name: 't')
-            .isFailure,
+        CsvCodec.decode(
+          Uint8List.fromList([0x61, 0, 0x62]),
+          name: 't',
+        ).isFailure,
         isTrue,
       );
       expect(
-        CsvCodec.decode(Uint8List.fromList([0x61, 0xFF, 0xFE, 0x62]), name: 't')
-            .isFailure,
+        CsvCodec.decode(
+          Uint8List.fromList([0x61, 0xFF, 0xFE, 0x62]),
+          name: 't',
+        ).isFailure,
         isTrue,
       );
     });

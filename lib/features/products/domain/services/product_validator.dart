@@ -8,6 +8,7 @@ import 'package:inventrix/features/products/domain/entities/product_draft.dart';
 import 'package:inventrix/features/products/domain/entities/product_fields.dart';
 import 'package:inventrix/features/products/domain/repositories/product_repository.dart';
 import 'package:inventrix/features/products/domain/repositories/unit_repository.dart';
+import 'package:inventrix/features/products/domain/services/barcode_rules.dart';
 import 'package:inventrix/features/settings/domain/repositories/settings_repository.dart';
 import 'package:inventrix/features/settings/domain/repositories/tax_rate_repository.dart';
 import 'package:inventrix/shared/domain/value_objects/currency_config.dart';
@@ -15,7 +16,6 @@ import 'package:inventrix/shared/domain/value_objects/money.dart';
 import 'package:inventrix/shared/domain/value_objects/quantity.dart';
 
 final RegExp _skuPattern = RegExp(r'^[A-Z0-9][A-Z0-9._/\-]{0,39}$');
-final RegExp _barcodePattern = RegExp(r'^[A-Za-z0-9\-]{4,64}$');
 
 /// Validates a [ProductDraft] against format rules, referenced master data
 /// and uniqueness, and converts it into typed [ProductFields].
@@ -165,8 +165,8 @@ final class ProductValidator {
     if (barcode == null) {
       return null;
     }
-    if (!_barcodePattern.hasMatch(barcode)) {
-      errors.add('barcode', 'Barcode must be 4-64 letters, numbers or dashes.');
+    if (!BarcodeRules.pattern.hasMatch(barcode)) {
+      errors.add('barcode', BarcodeRules.formatMessage);
       return null;
     }
     return barcode;

@@ -134,16 +134,27 @@ final class Product extends Equatable {
     replaceTax: true,
   );
 
+  /// A copy with another barcode (`null` clears it). Keeps the archive
+  /// state and every other field.
+  Product withBarcode(String? newBarcode, {required DateTime at}) => _copy(
+    updatedAt: at,
+    archivedAt: archivedAt,
+    newBarcode: newBarcode,
+    replaceBarcode: true,
+  );
+
   Product _copy({
     required DateTime updatedAt,
     DateTime? archivedAt,
     String? taxCategory,
     String? taxOverride,
     bool replaceTax = false,
+    String? newBarcode,
+    bool replaceBarcode = false,
   }) => Product(
     id: id,
     sku: sku,
-    barcode: barcode,
+    barcode: replaceBarcode ? newBarcode : barcode,
     name: name,
     description: description,
     categoryId: categoryId,

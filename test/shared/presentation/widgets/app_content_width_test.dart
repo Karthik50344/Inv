@@ -11,7 +11,9 @@ Future<double> _contentWidth(WidgetTester tester, Size screen) async {
     MaterialApp(
       home: Scaffold(
         body: AppContentWidth(
-          child: ListView(children: const [SizedBox(key: Key('row'), height: 10)]),
+          child: ListView(
+            children: const [SizedBox(key: Key('row'), height: 10)],
+          ),
         ),
       ),
     ),

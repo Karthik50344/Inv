@@ -4,13 +4,16 @@ import 'package:inventrix/features/settings/presentation/widgets/theme_mode_sele
 import 'package:inventrix/shared/domain/value_objects/display_formats.dart';
 import 'package:material_ui/material_ui.dart';
 
-Widget _host(ThemeData theme, ThemePreference value, ValueChanged<ThemePreference> onChanged) =>
-    MaterialApp(
-      theme: theme,
-      home: Scaffold(
-        body: ThemeModeSelector(value: value, onChanged: onChanged),
-      ),
-    );
+Widget _host(
+  ThemeData theme,
+  ThemePreference value,
+  ValueChanged<ThemePreference> onChanged,
+) => MaterialApp(
+  theme: theme,
+  home: Scaffold(
+    body: ThemeModeSelector(value: value, onChanged: onChanged),
+  ),
+);
 
 void main() {
   for (final entry in {

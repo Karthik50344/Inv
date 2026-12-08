@@ -5,6 +5,7 @@ import 'package:inventrix/app/di/register_blocs.dart';
 import 'package:inventrix/app/di/register_core.dart';
 import 'package:inventrix/app/di/register_data_exchange.dart';
 import 'package:inventrix/app/di/register_exports.dart';
+import 'package:inventrix/app/di/register_pos.dart';
 import 'package:inventrix/app/di/register_repositories.dart';
 import 'package:inventrix/app/di/register_usecases.dart';
 import 'package:inventrix/app/router/app_router.dart';
@@ -34,6 +35,7 @@ Future<void> configureDependencies({
   registerUseCases(target);
   registerBlocs(target);
   registerBackup(target, runtime: runtime, session: session);
+  registerPos(target);
   registerExports(target);
   registerDataExchange(target);
   target.registerLazySingleton<GoRouter>(

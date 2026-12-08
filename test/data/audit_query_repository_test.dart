@@ -57,18 +57,46 @@ void main() {
       clock: StepClock(DateTime.utc(2026, 6)),
       ids: CountingIds(),
     );
-    await add('sales_invoice.posted', 's1', at: DateTime.utc(2026, 6, 1, 10), metadata: {'summary': 'Posted INV-0001'});
-    await add('sales_invoice.voided', 's1', reason: 'Wrong customer', at: DateTime.utc(2026, 6, 2, 10), metadata: {'summary': 'Voided INV-0001: Wrong customer'});
-    await add('payment.reversed', 'pay1', reason: 'Bounced cheque', at: DateTime.utc(2026, 6, 3, 10), actor: AuditActor.localOperator('Mala'));
-    await add('stock.adjusted', 'p1', at: DateTime.utc(2026, 6, 4, 10), after: {'quantity': '5'});
+    await add(
+      'sales_invoice.posted',
+      's1',
+      at: DateTime.utc(2026, 6, 1, 10),
+      metadata: {'summary': 'Posted INV-0001'},
+    );
+    await add(
+      'sales_invoice.voided',
+      's1',
+      reason: 'Wrong customer',
+      at: DateTime.utc(2026, 6, 2, 10),
+      metadata: {'summary': 'Voided INV-0001: Wrong customer'},
+    );
+    await add(
+      'payment.reversed',
+      'pay1',
+      reason: 'Bounced cheque',
+      at: DateTime.utc(2026, 6, 3, 10),
+      actor: AuditActor.localOperator('Mala'),
+    );
+    await add(
+      'stock.adjusted',
+      'p1',
+      at: DateTime.utc(2026, 6, 4, 10),
+      after: {'quantity': '5'},
+    );
     await add('tax_rate.updated', 't1', at: DateTime.utc(2026, 6, 5, 10));
-    await add('product.updated', 'p1', at: DateTime.utc(2026, 6, 6, 10), metadata: {'taxTreatmentChanged': true});
+    await add(
+      'product.updated',
+      'p1',
+      at: DateTime.utc(2026, 6, 6, 10),
+      metadata: {'taxTreatmentChanged': true},
+    );
   });
 
   tearDown(() => db.close());
 
   test('newest first, including the genesis event at the end', () async {
-    final all = (await query.search(const AuditEventFilter(limit: 100))).valueOrNull!;
+    final all = (await query.search(const AuditEventFilter(limit: 100)))
+        .valueOrNull!;
     expect(all.first.eventType, 'product.updated');
     expect(all.last.eventType, 'audit.chain_started');
     expect(all, hasLength(7));
@@ -82,17 +110,29 @@ void main() {
   });
 
   test('filter by event type and by record type', () async {
-    expect(await ids(const AuditEventFilter(eventType: 'sales_invoice.voided')), ['s1']);
-    expect(await ids(const AuditEventFilter(entityType: 'sales_invoice')), ['s1', 's1']);
+    expect(
+      await ids(const AuditEventFilter(eventType: 'sales_invoice.voided')),
+      ['s1'],
+    );
+    expect(await ids(const AuditEventFilter(entityType: 'sales_invoice')), [
+      's1',
+      's1',
+    ]);
   });
 
   test('filter by date range, inclusive of both days', () async {
-    final f = AuditEventFilter(from: DateTime.utc(2026, 6, 2), to: DateTime.utc(2026, 6, 3));
+    final f = AuditEventFilter(
+      from: DateTime.utc(2026, 6, 2),
+      to: DateTime.utc(2026, 6, 3),
+    );
     expect(await ids(f), ['pay1', 's1']);
   });
 
   test('find by document number in the summary', () async {
-    expect(await ids(const AuditEventFilter(reference: 'inv-0001')), ['s1', 's1']);
+    expect(await ids(const AuditEventFilter(reference: 'inv-0001')), [
+      's1',
+      's1',
+    ]);
     expect(await ids(const AuditEventFilter(reference: 'INV-9999')), isEmpty);
   });
 
@@ -107,7 +147,10 @@ void main() {
   });
 
   test('criteria combine', () async {
-    final f = AuditEventFilter(entityType: 'sales_invoice', from: DateTime.utc(2026, 6, 2));
+    final f = AuditEventFilter(
+      entityType: 'sales_invoice',
+      from: DateTime.utc(2026, 6, 2),
+    );
     expect(await ids(f), ['s1']);
   });
 
@@ -122,21 +165,38 @@ void main() {
     expect(s.cancelledDocuments, 1);
     expect(s.reversedPayments, 1);
     expect(s.stockAdjustments, 1);
-    expect(s.taxConfigurationChanges, 2); // tax_rate.updated + product tax change
+    expect(
+      s.taxConfigurationChanges,
+      2,
+    ); // tax_rate.updated + product tax change
     expect(s.dataExports, 0);
     expect(s.byType['sales_invoice.posted'], 1);
     expect(s.recent.first.eventType, 'product.updated');
     expect(s.recent.length, 7);
-    expect((await query.stats(recentLimit: 2)).valueOrNull!.recent, hasLength(2));
+    expect(
+      (await query.stats(recentLimit: 2)).valueOrNull!.recent,
+      hasLength(2),
+    );
   });
 
   test('details, related events and filter lists', () async {
-    final events = (await query.search(const AuditEventFilter(entityType: 'stock'))).valueOrNull!;
+    final events = (await query.search(
+      const AuditEventFilter(entityType: 'stock'),
+    )).valueOrNull!;
     final e = events.single;
     expect((await query.byId(e.id)).valueOrNull!.newValues, {'quantity': '5'});
     expect((await query.byId('nope')).valueOrNull, isNull);
-    expect((await query.byCorrelation(e.correlationId)).valueOrNull, contains(e));
-    expect((await query.eventTypes()).valueOrNull, contains('payment.reversed'));
-    expect((await query.entityTypes()).valueOrNull, containsAll(['payment', 'stock', 'tax_rate']));
+    expect(
+      (await query.byCorrelation(e.correlationId)).valueOrNull,
+      contains(e),
+    );
+    expect(
+      (await query.eventTypes()).valueOrNull,
+      contains('payment.reversed'),
+    );
+    expect(
+      (await query.entityTypes()).valueOrNull,
+      containsAll(['payment', 'stock', 'tax_rate']),
+    );
   });
 }

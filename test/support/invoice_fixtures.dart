@@ -67,7 +67,8 @@ SalesLine line(
   bool inclusive = false,
   String? classification,
 }) {
-  final tax = storedTax ?? (components ?? []).fold<int>(0, (a, c) => a + c.amountMinor);
+  final tax =
+      storedTax ?? (components ?? []).fold<int>(0, (a, c) => a + c.amountMinor);
   return SalesLine(
     id: 'l$no',
     lineNo: no,
@@ -106,4 +107,3 @@ SalesInvoice invoice(
   createdAt: DateTime.utc(2026, 6, 1),
   updatedAt: DateTime.utc(2026, 6, 1),
 );
-

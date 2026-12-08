@@ -179,69 +179,66 @@ void main() {
     },
   );
 
-  test(
-    'upgrading 3 -> 4 adds purchases, keeps data and enforces immutability',
-    () async {
-      var db = AppDatabase(NativeDatabase(file));
-      await db.initialize();
-      await insertUnit(db, 'u1');
-      await insertProduct(db, 'p1');
-      await insertMovement(db, 'm1');
-      for (final table in [
-        'payment_allocations',
-        'payment_reversals',
-        'payments',
-        'payment_methods',
-      ]) {
-        await db.customStatement('DROP TABLE $table');
-      }
-      for (final table in ['attachments', 'expenses', 'expense_categories']) {
-        await db.customStatement('DROP TABLE $table');
-      }
-      for (final table in [
-        'purchase_return_items',
-        'purchase_returns',
-        'sales_return_items',
-        'sales_returns',
-      ]) {
-        await db.customStatement('DROP TABLE $table');
-      }
-      await db.customStatement('DROP TABLE sales_invoice_items');
-      await db.customStatement('DROP TABLE sales_invoices');
-      await db.customStatement('DROP TABLE purchase_invoice_items');
-      await db.customStatement('DROP TABLE purchase_invoices');
-      await db.customStatement('DROP TABLE document_sequences');
-      await db.customStatement('PRAGMA user_version = 3');
-      await db.close();
+  test('upgrading 3 -> 4 adds purchases, keeps data and enforces immutability', () async {
+    var db = AppDatabase(NativeDatabase(file));
+    await db.initialize();
+    await insertUnit(db, 'u1');
+    await insertProduct(db, 'p1');
+    await insertMovement(db, 'm1');
+    for (final table in [
+      'payment_allocations',
+      'payment_reversals',
+      'payments',
+      'payment_methods',
+    ]) {
+      await db.customStatement('DROP TABLE $table');
+    }
+    for (final table in ['attachments', 'expenses', 'expense_categories']) {
+      await db.customStatement('DROP TABLE $table');
+    }
+    for (final table in [
+      'purchase_return_items',
+      'purchase_returns',
+      'sales_return_items',
+      'sales_returns',
+    ]) {
+      await db.customStatement('DROP TABLE $table');
+    }
+    await db.customStatement('DROP TABLE sales_invoice_items');
+    await db.customStatement('DROP TABLE sales_invoices');
+    await db.customStatement('DROP TABLE purchase_invoice_items');
+    await db.customStatement('DROP TABLE purchase_invoices');
+    await db.customStatement('DROP TABLE document_sequences');
+    await db.customStatement('PRAGMA user_version = 3');
+    await db.close();
 
-      db = AppDatabase(NativeDatabase(file));
-      await db.initialize();
-      expect(await count(db, 'stock_movements'), 1);
-      expect(await count(db, 'products'), 1);
-      await insertSupplier(db, 's1');
-      await insertPurchaseInvoice(db, 'i1');
-      await insertPurchaseItem(db, 'l1');
-      await db.customStatement(
-        "UPDATE purchase_invoices SET status = 'posted', number = 'PUR-000001', "
-        "posted_at = 2 WHERE id = 'i1'",
-      );
-      final lineEdit = await failureOf(
-        () => db.customStatement(
-          'UPDATE purchase_invoice_items SET quantity_milli = 5000',
-        ),
-      );
-      expect(lineEdit, isA<DatabaseFailure>());
-      final idx = await db
-          .customSelect(
-            "SELECT name FROM sqlite_master WHERE type = 'index' "
-            "AND name IN ('uq_purchase_invoices_number', 'idx_audit_logs_entity')",
-          )
-          .get();
-      expect(idx.length, 2);
-      expect(await db.integrityCheck(), ['ok']);
-      await db.close();
-    },
-  );
+    db = AppDatabase(NativeDatabase(file));
+    await db.initialize();
+    expect(await count(db, 'stock_movements'), 1);
+    expect(await count(db, 'products'), 1);
+    await insertSupplier(db, 's1');
+    await insertPurchaseInvoice(db, 'i1');
+    await insertPurchaseItem(db, 'l1');
+    await db.customStatement(
+      "UPDATE purchase_invoices SET status = 'posted', number = 'PUR-000001', "
+      "posted_at = 2 WHERE id = 'i1'",
+    );
+    final lineEdit = await failureOf(
+      () => db.customStatement(
+        'UPDATE purchase_invoice_items SET quantity_milli = 5000',
+      ),
+    );
+    expect(lineEdit, isA<DatabaseFailure>());
+    final idx = await db
+        .customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'index' "
+          "AND name IN ('uq_purchase_invoices_number', 'idx_audit_logs_entity')",
+        )
+        .get();
+    expect(idx.length, 2);
+    expect(await db.integrityCheck(), ['ok']);
+    await db.close();
+  });
 
   test(
     'upgrading 4 -> 5 adds sales, keeps data and enforces immutability',
@@ -570,41 +567,46 @@ void main() {
     await db.close();
   });
 
-  test('upgrading 14 -> 15 protects the walk-in customer, keeps data', () async {
-    var db = AppDatabase(NativeDatabase(file));
-    await db.initialize();
-    await insertCustomer(db, 'c1');
-    await db.customStatement(
-      'DROP TRIGGER trg_customers_walk_in_no_delete',
-    );
-    await db.customStatement('DROP TRIGGER trg_customers_walk_in_protect');
-    await db.customStatement('PRAGMA user_version = 14');
-    await db.close();
+  test(
+    'upgrading 14 -> 15 protects the walk-in customer, keeps data',
+    () async {
+      var db = AppDatabase(NativeDatabase(file));
+      await db.initialize();
+      await insertCustomer(db, 'c1');
+      await db.customStatement('DROP TRIGGER trg_customers_walk_in_no_delete');
+      await db.customStatement('DROP TRIGGER trg_customers_walk_in_protect');
+      await db.customStatement('PRAGMA user_version = 14');
+      await db.close();
 
-    db = AppDatabase(NativeDatabase(file));
-    await db.initialize();
-    // Nothing was added or changed by the migration itself.
-    expect(await count(db, 'customers'), 1);
-    await db.customStatement(
-      'INSERT INTO customers (id, name, opening_balance_minor, created_at, '
-      "updated_at) VALUES ('sys-walk-in', 'Walk-in Customer', 0, 1, 1)",
-    );
-    final delete = await failureOf(
-      () => db.customStatement("DELETE FROM customers WHERE id = 'sys-walk-in'"),
-    );
-    expect(delete, isA<DatabaseFailure>());
-    final rename = await failureOf(
-      () => db.customStatement(
-        "UPDATE customers SET name = 'X' WHERE id = 'sys-walk-in'",
-      ),
-    );
-    expect(rename, isA<DatabaseFailure>());
-    // Other customers are not affected by the triggers.
-    await db.customStatement("UPDATE customers SET name = 'Y' WHERE id = 'c1'");
-    await db.customStatement("DELETE FROM customers WHERE id = 'c1'");
-    expect(await count(db, 'customers'), 1);
-    await db.close();
-  });
+      db = AppDatabase(NativeDatabase(file));
+      await db.initialize();
+      // Nothing was added or changed by the migration itself.
+      expect(await count(db, 'customers'), 1);
+      await db.customStatement(
+        'INSERT INTO customers (id, name, opening_balance_minor, created_at, '
+        "updated_at) VALUES ('sys-walk-in', 'Walk-in Customer', 0, 1, 1)",
+      );
+      final delete = await failureOf(
+        () => db.customStatement(
+          "DELETE FROM customers WHERE id = 'sys-walk-in'",
+        ),
+      );
+      expect(delete, isA<DatabaseFailure>());
+      final rename = await failureOf(
+        () => db.customStatement(
+          "UPDATE customers SET name = 'X' WHERE id = 'sys-walk-in'",
+        ),
+      );
+      expect(rename, isA<DatabaseFailure>());
+      // Other customers are not affected by the triggers.
+      await db.customStatement(
+        "UPDATE customers SET name = 'Y' WHERE id = 'c1'",
+      );
+      await db.customStatement("DELETE FROM customers WHERE id = 'c1'");
+      expect(await count(db, 'customers'), 1);
+      await db.close();
+    },
+  );
 
   test('upgrading 15 -> 16 adds the unlimited flag, existing parties follow the default', () async {
     var db = AppDatabase(NativeDatabase(file));
@@ -616,8 +618,12 @@ void main() {
       "credit_limit_currency = 'INR' WHERE id = 'c1'",
     );
     // Simulate a version-15 database: no unlimited columns yet.
-    await db.customStatement('ALTER TABLE customers DROP COLUMN credit_limit_unlimited');
-    await db.customStatement('ALTER TABLE suppliers DROP COLUMN credit_limit_unlimited');
+    await db.customStatement(
+      'ALTER TABLE customers DROP COLUMN credit_limit_unlimited',
+    );
+    await db.customStatement(
+      'ALTER TABLE suppliers DROP COLUMN credit_limit_unlimited',
+    );
     await db.customStatement('PRAGMA user_version = 15');
     await db.close();
 
@@ -631,7 +637,9 @@ void main() {
     }
     // The own limit that existed is untouched.
     final limit = await db
-        .customSelect("SELECT credit_limit_minor AS m FROM customers WHERE id = 'c1'")
+        .customSelect(
+          "SELECT credit_limit_minor AS m FROM customers WHERE id = 'c1'",
+        )
         .getSingle();
     expect(limit.read<int>('m'), 5000);
     // The flag only accepts 0 and 1.
@@ -644,39 +652,42 @@ void main() {
     await db.close();
   });
 
-  test('upgrading 16 -> 17 adds the import/export history, keeps data', () async {
-    var db = AppDatabase(NativeDatabase(file));
-    await db.initialize();
-    await insertCustomer(db, 'c1');
-    // Simulate a version-16 database: no history table yet.
-    await db.customStatement('DROP TABLE data_exchange_history');
-    await db.customStatement('PRAGMA user_version = 16');
-    await db.close();
+  test(
+    'upgrading 16 -> 17 adds the import/export history, keeps data',
+    () async {
+      var db = AppDatabase(NativeDatabase(file));
+      await db.initialize();
+      await insertCustomer(db, 'c1');
+      // Simulate a version-16 database: no history table yet.
+      await db.customStatement('DROP TABLE data_exchange_history');
+      await db.customStatement('PRAGMA user_version = 16');
+      await db.close();
 
-    db = AppDatabase(NativeDatabase(file));
-    await db.initialize();
-    final customers = await db
-        .customSelect('SELECT COUNT(*) AS n FROM customers')
-        .getSingle();
-    expect(customers.read<int>('n'), greaterThan(0));
-    await db.customStatement(
-      "INSERT INTO data_exchange_history (id, kind, datasets, file_name, "
-      "status, started_at, finished_at) "
-      "VALUES ('h1', 'import', 'products', 'f.csv', 'completed', 1, 2)",
-    );
-    final rows = await db
-        .customSelect('SELECT inserted, failed FROM data_exchange_history')
-        .getSingle();
-    expect(rows.read<int>('inserted'), 0);
-    // Only the two kinds and two statuses are accepted.
-    final bad = await failureOf(
-      () => db.customStatement(
+      db = AppDatabase(NativeDatabase(file));
+      await db.initialize();
+      final customers = await db
+          .customSelect('SELECT COUNT(*) AS n FROM customers')
+          .getSingle();
+      expect(customers.read<int>('n'), greaterThan(0));
+      await db.customStatement(
         "INSERT INTO data_exchange_history (id, kind, datasets, file_name, "
         "status, started_at, finished_at) "
-        "VALUES ('h2', 'sync', 'x', 'f', 'completed', 1, 2)",
-      ),
-    );
-    expect(bad, isA<ValidationFailure>());
-    await db.close();
-  });
+        "VALUES ('h1', 'import', 'products', 'f.csv', 'completed', 1, 2)",
+      );
+      final rows = await db
+          .customSelect('SELECT inserted, failed FROM data_exchange_history')
+          .getSingle();
+      expect(rows.read<int>('inserted'), 0);
+      // Only the two kinds and two statuses are accepted.
+      final bad = await failureOf(
+        () => db.customStatement(
+          "INSERT INTO data_exchange_history (id, kind, datasets, file_name, "
+          "status, started_at, finished_at) "
+          "VALUES ('h2', 'sync', 'x', 'f', 'completed', 1, 2)",
+        ),
+      );
+      expect(bad, isA<ValidationFailure>());
+      await db.close();
+    },
+  );
 }

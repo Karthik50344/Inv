@@ -118,7 +118,13 @@ void main() {
     test('colored text meets 4.5:1 on page, card and container', () {
       for (final entry in palettes.entries) {
         final p = entry.value;
-        for (final fg in [p.primaryText, p.success, p.warning, p.error, p.info]) {
+        for (final fg in [
+          p.primaryText,
+          p.success,
+          p.warning,
+          p.error,
+          p.info,
+        ]) {
           for (final bg in [p.background, p.surface, p.surfaceContainer]) {
             expect(
               _contrast(fg, bg),

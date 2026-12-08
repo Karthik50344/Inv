@@ -8,10 +8,25 @@ import 'tax_test_fixtures.dart';
 
 void main() {
   final cfg = config(
-    categories: [category(kCategory), category('assigned'), category('exempt-cat', treatment: TaxTreatment.exempt)],
+    categories: [
+      category(kCategory),
+      category('assigned'),
+      category('exempt-cat', treatment: TaxTreatment.exempt),
+    ],
     overrides: const [
-      TaxOverride(id: 'o1', name: 'Export', taxCategoryId: 'exempt-cat', reason: 'Export certificate'),
-      TaxOverride(id: 'o2', name: 'Old', taxCategoryId: 'exempt-cat', reason: 'x', isActive: false),
+      TaxOverride(
+        id: 'o1',
+        name: 'Export',
+        taxCategoryId: 'exempt-cat',
+        reason: 'Export certificate',
+      ),
+      TaxOverride(
+        id: 'o2',
+        name: 'Old',
+        taxCategoryId: 'exempt-cat',
+        reason: 'x',
+        isActive: false,
+      ),
     ],
   );
 
@@ -48,9 +63,17 @@ void main() {
 
   test('no category and no profile default is a failure', () {
     final bare = config(
-      profile: const TaxProfile(id: kProfile, name: 'P', regimeId: 'r1', isDefault: true),
+      profile: const TaxProfile(
+        id: kProfile,
+        name: 'P',
+        regimeId: 'r1',
+        isDefault: true,
+      ),
     );
-    final r = ProductTaxClassifier.resolve(configuration: bare, taxProfileId: kProfile);
+    final r = ProductTaxClassifier.resolve(
+      configuration: bare,
+      taxProfileId: kProfile,
+    );
     expect(r.failureOrNull, isA<TaxConfigurationFailure>());
   });
 

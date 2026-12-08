@@ -16,6 +16,8 @@ const _frameworkPackages = [
   'file_picker',
   'printing',
   'pdf',
+  'mobile_scanner',
+  'print_bluetooth_thermal',
 ];
 
 final RegExp _importPattern = RegExp(

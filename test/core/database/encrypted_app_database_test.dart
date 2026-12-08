@@ -28,25 +28,29 @@ void main() {
   });
   tearDown(() => dir.delete(recursive: true));
 
-  Future<List<String>> tables(AppDatabase db) async => (await db
-          .customSelect(
-            "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name",
-          )
-          .get())
-      .map((r) => r.read<String>('name'))
-      .toList();
+  Future<List<String>> tables(AppDatabase db) async =>
+      (await db
+              .customSelect(
+                "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name",
+              )
+              .get())
+          .map((r) => r.read<String>('name'))
+          .toList();
 
   test('plaintext app database is encrypted without losing anything', () async {
     // 1. What the previous version left on disk.
     final old = AppDatabase(NativeDatabase(File(path)));
     await old.initialize();
     await old.customStatement('CREATE TABLE zz_probe(v TEXT)');
-    await old.customStatement("INSERT INTO zz_probe VALUES ('Secret Customer Ltd')");
+    await old.customStatement(
+      "INSERT INTO zz_probe VALUES ('Secret Customer Ltd')",
+    );
     final tablesBefore = await tables(old);
     final versionBefore = old.schemaVersion;
     await old.close();
     expect(
-      String.fromCharCodes(File(path).readAsBytesSync()).contains('Secret Customer'),
+      String.fromCharCodes(File(path).readAsBytesSync())
+          .contains('Secret Customer'),
       isTrue,
     );
 
@@ -68,20 +72,27 @@ void main() {
     // 3. Nothing lost, nothing re-migrated, nothing readable without the key.
     expect(await tables(db), tablesBefore);
     expect(
-      (await db.customSelect('SELECT v FROM zz_probe').getSingle()).read<String>('v'),
+      (await db.customSelect('SELECT v FROM zz_probe').getSingle())
+          .read<String>('v'),
       'Secret Customer Ltd',
     );
     expect(
-      (await db.customSelect('PRAGMA user_version').getSingle()).read<int>('user_version'),
+      (await db.customSelect('PRAGMA user_version').getSingle()).read<int>(
+        'user_version',
+      ),
       versionBefore,
     );
     await db.close();
     expect(
-      String.fromCharCodes(File(path).readAsBytesSync()).contains('Secret Customer'),
+      String.fromCharCodes(File(path).readAsBytesSync())
+          .contains('Secret Customer'),
       isFalse,
     );
     final plain = raw.sqlite3.open(path);
-    expect(() => plain.select('SELECT 1 FROM zz_probe'), throwsA(isA<raw.SqliteException>()));
+    expect(
+      () => plain.select('SELECT 1 FROM zz_probe'),
+      throwsA(isA<raw.SqliteException>()),
+    );
     plain.close();
     expect(dir.listSync().length, 1); // no plaintext leftovers
 

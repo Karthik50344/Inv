@@ -166,9 +166,7 @@ void main() {
       await item('a', net: 900, tax: 100);
       await header('r2', number: 'SRN-000002', key: 'k2');
       expect(
-        await failureOf(
-          () => item('b', returnId: 'r2', net: 200, tax: 10),
-        ),
+        await failureOf(() => item('b', returnId: 'r2', net: 200, tax: 10)),
         isA<Failure>(),
       );
     });

@@ -16,11 +16,7 @@ void main() {
 
   TaxCalculationResult ok(TaxConfiguration cfg, TaxCalculationInput i) {
     final result = calculator.calculate(cfg, i);
-    expect(
-      result.isSuccess,
-      isTrue,
-      reason: result.failureOrNull?.toString(),
-    );
+    expect(result.isSuccess, isTrue, reason: result.failureOrNull?.toString());
     return result.valueOrNull!;
   }
 
@@ -31,9 +27,28 @@ void main() {
       rule('inter', relation: SupplyRelation.inter),
     ],
     components: [
-      component('cg', 'intra', name: 'CGST', type: TaxComponentType.cgst, rate: 900),
-      component('sg', 'intra', name: 'SGST', type: TaxComponentType.sgst, rate: 900, order: 2),
-      component('ig', 'inter', name: 'IGST', type: TaxComponentType.igst, rate: 1800),
+      component(
+        'cg',
+        'intra',
+        name: 'CGST',
+        type: TaxComponentType.cgst,
+        rate: 900,
+      ),
+      component(
+        'sg',
+        'intra',
+        name: 'SGST',
+        type: TaxComponentType.sgst,
+        rate: 900,
+        order: 2,
+      ),
+      component(
+        'ig',
+        'inter',
+        name: 'IGST',
+        type: TaxComponentType.igst,
+        rate: 1800,
+      ),
     ],
   );
 
@@ -50,7 +65,9 @@ void main() {
     test('different state gives IGST only', () {
       final r = ok(
         gstLike,
-        input(place: const TaxLocation(countryCode: 'IN', regionCode: 'MH')),
+        input(
+          place: const TaxLocation(countryCode: 'IN', regionCode: 'MH'),
+        ),
       );
       expect(r.components.map((c) => c.name), ['IGST']);
       expect(r.taxCharged, inr(1800));
@@ -74,7 +91,10 @@ void main() {
     });
 
     test('tax-inclusive extracts tax and keeps the entered price', () {
-      final r = ok(gstLike, input(gross: 11800, pricing: PricingMode.inclusive));
+      final r = ok(
+        gstLike,
+        input(gross: 11800, pricing: PricingMode.inclusive),
+      );
       expect(r.taxableAmount, inr(10000));
       expect(r.taxCharged, inr(1800));
       expect(r.totalAmount, inr(11800));
@@ -86,7 +106,10 @@ void main() {
           gstLike,
           input(gross: gross, pricing: PricingMode.inclusive),
         );
-        final sum = r.components.fold<int>(0, (s, c) => s + c.amount.minorUnits);
+        final sum = r.components.fold<int>(
+          0,
+          (s, c) => s + c.amount.minorUnits,
+        );
         expect(sum, r.taxCharged.minorUnits);
         expect(r.taxableAmount + r.taxCharged, inr(gross));
       }
@@ -105,7 +128,10 @@ void main() {
           discount: const Discount.none(),
           taxRateBp: 1800,
         ).valueOrNull!;
-        final r = ok(single, input(gross: gross, pricing: PricingMode.inclusive));
+        final r = ok(
+          single,
+          input(gross: gross, pricing: PricingMode.inclusive),
+        );
         expect(r.taxableAmount, old.net);
         expect(r.taxCharged, old.tax);
       }
@@ -133,7 +159,15 @@ void main() {
     test('a single VAT component', () {
       final vat = config(
         rules: [rule('v')],
-        components: [component('vat', 'v', name: 'VAT', type: TaxComponentType.vat, rate: 2000)],
+        components: [
+          component(
+            'vat',
+            'v',
+            name: 'VAT',
+            type: TaxComponentType.vat,
+            rate: 2000,
+          ),
+        ],
       );
       final r = ok(vat, input(gross: 5000));
       expect(r.taxCharged, inr(1000));
@@ -143,22 +177,51 @@ void main() {
     test('stackable state and county sales taxes are both applied', () {
       final us = config(
         jurisdictions: const [
-          TaxJurisdiction(id: 'st', regimeId: 'r1', countryCode: 'US', regionCode: 'TX', jurisdictionType: JurisdictionType.state),
-          TaxJurisdiction(id: 'co', regimeId: 'r1', countryCode: 'US', regionCode: 'TX-A', jurisdictionType: JurisdictionType.county, parentJurisdictionId: 'st'),
+          TaxJurisdiction(
+            id: 'st',
+            regimeId: 'r1',
+            countryCode: 'US',
+            regionCode: 'TX',
+            jurisdictionType: JurisdictionType.state,
+          ),
+          TaxJurisdiction(
+            id: 'co',
+            regimeId: 'r1',
+            countryCode: 'US',
+            regionCode: 'TX-A',
+            jurisdictionType: JurisdictionType.county,
+            parentJurisdictionId: 'st',
+          ),
         ],
         rules: [
           rule('state', jurisdictionId: 'st', stackable: true),
           rule('county', jurisdictionId: 'co', stackable: true),
         ],
         components: [
-          component('s', 'state', name: 'State tax', type: TaxComponentType.salesTax, rate: 600),
-          component('c', 'county', name: 'County tax', type: TaxComponentType.salesTax, rate: 100, order: 2),
+          component(
+            's',
+            'state',
+            name: 'State tax',
+            type: TaxComponentType.salesTax,
+            rate: 600,
+          ),
+          component(
+            'c',
+            'county',
+            name: 'County tax',
+            type: TaxComponentType.salesTax,
+            rate: 100,
+            order: 2,
+          ),
         ],
       );
       const seller = TaxLocation(countryCode: 'US', regionCode: 'TX');
       final inCounty = ok(
         us,
-        input(seller: seller, place: const TaxLocation(countryCode: 'US', regionCode: 'TX-A')),
+        input(
+          seller: seller,
+          place: const TaxLocation(countryCode: 'US', regionCode: 'TX-A'),
+        ),
       );
       expect(inCounty.taxCharged, inr(700));
       final stateOnly = ok(us, input(seller: seller, place: seller));
@@ -176,7 +239,10 @@ void main() {
       final ex = ok(compound, input());
       expect(ex.components.map((c) => c.amount), [inr(500), inr(1050)]);
       expect(ex.taxCharged, inr(1550));
-      final inc = ok(compound, input(gross: 11550, pricing: PricingMode.inclusive));
+      final inc = ok(
+        compound,
+        input(gross: 11550, pricing: PricingMode.inclusive),
+      );
       expect(inc.taxableAmount, inr(10000));
       expect(inc.components.map((c) => c.amount), [inr(500), inr(1050)]);
     });
@@ -189,7 +255,10 @@ void main() {
       final ex = ok(fixed, input(gross: 30000, quantity: 3));
       expect(ex.taxCharged, inr(1500));
       expect(ex.components.single.fixedAmount, inr(500));
-      final inc = ok(fixed, input(gross: 31500, quantity: 3, pricing: PricingMode.inclusive));
+      final inc = ok(
+        fixed,
+        input(gross: 31500, quantity: 3, pricing: PricingMode.inclusive),
+      );
       expect(inc.taxableAmount, inr(30000));
     });
 
@@ -224,7 +293,10 @@ void main() {
     test('equal rules conflict and are reported, not picked', () {
       final conflict = config(
         rules: [rule('a'), rule('b')],
-        components: [component('ca', 'a', rate: 100), component('cb', 'b', rate: 200)],
+        components: [
+          component('ca', 'a', rate: 100),
+          component('cb', 'b', rate: 200),
+        ],
       );
       final f = calculator.calculate(conflict, input()).failureOrNull;
       expect(f, isA<TaxRuleConflictFailure>());
@@ -234,15 +306,24 @@ void main() {
     test('priority breaks a tie', () {
       final c = config(
         rules: [rule('a'), rule('b', priority: 5)],
-        components: [component('ca', 'a', rate: 100), component('cb', 'b', rate: 200)],
+        components: [
+          component('ca', 'a', rate: 100),
+          component('cb', 'b', rate: 200),
+        ],
       );
       expect(ok(c, input()).ruleIds, ['b']);
     });
 
     test('a rule with more selectors beats a general one', () {
       final c = config(
-        rules: [rule('general'), rule('goods', supplyType: 'goods')],
-        components: [component('g', 'general', rate: 100), component('s', 'goods', rate: 200)],
+        rules: [
+          rule('general'),
+          rule('goods', supplyType: 'goods'),
+        ],
+        components: [
+          component('g', 'general', rate: 100),
+          component('s', 'goods', rate: 200),
+        ],
       );
       expect(ok(c, input(supplyType: 'goods')).ruleIds, ['goods']);
       expect(ok(c, input(supplyType: 'services')).ruleIds, ['general']);
@@ -251,14 +332,29 @@ void main() {
     test('a deeper jurisdiction beats its parent at equal priority', () {
       final c = config(
         jurisdictions: const [
-          TaxJurisdiction(id: 'country', regimeId: 'r1', countryCode: 'CA', jurisdictionType: JurisdictionType.country),
-          TaxJurisdiction(id: 'prov', regimeId: 'r1', countryCode: 'CA', regionCode: 'ON', jurisdictionType: JurisdictionType.province, parentJurisdictionId: 'country'),
+          TaxJurisdiction(
+            id: 'country',
+            regimeId: 'r1',
+            countryCode: 'CA',
+            jurisdictionType: JurisdictionType.country,
+          ),
+          TaxJurisdiction(
+            id: 'prov',
+            regimeId: 'r1',
+            countryCode: 'CA',
+            regionCode: 'ON',
+            jurisdictionType: JurisdictionType.province,
+            parentJurisdictionId: 'country',
+          ),
         ],
         rules: [
           rule('fed', jurisdictionId: 'country'),
           rule('on', jurisdictionId: 'prov'),
         ],
-        components: [component('f', 'fed', rate: 500), component('o', 'on', rate: 1300)],
+        components: [
+          component('f', 'fed', rate: 500),
+          component('o', 'on', rate: 1300),
+        ],
       );
       const on = TaxLocation(countryCode: 'CA', regionCode: 'ON');
       expect(ok(c, input(seller: on, place: on)).ruleIds, ['on']);
@@ -269,14 +365,22 @@ void main() {
     test('a rule for another jurisdiction does not apply', () {
       final c = config(
         jurisdictions: const [
-          TaxJurisdiction(id: 'ka', regimeId: 'r1', countryCode: 'IN', regionCode: 'KA', jurisdictionType: JurisdictionType.state),
+          TaxJurisdiction(
+            id: 'ka',
+            regimeId: 'r1',
+            countryCode: 'IN',
+            regionCode: 'KA',
+            jurisdictionType: JurisdictionType.state,
+          ),
         ],
         rules: [rule('ka-only', jurisdictionId: 'ka')],
         components: [component('k', 'ka-only', rate: 100)],
       );
       final r = calculator.calculate(
         c,
-        input(place: const TaxLocation(countryCode: 'IN', regionCode: 'MH')),
+        input(
+          place: const TaxLocation(countryCode: 'IN', regionCode: 'MH'),
+        ),
       );
       expect(r.failureOrNull, isA<TaxConfigurationFailure>());
     });
@@ -285,8 +389,20 @@ void main() {
       final c = config(
         rules: [rule('a', stackable: true), rule('b', stackable: true)],
         components: [
-          component('x', 'a', name: 'VAT', type: TaxComponentType.vat, rate: 100),
-          component('y', 'b', name: 'VAT', type: TaxComponentType.vat, rate: 100),
+          component(
+            'x',
+            'a',
+            name: 'VAT',
+            type: TaxComponentType.vat,
+            rate: 100,
+          ),
+          component(
+            'y',
+            'b',
+            name: 'VAT',
+            type: TaxComponentType.vat,
+            rate: 100,
+          ),
         ],
       );
       expect(
@@ -299,10 +415,21 @@ void main() {
       final c = config(
         rules: [rule('a')],
         components: const [
-          TaxComponent(id: 'x', taxRuleId: 'a', name: 'X', componentType: TaxComponentType.custom, calculationOrder: 1, rateBasisPoints: 100, isActive: false),
+          TaxComponent(
+            id: 'x',
+            taxRuleId: 'a',
+            name: 'X',
+            componentType: TaxComponentType.custom,
+            calculationOrder: 1,
+            rateBasisPoints: 100,
+            isActive: false,
+          ),
         ],
       );
-      expect(calculator.calculate(c, input()).failureOrNull, isA<TaxConfigurationFailure>());
+      expect(
+        calculator.calculate(c, input()).failureOrNull,
+        isA<TaxConfigurationFailure>(),
+      );
     });
   });
 
@@ -312,12 +439,21 @@ void main() {
         rule('old', until: DateTime.utc(2026, 3, 31)),
         rule('new', from: DateTime.utc(2026, 4)),
       ],
-      components: [component('o', 'old', rate: 1000), component('n', 'new', rate: 1200)],
+      components: [
+        component('o', 'old', rate: 1000),
+        component('n', 'new', rate: 1200),
+      ],
     );
 
     test('the rule effective on the transaction date applies', () {
-      expect(ok(dated, input(date: DateTime.utc(2026, 3, 31))).taxCharged, inr(1000));
-      expect(ok(dated, input(date: DateTime.utc(2026, 4))).taxCharged, inr(1200));
+      expect(
+        ok(dated, input(date: DateTime.utc(2026, 3, 31))).taxCharged,
+        inr(1000),
+      );
+      expect(
+        ok(dated, input(date: DateTime.utc(2026, 4))).taxCharged,
+        inr(1200),
+      );
     });
 
     test('the time of day does not move a transaction across the boundary', () {
@@ -350,7 +486,10 @@ void main() {
     });
 
     test('exempt has no tax and needs no rule', () {
-      final r = ok(zero, input(categoryId: 'ex', pricing: PricingMode.inclusive));
+      final r = ok(
+        zero,
+        input(categoryId: 'ex', pricing: PricingMode.inclusive),
+      );
       expect(r.treatment, TaxTreatment.exempt);
       expect(r.taxableAmount, inr(10000));
     });
@@ -366,7 +505,10 @@ void main() {
     test('a transaction override forces a treatment and records why', () {
       final r = ok(
         gstLike,
-        input(treatmentOverride: TaxTreatment.exempt, overrideReference: 'Certificate 42'),
+        input(
+          treatmentOverride: TaxTreatment.exempt,
+          overrideReference: 'Certificate 42',
+        ),
       );
       expect(r.treatment, TaxTreatment.exempt);
       expect(r.taxCharged, inr(0));
@@ -405,17 +547,29 @@ void main() {
         rules: [rule('f', method: TaxCalculationMethod.fixed)],
         components: [component('f1', 'f', fixed: 5000)],
       );
-      final r = calculator.calculate(fixed, input(gross: 1000, pricing: PricingMode.inclusive));
+      final r = calculator.calculate(
+        fixed,
+        input(gross: 1000, pricing: PricingMode.inclusive),
+      );
       expect(r.failureOrNull, isA<ValidationFailure>());
     });
   });
 
   group('determinism and snapshots', () {
     test('the same input always gives the same result', () {
-      final a = ok(gstLike, input(gross: 12345, pricing: PricingMode.inclusive));
-      final b = ok(gstLike, input(gross: 12345, pricing: PricingMode.inclusive));
+      final a = ok(
+        gstLike,
+        input(gross: 12345, pricing: PricingMode.inclusive),
+      );
+      final b = ok(
+        gstLike,
+        input(gross: 12345, pricing: PricingMode.inclusive),
+      );
       expect(a.taxCharged, b.taxCharged);
-      expect(a.components.map((c) => c.amount), b.components.map((c) => c.amount));
+      expect(
+        a.components.map((c) => c.amount),
+        b.components.map((c) => c.amount),
+      );
     });
 
     test('a calculated result does not change when the configuration does', () {

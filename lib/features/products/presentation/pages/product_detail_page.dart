@@ -1,3 +1,4 @@
+import 'package:inventrix/features/products/presentation/widgets/product_barcode_action.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/route_names.dart';
@@ -183,6 +184,10 @@ class _Details extends StatelessWidget {
             children: [
               _InfoRow('SKU', product.sku),
               _InfoRow('Barcode', product.barcode ?? '—'),
+              ProductBarcodeAction(
+                product: product,
+                onChanged: () => cubit.load(product.id),
+              ),
               _InfoRow('Category', state.category?.name ?? '—'),
               _InfoRow(
                 'Unit',

@@ -77,9 +77,14 @@ void main() {
     test('a partly paid purchase still shows what is left to pay', () async {
       f.pay.addPurchase('P1', '2000', date: _past, dueDate: _past);
       f.pay.addPurchase('P2', '1000', dueDate: _future);
-      expect((await f.pay.pay('500', type: PartyType.supplier, to: {
-        'P1': '500',
-      })).isSuccess, isTrue);
+      expect(
+        (await f.pay.pay(
+          '500',
+          type: PartyType.supplier,
+          to: {'P1': '500'},
+        )).isSuccess,
+        isTrue,
+      );
 
       final d = (await f.dues(PartyType.supplier)).getOrThrow();
       expect(d.outstanding, f.pay.money('2500'));
@@ -165,10 +170,7 @@ void main() {
       final before = (await f.dues(PartyType.customer)).getOrThrow();
       await f.pay.pay('1000', to: {'S1': '1000'});
       final after = (await f.dues(PartyType.customer)).getOrThrow();
-      expect(
-        before.outstanding - after.outstanding,
-        f.pay.money('1000'),
-      );
+      expect(before.outstanding - after.outstanding, f.pay.money('1000'));
       expect(after.overdue.isZero, isTrue);
     });
   });

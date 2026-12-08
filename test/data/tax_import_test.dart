@@ -61,14 +61,20 @@ void main() {
     return (await planner(
       datasetId: dataset,
       table: table,
-      mapping: HeaderMatcher.autoMap(registry.byId(dataset)!.spec, table.headers),
+      mapping: HeaderMatcher.autoMap(
+        registry.byId(dataset)!.spec,
+        table.headers,
+      ),
       mode: mode,
     )).valueOrNull!;
   }
 
   Future<dynamic> commit(ImportPlan p) => committer(
     plan: p,
-    selectedRows: {for (final r in p.rows) if (r.committable) r.rowNumber},
+    selectedRows: {
+      for (final r in p.rows)
+        if (r.committable) r.rowNumber,
+    },
     fileName: 'x.csv',
     format: 'csv',
   );
@@ -147,19 +153,49 @@ void main() {
       clock: clock,
     );
     expect(
-      (await editor.saveRegime(const TaxRegime(id: 'r', name: 'GST', countryCode: 'IN', currencyCode: 'INR'))).isSuccess,
+      (await editor.saveRegime(
+        const TaxRegime(
+          id: 'r',
+          name: 'GST',
+          countryCode: 'IN',
+          currencyCode: 'INR',
+        ),
+      )).isSuccess,
       isTrue,
     );
     expect(
-      (await editor.saveCategory(const TaxCategory(id: 'cat0', name: 'Standard', code: 'STD', defaultTaxTreatment: TaxTreatment.standardRated))).isSuccess,
+      (await editor.saveCategory(
+        const TaxCategory(
+          id: 'cat0',
+          name: 'Standard',
+          code: 'STD',
+          defaultTaxTreatment: TaxTreatment.standardRated,
+        ),
+      )).isSuccess,
       isTrue,
     );
     expect(
-      (await editor.saveProfile(const TaxProfile(id: 'prof', name: 'Main', regimeId: 'r', isDefault: true, defaultTaxCategoryId: 'cat0'))).isSuccess,
+      (await editor.saveProfile(
+        const TaxProfile(
+          id: 'prof',
+          name: 'Main',
+          regimeId: 'r',
+          isDefault: true,
+          defaultTaxCategoryId: 'cat0',
+        ),
+      )).isSuccess,
       isTrue,
     );
     expect(
-      (await editor.saveJurisdiction(const TaxJurisdiction(id: 'ka', regimeId: 'r', countryCode: 'IN', regionCode: 'KA', jurisdictionType: JurisdictionType.state))).isSuccess,
+      (await editor.saveJurisdiction(
+        const TaxJurisdiction(
+          id: 'ka',
+          regimeId: 'r',
+          countryCode: 'IN',
+          regionCode: 'KA',
+          jurisdictionType: JurisdictionType.state,
+        ),
+      )).isSuccess,
       isTrue,
     );
   });
@@ -173,11 +209,18 @@ void main() {
       );
       expect(p.creates, 2);
       await commit(p);
-      p = await planOf('tax_categories', 'code,name,status\ngst5,GST five percent,archived\n');
+      p = await planOf(
+        'tax_categories',
+        'code,name,status\ngst5,GST five percent,archived\n',
+      );
       expect(p.rows.single.action, RowAction.update);
-      expect(p.rows.single.changes.map((c) => c.field), containsAll(['name', 'status']));
+      expect(
+        p.rows.single.changes.map((c) => c.field),
+        containsAll(['name', 'status']),
+      );
       await commit(p);
-      final c = (await read.loadConfiguration()).valueOrNull!.categories.firstWhere((c) => c.code == 'GST5');
+      final c = (await read.loadConfiguration()).valueOrNull!.categories
+          .firstWhere((c) => c.code == 'GST5');
       expect(c.name, 'GST five percent');
       expect(c.isActive, isFalse);
     });
@@ -195,11 +238,20 @@ void main() {
 
     test('a category in use cannot be switched off: the import stops, '
         'nothing is kept', () async {
-      var p = await planOf('tax_categories', 'code,name,treatment\nGST5,GST 5%,standard_rated\n');
+      var p = await planOf(
+        'tax_categories',
+        'code,name,treatment\nGST5,GST 5%,standard_rated\n',
+      );
       await commit(p);
-      p = await planOf('tax_rules', '${ruleHeader}Main,GST5,KA,sale,intra,percentage,2026-04-01\n');
+      p = await planOf(
+        'tax_rules',
+        '${ruleHeader}Main,GST5,KA,sale,intra,percentage,2026-04-01\n',
+      );
       expect((await commit(p)).isSuccess, isTrue);
-      final off = await planOf('tax_categories', 'code,name,status\nGST5,GST 5%,archived\nNEW,New one,exempt\n');
+      final off = await planOf(
+        'tax_categories',
+        'code,name,status\nGST5,GST 5%,archived\nNEW,New one,exempt\n',
+      );
       final r = await commit(off);
       expect(r.isFailure, isTrue);
       final cats = (await read.loadConfiguration()).valueOrNull!.categories;
@@ -210,7 +262,10 @@ void main() {
 
   group('tax rules and components', () {
     Future<void> seedCategory() async => commit(
-      await planOf('tax_categories', 'code,name,treatment\nGST5,GST 5%,standard_rated\n'),
+      await planOf(
+        'tax_categories',
+        'code,name,treatment\nGST5,GST 5%,standard_rated\n',
+      ),
     );
 
     test('rules resolve profile, tax code and region by name and read dates '
@@ -219,7 +274,7 @@ void main() {
       final p = await planOf(
         'tax_rules',
         '${ruleHeader}Main,GST5,KA,sale,intra,percentage,31/03/2026\n'
-        'Main,GST5,KA,purchase,intra,percentage,46112\n',
+            'Main,GST5,KA,purchase,intra,percentage,46112\n',
       );
       expect(p.rows.map((r) => r.action), [RowAction.create, RowAction.create]);
       expect(p.rows.first.values['effective_from'], '2026-03-31');
@@ -234,78 +289,99 @@ void main() {
       final p = await planOf(
         'tax_rules',
         '${ruleHeader}Nope,GST5,KA,sale,intra,percentage,2026-04-01\n'
-        'Main,ZZZ,KA,sale,intra,percentage,2026-04-01\n'
-        'Main,GST5,XX,sale,intra,percentage,2026-04-01\n'
-        'Main,GST5,KA,barter,intra,percentage,2026-04-01\n'
-        'Main,GST5,KA,sale,sideways,percentage,2026-04-01\n'
-        'Main,GST5,KA,sale,intra,percentage,not a date\n',
+            'Main,ZZZ,KA,sale,intra,percentage,2026-04-01\n'
+            'Main,GST5,XX,sale,intra,percentage,2026-04-01\n'
+            'Main,GST5,KA,barter,intra,percentage,2026-04-01\n'
+            'Main,GST5,KA,sale,sideways,percentage,2026-04-01\n'
+            'Main,GST5,KA,sale,intra,percentage,not a date\n',
       );
       expect(p.rows.map((r) => r.action), everyElement(RowAction.invalid));
-      expect(
-        p.rows.map((r) => r.issues.first.code),
-        [
-          'unknown_tax_profile',
-          'unknown_tax_category',
-          'unknown_jurisdiction',
-          'invalid_value',
-          'invalid_value',
-          'invalid_date',
-        ],
-      );
+      expect(p.rows.map((r) => r.issues.first.code), [
+        'unknown_tax_profile',
+        'unknown_tax_category',
+        'unknown_jurisdiction',
+        'invalid_value',
+        'invalid_value',
+        'invalid_date',
+      ]);
     });
 
-    test('components are imported by rule key and the tax engine uses them',
-        () async {
-      await seedCategory();
-      await commit(
-        await planOf('tax_rules', '${ruleHeader}Main,GST5,KA,sale,intra,percentage,2026-01-01\n'),
-      );
-      final key = (await read.loadConfiguration())
-          .valueOrNull!
-          .rules
-          .map((r) => r.id)
-          .single;
-      expect(key, isNotEmpty);
-      final ruleKey = RegExp(r'Main\|GST5[^,\r\n]*').firstMatch(await exportCsv('tax_rules'))!.group(0)!;
-      final p = await planOf(
-        'tax_components',
-        'rule_key,name,component_type,rate_percent,calculation_order\n'
-        '"$ruleKey",CGST,cgst,2.5,1\n'
-        '"$ruleKey",SGST,sgst,2.5,2\n',
-      );
-      expect(p.creates, 2, reason: p.allIssues.map((i) => i.message).join('; '));
-      expect((await commit(p)).isSuccess, isTrue);
-      final config = (await read.loadConfiguration()).valueOrNull!;
-      expect(config.components.map((c) => c.rateBasisPoints), [250, 250]);
-      final result = const TaxCalculator().calculate(
-        config,
-        TaxCalculationInput(
-          taxProfileId: 'prof',
-          taxCategoryId: config.categories.firstWhere((c) => c.code == 'GST5').id,
-          transactionType: TaxTransactionType.sale,
-          transactionDate: DateTime.utc(2026, 6),
-          pricingMode: PricingMode.exclusive,
-          sellerLocation: const TaxLocation(countryCode: 'IN', regionCode: 'KA'),
-          placeOfSupply: const TaxLocation(countryCode: 'IN', regionCode: 'KA'),
-          grossAmount: inr(10000),
-          quantity: Quantity.fromUnits(1),
-        ),
-      ).valueOrNull!;
-      expect(result.taxCharged, inr(500)); // 2.5% + 2.5%
-    });
+    test(
+      'components are imported by rule key and the tax engine uses them',
+      () async {
+        await seedCategory();
+        await commit(
+          await planOf(
+            'tax_rules',
+            '${ruleHeader}Main,GST5,KA,sale,intra,percentage,2026-01-01\n',
+          ),
+        );
+        final key = (await read.loadConfiguration()).valueOrNull!.rules
+            .map((r) => r.id)
+            .single;
+        expect(key, isNotEmpty);
+        final ruleKey = RegExp(r'Main\|GST5[^,\r\n]*')
+            .firstMatch(await exportCsv('tax_rules'))!
+            .group(0)!;
+        final p = await planOf(
+          'tax_components',
+          'rule_key,name,component_type,rate_percent,calculation_order\n'
+              '"$ruleKey",CGST,cgst,2.5,1\n'
+              '"$ruleKey",SGST,sgst,2.5,2\n',
+        );
+        expect(
+          p.creates,
+          2,
+          reason: p.allIssues.map((i) => i.message).join('; '),
+        );
+        expect((await commit(p)).isSuccess, isTrue);
+        final config = (await read.loadConfiguration()).valueOrNull!;
+        expect(config.components.map((c) => c.rateBasisPoints), [250, 250]);
+        final result = const TaxCalculator()
+            .calculate(
+              config,
+              TaxCalculationInput(
+                taxProfileId: 'prof',
+                taxCategoryId: config.categories
+                    .firstWhere((c) => c.code == 'GST5')
+                    .id,
+                transactionType: TaxTransactionType.sale,
+                transactionDate: DateTime.utc(2026, 6),
+                pricingMode: PricingMode.exclusive,
+                sellerLocation: const TaxLocation(
+                  countryCode: 'IN',
+                  regionCode: 'KA',
+                ),
+                placeOfSupply: const TaxLocation(
+                  countryCode: 'IN',
+                  regionCode: 'KA',
+                ),
+                grossAmount: inr(10000),
+                quantity: Quantity.fromUnits(1),
+              ),
+            )
+            .valueOrNull!;
+        expect(result.taxCharged, inr(500)); // 2.5% + 2.5%
+      },
+    );
 
     test('rates: more than two decimals, a missing rule and an export round '
         'trip', () async {
       await seedCategory();
       await commit(
-        await planOf('tax_rules', '${ruleHeader}Main,GST5,KA,sale,intra,percentage,2026-01-01\n'),
+        await planOf(
+          'tax_rules',
+          '${ruleHeader}Main,GST5,KA,sale,intra,percentage,2026-01-01\n',
+        ),
       );
-      final ruleKey = RegExp(r'Main\|GST5[^,\r\n]*').firstMatch(await exportCsv('tax_rules'))!.group(0)!;
+      final ruleKey = RegExp(r'Main\|GST5[^,\r\n]*')
+          .firstMatch(await exportCsv('tax_rules'))!
+          .group(0)!;
       final bad = await planOf(
         'tax_components',
         'rule_key,name,component_type,rate_percent\n'
-        '"$ruleKey",CGST,cgst,2.555\n'
-        'unknown|rule,CGST,cgst,2.5\n',
+            '"$ruleKey",CGST,cgst,2.555\n'
+            'unknown|rule,CGST,cgst,2.5\n',
       );
       expect(bad.rows[0].issues.first.field, 'rate_percent');
       expect(bad.rows[1].issues.first.code, 'unknown_rule');
@@ -319,7 +395,10 @@ void main() {
       expect(csv, contains(',9,'));
       final again = await planOf('tax_components', csv);
       expect(again.rows.single.action, RowAction.unchanged);
-      final changed = await planOf('tax_components', csv.replaceFirst(',9,', ',6,'));
+      final changed = await planOf(
+        'tax_components',
+        csv.replaceFirst(',9,', ',6,'),
+      );
       expect(changed.rows.single.action, RowAction.update);
       expect(changed.rows.single.changes.single.field, 'rate_percent');
     });
@@ -327,7 +406,10 @@ void main() {
     test('the rules export round-trips unchanged', () async {
       await seedCategory();
       await commit(
-        await planOf('tax_rules', '${ruleHeader}Main,GST5,KA,sale,intra,percentage,2026-01-01\n'),
+        await planOf(
+          'tax_rules',
+          '${ruleHeader}Main,GST5,KA,sale,intra,percentage,2026-01-01\n',
+        ),
       );
       final p = await planOf('tax_rules', await exportCsv('tax_rules'));
       expect(p.rows.single.action, RowAction.unchanged);

@@ -53,22 +53,30 @@ void main() {
   test('encrypted database: not plaintext, wrong or no key fails', () {
     final key = SecretKey256.generate();
     final db = openKeyed(path, key);
-    db.execute("CREATE TABLE t(x TEXT); INSERT INTO t VALUES ('Secret Customer Ltd');");
+    db.execute(
+      "CREATE TABLE t(x TEXT); INSERT INTO t VALUES ('Secret Customer Ltd');",
+    );
     db.close();
 
     expect(isPlainHeader(path), isFalse);
     expect(
-      String.fromCharCodes(File(path).readAsBytesSync()).contains('Secret Customer'),
+      String.fromCharCodes(File(path).readAsBytesSync())
+          .contains('Secret Customer'),
       isFalse,
     );
     final again = openKeyed(path, key);
     expect(again.select('SELECT x FROM t').single['x'], 'Secret Customer Ltd');
     again.close();
 
-    expect(() => unlockCheck(path, SecretKey256.generate().toHex()),
-        throwsA(isA<DatabaseSecurityException>()));
+    expect(
+      () => unlockCheck(path, SecretKey256.generate().toHex()),
+      throwsA(isA<DatabaseSecurityException>()),
+    );
     final noKey = sqlite3.open(path);
-    expect(() => noKey.select('SELECT * FROM t'), throwsA(isA<SqliteException>()));
+    expect(
+      () => noKey.select('SELECT * FROM t'),
+      throwsA(isA<SqliteException>()),
+    );
     noKey.close();
   });
 
@@ -92,10 +100,15 @@ void main() {
     final a = SecretKey256.generate();
     final b = SecretKey256.generate();
     final db = openKeyed(path, a);
-    db.execute('CREATE TABLE t(x); INSERT INTO t VALUES (1); PRAGMA user_version = 4;');
+    db.execute(
+      'CREATE TABLE t(x); INSERT INTO t VALUES (1); PRAGMA user_version = 4;',
+    );
     db.close();
     rekeyDatabase(path, a.toHex(), b.toHex());
-    expect(() => unlockCheck(path, a.toHex()), throwsA(isA<DatabaseSecurityException>()));
+    expect(
+      () => unlockCheck(path, a.toHex()),
+      throwsA(isA<DatabaseSecurityException>()),
+    );
     final db2 = openKeyed(path, b);
     expect(db2.select('PRAGMA user_version').single.values.first, 4);
     db2.close();
@@ -117,12 +130,14 @@ void main() {
       createPlain(path);
       final session = await opener.open();
       expect(isPlainHeader(path), isFalse);
-      expect(
-        dir.listSync().map((e) => e.uri.pathSegments.last).toList(),
-        ['inventory_management.sqlite'],
-      );
+      expect(dir.listSync().map((e) => e.uri.pathSegments.last).toList(), [
+        'inventory_management.sqlite',
+      ]);
       final db = openKeyed(path, session.key);
-      expect(db.select('SELECT name FROM parent').single['name'], 'Secret Customer Ltd');
+      expect(
+        db.select('SELECT name FROM parent').single['name'],
+        'Secret Customer Ltd',
+      );
       expect(db.select('PRAGMA user_version').single.values.first, 13);
       db.close();
       await opener.assertEncryptedOnDisk();

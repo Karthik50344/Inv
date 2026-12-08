@@ -45,26 +45,29 @@ void main() {
     expect(SecretKey256.tryParseHex("x'${a.toHex()}'"), isNull);
   });
 
-  test('manager creates once, reads back, never replaces a damaged value', () async {
-    final store = _MemoryStore();
-    final manager = SecretKeyManager(store);
-    expect(await manager.readExisting('k'), isNull);
-    final created = await manager.createNew('k');
-    expect(await manager.readExisting('k'), created);
+  test(
+    'manager creates once, reads back, never replaces a damaged value',
+    () async {
+      final store = _MemoryStore();
+      final manager = SecretKeyManager(store);
+      expect(await manager.readExisting('k'), isNull);
+      final created = await manager.createNew('k');
+      expect(await manager.readExisting('k'), created);
 
-    store.values['k'] = 'not-a-key';
-    await expectLater(
-      manager.readExisting('k'),
-      throwsA(
-        isA<DatabaseSecurityException>().having(
-          (e) => e.problem,
-          'problem',
-          DatabaseSecurityProblem.keyInvalid,
+      store.values['k'] = 'not-a-key';
+      await expectLater(
+        manager.readExisting('k'),
+        throwsA(
+          isA<DatabaseSecurityException>().having(
+            (e) => e.problem,
+            'problem',
+            DatabaseSecurityProblem.keyInvalid,
+          ),
         ),
-      ),
-    );
-    expect(store.values['k'], 'not-a-key');
-  });
+      );
+      expect(store.values['k'], 'not-a-key');
+    },
+  );
 
   test('a store that does not persist is detected', () async {
     final store = _MemoryStore()..dropWrites = true;
@@ -74,11 +77,14 @@ void main() {
     );
   });
 
-  test('storage errors propagate instead of looking like a missing key', () async {
-    final store = _MemoryStore()..failRead = true;
-    await expectLater(
-      SecretKeyManager(store).readExisting('k'),
-      throwsA(isA<DatabaseSecurityException>()),
-    );
-  });
+  test(
+    'storage errors propagate instead of looking like a missing key',
+    () async {
+      final store = _MemoryStore()..failRead = true;
+      await expectLater(
+        SecretKeyManager(store).readExisting('k'),
+        throwsA(isA<DatabaseSecurityException>()),
+      );
+    },
+  );
 }

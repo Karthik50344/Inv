@@ -134,9 +134,9 @@ void main() {
     final a = _Phone(Directory('${dir.path}/a'), keyA);
     await a.start('ledger-of-phone-A');
     final casesA = _Cases(a, clock);
-    final record =
-        (await casesA.create(recoveryPassphrase: 'phone-A recovery phrase'))
-            .valueOrNull;
+    final record = (await casesA.create(
+      recoveryPassphrase: 'phone-A recovery phrase',
+    )).valueOrNull;
     expect(record != null, isTrue);
     final backupPath = await a.locations.resolveBackup(record!.storedPath!);
 
@@ -163,14 +163,20 @@ void main() {
       (await casesB.prepare(backupPath)).failureOrNull,
       isA<BackupPassphraseFailure>(),
     );
-    final wrong = await casesB.prepare(backupPath, passphrase: 'not the phrase');
+    final wrong = await casesB.prepare(
+      backupPath,
+      passphrase: 'not the phrase',
+    );
     expect((wrong.failureOrNull! as BackupPassphraseFailure).incorrect, isTrue);
 
     final prepared = (await casesB.prepare(
       backupPath,
       passphrase: 'phone-A recovery phrase',
     )).valueOrNull!;
-    final outcome = await casesB.restore(staged: prepared.staged, confirmed: true);
+    final outcome = await casesB.restore(
+      staged: prepared.staged,
+      confirmed: true,
+    );
     expect(outcome.failureOrNull == null, isTrue);
 
     // Phone B now serves A's data and opens ONLY with B's key.
@@ -178,7 +184,10 @@ void main() {
     await b.db.close();
     expect(() => _unlock(b.dbPath, keyA), throwsA(isA<raw.SqliteException>()));
     final ok = _unlock(b.dbPath, keyB);
-    expect(ok.select('SELECT v FROM zz_probe').single['v'], 'ledger-of-phone-A');
+    expect(
+      ok.select('SELECT v FROM zz_probe').single['v'],
+      'ledger-of-phone-A',
+    );
     ok.close();
     final head = File(b.dbPath).openSync().readSync(15);
     expect(String.fromCharCodes(head), isNot('SQLite format 3'));

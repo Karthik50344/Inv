@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/route_names.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/app/theme/app_theme_extensions.dart';
+import 'package:inventrix/features/pos/presentation/widgets/billing_entry_fabs.dart';
 import 'package:inventrix/features/sales/presentation/bloc/sales_bloc.dart';
 import 'package:inventrix/features/sales/presentation/bloc/sales_event.dart';
 import 'package:inventrix/features/sales/presentation/widgets/date_text.dart';
@@ -73,11 +74,9 @@ class SalesPage extends StatelessWidget {
               ),
             ],
           ),
-          floatingActionButton: FloatingActionButton.extended(
-            key: const Key('add_sale'),
-            onPressed: () => _open(context, RouteNames.saleNew),
-            icon: const Icon(Icons.add),
-            label: const Text('New sale'),
+          floatingActionButton: BillingEntryFabs(
+            onNewSale: () => _open(context, RouteNames.saleNew),
+            onPos: () => _open(context, RouteNames.posBilling),
           ),
           body: Column(
             children: [

@@ -68,11 +68,8 @@ import 'data_test_support.dart';
 
 Uint8List bytes(String text) => Uint8List.fromList(utf8.encode(text));
 
-Money inr(num v) => Money.fromMinor(
-  (v * 100).round(),
-  currencyCode: 'INR',
-  decimalPlaces: 2,
-);
+Money inr(num v) =>
+    Money.fromMinor((v * 100).round(), currencyCode: 'INR', decimalPlaces: 2);
 
 /// Import & Export Center on a real in-memory database: real repositories,
 /// real validators and use cases.
@@ -111,7 +108,10 @@ void main() {
     final result = await planner(
       datasetId: dataset,
       table: table,
-      mapping: HeaderMatcher.autoMap(registry.byId(dataset)!.spec, table.headers),
+      mapping: HeaderMatcher.autoMap(
+        registry.byId(dataset)!.spec,
+        table.headers,
+      ),
       mode: mode,
     );
     return lastPlan = result.valueOrNull!;
@@ -120,7 +120,12 @@ void main() {
   Future<Result<ImportOutcome>> commit(ImportPlan p, [Set<int>? rows]) =>
       committer(
         plan: p,
-        selectedRows: rows ?? {for (final r in p.rows) if (r.committable) r.rowNumber},
+        selectedRows:
+            rows ??
+            {
+              for (final r in p.rows)
+                if (r.committable) r.rowNumber,
+            },
         fileName: 'x.csv',
         format: 'csv',
       );
@@ -163,7 +168,11 @@ void main() {
     registry = DatasetRegistry([
       CategoryAdapter(
         categories: h.categories,
-        create: CreateCategory(repository: h.categories, ids: ids, clock: clock),
+        create: CreateCategory(
+          repository: h.categories,
+          ids: ids,
+          clock: clock,
+        ),
         update: UpdateCategory(repository: h.categories, clock: clock),
         archive: ArchiveCategory(repository: h.categories, clock: clock),
         restore: RestoreCategory(repository: h.categories, clock: clock),
@@ -275,8 +284,10 @@ void main() {
           clock: clock,
         ),
         h,
-        archive: (id) => ArchiveCustomer(repository: customers, clock: clock)(id),
-        restore: (id) => RestoreCustomer(repository: customers, clock: clock)(id),
+        archive: (id) =>
+            ArchiveCustomer(repository: customers, clock: clock)(id),
+        restore: (id) =>
+            RestoreCustomer(repository: customers, clock: clock)(id),
         creditType: PartyType.customer,
         credits: credits,
         setLimit: setLimit,
@@ -307,10 +318,22 @@ void main() {
     await h.categories.create(category());
     await h.categories.create(category(id: 'c2', name: 'Fruits'));
     await h.products.create(
-      product(id: 'p1', sku: 'SKU-1', name: 'Hammer', categoryId: 'c1', barcode: '1234567890'),
+      product(
+        id: 'p1',
+        sku: 'SKU-1',
+        name: 'Hammer',
+        categoryId: 'c1',
+        barcode: '1234567890',
+      ),
     );
     await h.products.create(
-      product(id: 'p2', sku: 'SKU-2', name: 'ஆப்பிள்', categoryId: 'c2', sellingMinor: 12050),
+      product(
+        id: 'p2',
+        sku: 'SKU-2',
+        name: 'ஆப்பிள்',
+        categoryId: 'c2',
+        sellingMinor: 12050,
+      ),
     );
     await h.products.create(
       product(id: 'p3', sku: 'SKU-3', name: 'Old saw', archived: t0),
@@ -343,7 +366,10 @@ void main() {
     test('all products with ids, Tamil text and exact money', () async {
       final csv = await exportCsv('products');
       final lines = csv.split('\r\n');
-      expect(lines.first.replaceFirst('\uFEFF', '').startsWith('id,sku,name'), isTrue);
+      expect(
+        lines.first.replaceFirst('\uFEFF', '').startsWith('id,sku,name'),
+        isTrue,
+      );
       expect(csv, contains('ஆப்பிள்'));
       expect(csv, contains('120.50'));
       expect(csv, contains('p1,SKU-1,Hammer'));
@@ -368,19 +394,29 @@ void main() {
 
     test('status and search filters', () async {
       Future<List<String>> ids(ExportSelection s) async {
-        final t = loader('x.csv', bytes(await exportCsv('products', selection: s)))
-            .valueOrNull!
-            .sheets
-            .single;
+        final t = loader(
+          'x.csv',
+          bytes(await exportCsv('products', selection: s)),
+        ).valueOrNull!.sheets.single;
         return [for (final r in t.rows) r.first];
       }
 
       expect(
-        await ids(const ExportSelection(datasetId: 'products', status: RecordStatus.active)),
+        await ids(
+          const ExportSelection(
+            datasetId: 'products',
+            status: RecordStatus.active,
+          ),
+        ),
         unorderedEquals(['p1', 'p2']),
       );
       expect(
-        await ids(const ExportSelection(datasetId: 'products', status: RecordStatus.archived)),
+        await ids(
+          const ExportSelection(
+            datasetId: 'products',
+            status: RecordStatus.archived,
+          ),
+        ),
         ['p3'],
       );
       expect(
@@ -389,48 +425,63 @@ void main() {
       );
     });
 
-    test('customers: filtered, walk-in excluded, balance for reference', () async {
-      final csv = await exportCsv(
-        'customers',
-        selection: const ExportSelection(datasetId: 'customers', query: 'arun'),
-      );
-      expect(csv, contains('Arun Traders'));
-      expect(csv, isNot(contains('Beta Stores')));
-      expect(csv, isNot(contains('Walk-in')));
-      expect(csv, contains('250.00'));
-    });
+    test(
+      'customers: filtered, walk-in excluded, balance for reference',
+      () async {
+        final csv = await exportCsv(
+          'customers',
+          selection: const ExportSelection(
+            datasetId: 'customers',
+            query: 'arun',
+          ),
+        );
+        expect(csv, contains('Arun Traders'));
+        expect(csv, isNot(contains('Beta Stores')));
+        expect(csv, isNot(contains('Walk-in')));
+        expect(csv, contains('250.00'));
+      },
+    );
 
     test('an empty dataset exports only the header row', () async {
-      final t = loader('x.csv', bytes(await exportCsv('suppliers'))).valueOrNull!
-          .sheets
-          .single;
+      final t = loader(
+        'x.csv',
+        bytes(await exportCsv('suppliers')),
+      ).valueOrNull!.sheets.single;
       expect(t.headers.first, 'id');
       expect(t.rows, isEmpty);
     });
 
-    test('several datasets as CSV go into a ZIP, as XLSX into sheets', () async {
-      final zip = (await exporter(const [
-        ExportSelection(datasetId: 'categories'),
-        ExportSelection(datasetId: 'units'),
-      ], ExportFormat.csv)).valueOrNull!;
-      expect(zip.fileName.endsWith('.zip'), isTrue);
-      expect(
-        codec.readZip(Uint8List.fromList(zip.bytes)).valueOrNull!.keys.toSet(),
-        {'categories.csv', 'units.csv'},
-      );
-      final book = (await exporter(const [
-        ExportSelection(datasetId: 'categories'),
-        ExportSelection(datasetId: 'units'),
-      ], ExportFormat.xlsx)).valueOrNull!;
-      final loaded = loader(book.fileName, Uint8List.fromList(book.bytes))
-          .valueOrNull!;
-      expect(loaded.kind, 'xlsx');
-      expect(loaded.sheets.map((s) => s.name), ['categories', 'units']);
-      expect(book.counts, {'categories': 2, 'units': 2});
-    });
+    test(
+      'several datasets as CSV go into a ZIP, as XLSX into sheets',
+      () async {
+        final zip = (await exporter(const [
+          ExportSelection(datasetId: 'categories'),
+          ExportSelection(datasetId: 'units'),
+        ], ExportFormat.csv)).valueOrNull!;
+        expect(zip.fileName.endsWith('.zip'), isTrue);
+        expect(
+          codec
+              .readZip(Uint8List.fromList(zip.bytes))
+              .valueOrNull!
+              .keys
+              .toSet(),
+          {'categories.csv', 'units.csv'},
+        );
+        final book = (await exporter(const [
+          ExportSelection(datasetId: 'categories'),
+          ExportSelection(datasetId: 'units'),
+        ], ExportFormat.xlsx)).valueOrNull!;
+        final loaded = loader(
+          book.fileName,
+          Uint8List.fromList(book.bytes),
+        ).valueOrNull!;
+        expect(loaded.kind, 'xlsx');
+        expect(loaded.sheets.map((s) => s.name), ['categories', 'units']);
+        expect(book.counts, {'categories': 2, 'units': 2});
+      },
+    );
 
-    test('text that looks like a formula is guarded in CSV and survives a round trip',
-        () async {
+    test('text that looks like a formula is guarded in CSV and survives a round trip', () async {
       await h.products.create(
         product(id: 'p9', sku: 'SKU-9', name: '=HYPERLINK("http://x")'),
       );
@@ -445,14 +496,17 @@ void main() {
       final file = (await exporter(const [
         ExportSelection(datasetId: 'products'),
       ], ExportFormat.xlsx)).valueOrNull!;
-      final t = loader(file.fileName, Uint8List.fromList(file.bytes))
-          .valueOrNull!
-          .sheets
-          .single;
+      final t = loader(
+        file.fileName,
+        Uint8List.fromList(file.bytes),
+      ).valueOrNull!.sheets.single;
       final p = (await planner(
         datasetId: 'products',
         table: t,
-        mapping: HeaderMatcher.autoMap(registry.byId('products')!.spec, t.headers),
+        mapping: HeaderMatcher.autoMap(
+          registry.byId('products')!.spec,
+          t.headers,
+        ),
         mode: ImportMode.addAndUpdate,
       )).valueOrNull!;
       expect(p.totalRows, 3);
@@ -469,31 +523,39 @@ void main() {
   });
 
   group('templates and files', () {
-    test('blank XLSX template: headers only, guide sheet, imports nothing',
-        () async {
-      final (name, _, data) = template('products', ExportFormat.xlsx).valueOrNull!;
-      expect(name, contains('_template_v1'));
-      final sheets = codec.readWorkbook(data).valueOrNull!;
-      expect(sheets.map((s) => s.name), ['Template', 'Guide']);
-      expect(sheets.first.headers.first, 'id');
-      expect(sheets.first.headers, isNot(contains('currency')));
-      expect(sheets.first.rows, isEmpty);
-      expect(sheets.last.rows.any((r) => r.first == 'sku'), isTrue);
-      final p = (await planner(
-        datasetId: 'products',
-        table: sheets.first,
-        mapping: HeaderMatcher.autoMap(registry.byId('products')!.spec, sheets.first.headers),
-        mode: ImportMode.addAndUpdate,
-      )).valueOrNull!;
-      expect(p.totalRows, 0);
-    });
+    test(
+      'blank XLSX template: headers only, guide sheet, imports nothing',
+      () async {
+        final (name, _, data) = template(
+          'products',
+          ExportFormat.xlsx,
+        ).valueOrNull!;
+        expect(name, contains('_template_v1'));
+        final sheets = codec.readWorkbook(data).valueOrNull!;
+        expect(sheets.map((s) => s.name), ['Template', 'Guide']);
+        expect(sheets.first.headers.first, 'id');
+        expect(sheets.first.headers, isNot(contains('currency')));
+        expect(sheets.first.rows, isEmpty);
+        expect(sheets.last.rows.any((r) => r.first == 'sku'), isTrue);
+        final p = (await planner(
+          datasetId: 'products',
+          table: sheets.first,
+          mapping: HeaderMatcher.autoMap(
+            registry.byId('products')!.spec,
+            sheets.first.headers,
+          ),
+          mode: ImportMode.addAndUpdate,
+        )).valueOrNull!;
+        expect(p.totalRows, 0);
+      },
+    );
 
     test('CSV template is a ZIP with the template and its guide', () {
       final (_, _, data) = template('customers', ExportFormat.csv).valueOrNull!;
-      expect(
-        codec.readZip(data).valueOrNull!.keys.toSet(),
-        {'customers.csv', 'customers_guide.csv'},
-      );
+      expect(codec.readZip(data).valueOrNull!.keys.toSet(), {
+        'customers.csv',
+        'customers_guide.csv',
+      });
     });
 
     test('files are checked by content and size', () {
@@ -505,7 +567,13 @@ void main() {
       );
       // an XLSX renamed to .csv is still read as a workbook
       final book = codec.writeWorkbook([
-        const TabularData(name: 'Sheet', headers: ['a'], rows: [['1']]),
+        const TabularData(
+          name: 'Sheet',
+          headers: ['a'],
+          rows: [
+            ['1'],
+          ],
+        ),
       ]);
       expect(loader('renamed.csv', book).valueOrNull!.kind, 'xlsx');
       // a ZIP of CSV files lists its datasets
@@ -520,37 +588,44 @@ void main() {
       // macros are refused
       final macro = Archive()
         ..addFile(ArchiveFile.bytes('xl/vbaProject.bin', [1]))
-        ..addFile(ArchiveFile.bytes('xl/workbook.xml', utf8.encode('<workbook/>')))
-        ..addFile(ArchiveFile.bytes('[Content_Types].xml', utf8.encode('<Types/>')));
+        ..addFile(
+          ArchiveFile.bytes('xl/workbook.xml', utf8.encode('<workbook/>')),
+        )
+        ..addFile(
+          ArchiveFile.bytes('[Content_Types].xml', utf8.encode('<Types/>')),
+        );
       expect(
-        loader('m.xlsx', Uint8List.fromList(ZipEncoder().encode(macro))).isFailure,
+        loader(
+          'm.xlsx',
+          Uint8List.fromList(ZipEncoder().encode(macro)),
+        ).isFailure,
         isTrue,
       );
     });
   });
 
   group('import: products', () {
-    test('changing only the selling price leaves everything else alone', () async {
-      final stockBefore = await count('stock_movements');
-      final p = await planOf(
-        'products',
-        'sku,selling_price\nSKU-1,15.5\n',
-      );
-      expect(p.rows.single.action, RowAction.update);
-      expect(p.rows.single.changes.map((c) => c.field), ['selling_price']);
-      final r = await commit(p);
-      expect(r.valueOrNull!.updated, 1);
-      final after = (await h.products.getById('p1')).valueOrNull!;
-      expect(after.sellingPrice, inr(15.5));
-      expect(after.purchasePrice, inr(5));
-      expect(after.categoryId, 'c1');
-      expect(after.barcode, '1234567890');
-      expect(after.name, 'Hammer');
-      expect(after.reorderLevel.toDecimalString(), '5');
-      expect(after.isArchived, isFalse);
-      expect(await count('stock_movements'), stockBefore);
-      expect(await count('inventory_balances'), 0);
-    });
+    test(
+      'changing only the selling price leaves everything else alone',
+      () async {
+        final stockBefore = await count('stock_movements');
+        final p = await planOf('products', 'sku,selling_price\nSKU-1,15.5\n');
+        expect(p.rows.single.action, RowAction.update);
+        expect(p.rows.single.changes.map((c) => c.field), ['selling_price']);
+        final r = await commit(p);
+        expect(r.valueOrNull!.updated, 1);
+        final after = (await h.products.getById('p1')).valueOrNull!;
+        expect(after.sellingPrice, inr(15.5));
+        expect(after.purchasePrice, inr(5));
+        expect(after.categoryId, 'c1');
+        expect(after.barcode, '1234567890');
+        expect(after.name, 'Hammer');
+        expect(after.reorderLevel.toDecimalString(), '5');
+        expect(after.isArchived, isFalse);
+        expect(await count('stock_movements'), stockBefore);
+        expect(await count('inventory_balances'), 0);
+      },
+    );
 
     test('empty cells keep values; [clear] removes the category', () async {
       final keep = await planOf(
@@ -570,35 +645,40 @@ void main() {
       expect(after.name, 'Hammer');
     });
 
-    test('new products resolve category, unit and get an automatic SKU',
-        () async {
-      final p = await planOf(
-        'products',
-        'name,category,unit,purchase_price,selling_price,reorder_level\n'
-        'Mango,Fruits,kg,40,60,2.5\n'
-        'Hex bolt,,pcs,1,2,\n',
-      );
-      expect(p.rows.map((r) => r.action), [RowAction.create, RowAction.create]);
-      final r = await commit(p);
-      expect(r.valueOrNull!.inserted, 2);
-      final mango = (await h.products.search(
-        const ProductFilter(includeArchived: true),
-      )).valueOrNull!.firstWhere((x) => x.name == 'Mango');
-      expect(mango.categoryId, 'c2');
-      expect(mango.unitId, 'u2');
-      expect(mango.sku, isNotEmpty);
-      expect(mango.sellingPrice, inr(60));
-      expect(mango.reorderLevel.toDecimalString(), '2.5');
-      expect(await count('inventory_balances'), 0);
-    });
+    test(
+      'new products resolve category, unit and get an automatic SKU',
+      () async {
+        final p = await planOf(
+          'products',
+          'name,category,unit,purchase_price,selling_price,reorder_level\n'
+              'Mango,Fruits,kg,40,60,2.5\n'
+              'Hex bolt,,pcs,1,2,\n',
+        );
+        expect(p.rows.map((r) => r.action), [
+          RowAction.create,
+          RowAction.create,
+        ]);
+        final r = await commit(p);
+        expect(r.valueOrNull!.inserted, 2);
+        final mango = (await h.products.search(
+          const ProductFilter(includeArchived: true),
+        )).valueOrNull!.firstWhere((x) => x.name == 'Mango');
+        expect(mango.categoryId, 'c2');
+        expect(mango.unitId, 'u2');
+        expect(mango.sku, isNotEmpty);
+        expect(mango.sellingPrice, inr(60));
+        expect(mango.reorderLevel.toDecimalString(), '2.5');
+        expect(await count('inventory_balances'), 0);
+      },
+    );
 
     test('unknown category, unit and tax rate are explained', () async {
       final p = await planOf(
         'products',
         'name,category,unit,tax_rate\n'
-        'A,Nope,pcs,\n'
-        'B,,zzz,\n'
-        'C,,pcs,GST 99%\n',
+            'A,Nope,pcs,\n'
+            'B,,zzz,\n'
+            'C,,pcs,GST 99%\n',
       );
       expect(p.rows.map((r) => r.action), everyElement(RowAction.invalid));
       expect(p.rows[0].issues.first.code, 'unknown_category');
@@ -612,9 +692,9 @@ void main() {
       final p = await planOf(
         'products',
         'sku,name,unit,selling_price,purchase_price\n'
-        'N1,Bad,pcs,abc,1\n'
-        'N2,Neg,pcs,-5,1\n'
-        'N3,,pcs,5,1\n',
+            'N1,Bad,pcs,abc,1\n'
+            'N2,Neg,pcs,-5,1\n'
+            'N3,,pcs,5,1\n',
       );
       expect(p.invalid, 3);
       expect(p.rows[0].errors.first.field, 'selling_price');
@@ -625,9 +705,9 @@ void main() {
       final p = await planOf(
         'products',
         'sku,name,unit,barcode\n'
-        'N1,One,pcs,\n'
-        'n1,One again,pcs,\n'
-        'N2,Two,pcs,1234567890\n',
+            'N1,One,pcs,\n'
+            'n1,One again,pcs,\n'
+            'N2,Two,pcs,1234567890\n',
       );
       expect(p.rows[0].action, RowAction.create);
       expect(p.rows[1].action, RowAction.invalid);
@@ -638,7 +718,10 @@ void main() {
     test('renaming a product onto another SKU is refused', () async {
       final p = await planOf('products', 'id,sku\np1,SKU-2\n');
       expect(p.rows.single.action, RowAction.invalid);
-      expect(p.rows.single.issues.any((i) => i.code == 'duplicate_key'), isTrue);
+      expect(
+        p.rows.single.issues.any((i) => i.code == 'duplicate_key'),
+        isTrue,
+      );
     });
 
     test('stock and currency columns are never imported', () async {
@@ -677,9 +760,9 @@ void main() {
       final p = await planOf(
         'categories',
         'id,name,description\n'
-        ',Dairy,Milk and cheese\n'
-        ',Tools,Hand tools\n'
-        'c2,Fresh fruit,\n',
+            ',Dairy,Milk and cheese\n'
+            ',Tools,Hand tools\n'
+            'c2,Fresh fruit,\n',
       );
       expect(p.rows.map((r) => r.action), [
         RowAction.create,
@@ -687,7 +770,8 @@ void main() {
         RowAction.update,
       ]);
       await commit(p);
-      final all = (await h.categories.search(includeArchived: true)).valueOrNull!;
+      final all = (await h.categories.search(includeArchived: true))
+          .valueOrNull!;
       expect(all.map((c) => c.name).toSet(), {'Tools', 'Fresh fruit', 'Dairy'});
       expect(all.firstWhere((c) => c.id == 'c1').description, 'Hand tools');
       expect(all.firstWhere((c) => c.id == 'c2').id, 'c2'); // id preserved
@@ -706,43 +790,53 @@ void main() {
       expect((await commit(p)).valueOrNull!.inserted, 1);
     });
 
-    test('customers: new, ambiguous, update by id; balance is protected',
-        () async {
-      final p = await planOf(
-        'customers',
-        'id,name,phone,opening_balance\n'
-        ',Gamma Mart,9000000001,\n'
-        ',Arun Copy,9876543210,\n'
-        'cu1,Arun Traders,9111111111,99999\n',
-      );
-      expect(p.rows[0].action, RowAction.create);
-      expect(p.rows[1].action, RowAction.invalid);
-      expect(p.rows[1].issues.first.code, 'ambiguous_match');
-      expect(p.rows[2].action, RowAction.update);
-      expect(p.fileIssues.any((i) => i.code == 'read_only_column'), isTrue);
-      await commit(p);
-      final c = (await customers.getById('cu1')).valueOrNull!;
-      expect(c.phone, '9111111111');
-      expect(c.openingBalance, inr(250));
-      expect(c.email, 'arun@example.com'); // untouched
-      expect(c.taxId, '33ABCDE1234F1Z5');
-    });
+    test(
+      'customers: new, ambiguous, update by id; balance is protected',
+      () async {
+        final p = await planOf(
+          'customers',
+          'id,name,phone,opening_balance\n'
+              ',Gamma Mart,9000000001,\n'
+              ',Arun Copy,9876543210,\n'
+              'cu1,Arun Traders,9111111111,99999\n',
+        );
+        expect(p.rows[0].action, RowAction.create);
+        expect(p.rows[1].action, RowAction.invalid);
+        expect(p.rows[1].issues.first.code, 'ambiguous_match');
+        expect(p.rows[2].action, RowAction.update);
+        expect(p.fileIssues.any((i) => i.code == 'read_only_column'), isTrue);
+        await commit(p);
+        final c = (await customers.getById('cu1')).valueOrNull!;
+        expect(c.phone, '9111111111');
+        expect(c.openingBalance, inr(250));
+        expect(c.email, 'arun@example.com'); // untouched
+        expect(c.taxId, '33ABCDE1234F1Z5');
+      },
+    );
 
-    test('customers: invalid e-mail, and updating needs an existing id',
-        () async {
-      final p = await planOf(
-        'customers',
-        'id,name,email\n,Delta,not-an-email\nnope,Ghost,\n',
-      );
-      expect(p.rows[0].action, RowAction.invalid);
-      expect(p.rows[1].issues.first.code, 'unknown_id');
-    });
+    test(
+      'customers: invalid e-mail, and updating needs an existing id',
+      () async {
+        final p = await planOf(
+          'customers',
+          'id,name,email\n,Delta,not-an-email\nnope,Ghost,\n',
+        );
+        expect(p.rows[0].action, RowAction.invalid);
+        expect(p.rows[1].issues.first.code, 'unknown_id');
+      },
+    );
 
     test('suppliers import like customers', () async {
-      final p = await planOf('suppliers', 'name,phone\nAcme Supplies,9000000002\n');
+      final p = await planOf(
+        'suppliers',
+        'name,phone\nAcme Supplies,9000000002\n',
+      );
       expect((await commit(p)).valueOrNull!.inserted, 1);
       expect(
-        (await suppliers.search(includeArchived: true)).valueOrNull!.single.name,
+        (await suppliers.search(includeArchived: true))
+            .valueOrNull!
+            .single
+            .name,
         'Acme Supplies',
       );
     });
@@ -750,10 +844,7 @@ void main() {
 
   group('commit semantics', () {
     test('only the selected rows are written', () async {
-      final p = await planOf(
-        'categories',
-        'name\nAlpha\nBeta\nGamma\n',
-      );
+      final p = await planOf('categories', 'name\nAlpha\nBeta\nGamma\n');
       final r = await commit(p, {2, 4});
       expect(r.valueOrNull!.inserted, 2);
       expect(r.valueOrNull!.skipped, 1);
@@ -770,12 +861,8 @@ void main() {
       expect(await count('data_exchange_history'), 0);
     });
 
-    test('a failing row rolls everything back and the failure is recorded',
-        () async {
-      final p = await planOf(
-        'categories',
-        'name\nAlpha\nBeta\nGamma\n',
-      );
+    test('a failing row rolls everything back and the failure is recorded', () async {
+      final p = await planOf('categories', 'name\nAlpha\nBeta\nGamma\n');
       // after the preview, someone adds "Beta": row 3 can no longer be created
       await h.categories.create(category(id: 'cx', name: 'Beta'));
       final r = await commit(p);
@@ -793,7 +880,10 @@ void main() {
     });
 
     test('a record changed after the preview is never overwritten', () async {
-      final p = await planOf('categories', 'name,description\nTools,Hand tools\n');
+      final p = await planOf(
+        'categories',
+        'name,description\nTools,Hand tools\n',
+      );
       expect(p.rows.single.action, RowAction.update);
       await h.categories.update(
         Category(
@@ -810,16 +900,18 @@ void main() {
       expect(after.description, isNull);
     });
 
-    test('two imports of the same plan at once: one wins, no duplicates',
-        () async {
-      final p = await planOf('products', 'sku,name,unit\nZ1,Zed,pcs\n');
-      final results = await Future.wait([commit(p), commit(p)]);
-      expect(results.where((r) => r.isSuccess), hasLength(1));
-      final zeds = (await h.products.search(const ProductFilter(includeArchived: true)))
-          .valueOrNull!
-          .where((x) => x.sku == 'Z1');
-      expect(zeds, hasLength(1));
-    });
+    test(
+      'two imports of the same plan at once: one wins, no duplicates',
+      () async {
+        final p = await planOf('products', 'sku,name,unit\nZ1,Zed,pcs\n');
+        final results = await Future.wait([commit(p), commit(p)]);
+        expect(results.where((r) => r.isSuccess), hasLength(1));
+        final zeds = (await h.products.search(
+          const ProductFilter(includeArchived: true),
+        )).valueOrNull!.where((x) => x.sku == 'Z1');
+        expect(zeds, hasLength(1));
+      },
+    );
 
     test('a completed import is in the history and the audit trail', () async {
       final p = await planOf(
@@ -827,15 +919,20 @@ void main() {
         'sku,name,unit,selling_price\nSKU-1,Hammer,pcs,11\nN9,New,pcs,5\nSKU-2,ஆப்பிள்,pcs,120.50\n',
       );
       final out = (await commit(p)).valueOrNull!;
-      expect((out.inserted, out.updated, out.skipped, out.failed), (1, 1, 1, 0));
+      expect(
+        (out.inserted, out.updated, out.skipped, out.failed),
+        (1, 1, 1, 0),
+      );
       final entry = (await history.getById(out.historyId)).valueOrNull!;
       expect(entry.completed, isTrue);
       expect(entry.datasets, 'products');
       expect(entry.fileName, 'x.csv');
       expect(entry.mode, 'addAndUpdate');
       expect(entry.totalRows, 3);
-      final events = (await audit.forEntity('data_import', out.historyId))
-          .valueOrNull!;
+      final events = (await audit.forEntity(
+        'data_import',
+        out.historyId,
+      )).valueOrNull!;
       expect(events.single.action, 'imported');
     });
 
@@ -858,25 +955,26 @@ void main() {
       await commit(p);
       expect((await h.products.getById('p1')).valueOrNull!.name, 'Hammer');
       expect(
-        (await h.products.search(const ProductFilter(includeArchived: true))).valueOrNull!.any(
-          (x) => x.name == 'Fresh',
-        ),
+        (await h.products.search(const ProductFilter(includeArchived: true)))
+            .valueOrNull!
+            .any((x) => x.name == 'Fresh'),
         isTrue,
       );
     });
 
     test('update-only never creates a record', () async {
-      final before = (await h.products.search(const ProductFilter(includeArchived: true)))
-          .valueOrNull!
-          .length;
+      final before = (await h.products.search(
+        const ProductFilter(includeArchived: true),
+      )).valueOrNull!.length;
       final p = await planOf(
         'products',
         'sku,name,unit\nSKU-1,Hammer 2,pcs\nNEW1,Fresh,pcs\n',
         mode: ImportMode.updateOnly,
       );
       await commit(p);
-      final after = (await h.products.search(const ProductFilter(includeArchived: true)))
-          .valueOrNull!;
+      final after = (await h.products.search(
+        const ProductFilter(includeArchived: true),
+      )).valueOrNull!;
       expect(after.length, before);
       expect(after.firstWhere((x) => x.id == 'p1').name, 'Hammer 2');
     });
@@ -896,32 +994,42 @@ void main() {
     });
   });
 
-
   group('status: archive and restore through import', () {
-    test('a product is archived, restored and an empty status keeps it',
-        () async {
-      var p = await planOf('products', 'sku,status\nSKU-1,archived\n');
-      expect(p.rows.single.changes.single.after, 'archived');
-      await commit(p);
-      expect((await h.products.getById('p1')).valueOrNull!.isArchived, isTrue);
-      p = await planOf('products', 'sku,status,selling_price\nSKU-1,,12\n');
-      expect(p.rows.single.values['status'], 'archived'); // kept
-      p = await planOf('products', 'sku,status\nSKU-1,active\n');
-      await commit(p);
-      expect((await h.products.getById('p1')).valueOrNull!.isArchived, isFalse);
-    });
+    test(
+      'a product is archived, restored and an empty status keeps it',
+      () async {
+        var p = await planOf('products', 'sku,status\nSKU-1,archived\n');
+        expect(p.rows.single.changes.single.after, 'archived');
+        await commit(p);
+        expect(
+          (await h.products.getById('p1')).valueOrNull!.isArchived,
+          isTrue,
+        );
+        p = await planOf('products', 'sku,status,selling_price\nSKU-1,,12\n');
+        expect(p.rows.single.values['status'], 'archived'); // kept
+        p = await planOf('products', 'sku,status\nSKU-1,active\n');
+        await commit(p);
+        expect(
+          (await h.products.getById('p1')).valueOrNull!.isArchived,
+          isFalse,
+        );
+      },
+    );
 
-    test('a new record can be created archived; bad status is refused',
-        () async {
-      final p = await planOf(
-        'categories',
-        'name,status\nOld range,archived\nBad,maybe\n',
-      );
-      expect(p.rows[1].issues.first.field, 'status');
-      await commit(p, {2});
-      final all = (await h.categories.search(includeArchived: true)).valueOrNull!;
-      expect(all.firstWhere((c) => c.name == 'Old range').isArchived, isTrue);
-    });
+    test(
+      'a new record can be created archived; bad status is refused',
+      () async {
+        final p = await planOf(
+          'categories',
+          'name,status\nOld range,archived\nBad,maybe\n',
+        );
+        expect(p.rows[1].issues.first.field, 'status');
+        await commit(p, {2});
+        final all = (await h.categories.search(includeArchived: true))
+            .valueOrNull!;
+        expect(all.firstWhere((c) => c.name == 'Old range').isArchived, isTrue);
+      },
+    );
 
     test('the status of the exported file round-trips', () async {
       final csv = await exportCsv('products');
@@ -932,22 +1040,24 @@ void main() {
   });
 
   group('credit limits of customers and suppliers', () {
-    test('a limit is set, changed and cleared through the credit use case',
-        () async {
-      var p = await planOf('customers', 'id,credit_limit\ncu2,5000\n');
-      expect(p.rows.single.action, RowAction.update);
-      await commit(p);
-      expect(
-        (await credits.limitOf(PartyType.customer, 'cu2')).valueOrNull,
-        inr(5000),
-      );
-      p = await planOf('customers', 'id,credit_limit\ncu2,[clear]\n');
-      await commit(p);
-      expect(
-        (await credits.limitOf(PartyType.customer, 'cu2')).valueOrNull,
-        isNull,
-      );
-    });
+    test(
+      'a limit is set, changed and cleared through the credit use case',
+      () async {
+        var p = await planOf('customers', 'id,credit_limit\ncu2,5000\n');
+        expect(p.rows.single.action, RowAction.update);
+        await commit(p);
+        expect(
+          (await credits.limitOf(PartyType.customer, 'cu2')).valueOrNull,
+          inr(5000),
+        );
+        p = await planOf('customers', 'id,credit_limit\ncu2,[clear]\n');
+        await commit(p);
+        expect(
+          (await credits.limitOf(PartyType.customer, 'cu2')).valueOrNull,
+          isNull,
+        );
+      },
+    );
 
     test('unlimited credit, and a limit together with it is refused', () async {
       final bad = await planOf(
@@ -997,16 +1107,24 @@ void main() {
     test('add, archive and restore; renaming is refused', () async {
       var p = await planOf('payment_methods', 'name\nUPI\n');
       await commit(p);
-      final upi = (await DriftPaymentMethodRepository(h.db).list(includeArchived: true))
-          .valueOrNull!
-          .firstWhere((m) => m.name == 'UPI');
-      p = await planOf('payment_methods', 'id,name,status\n${upi.id},UPI,archived\n');
+      final upi = (await DriftPaymentMethodRepository(h.db).list(
+        includeArchived: true,
+      )).valueOrNull!.firstWhere((m) => m.name == 'UPI');
+      p = await planOf(
+        'payment_methods',
+        'id,name,status\n${upi.id},UPI,archived\n',
+      );
       await commit(p);
       expect(
-        (await DriftPaymentMethodRepository(h.db).getById(upi.id)).valueOrNull!.isArchived,
+        (await DriftPaymentMethodRepository(h.db).getById(upi.id))
+            .valueOrNull!
+            .isArchived,
         isTrue,
       );
-      final rename = await planOf('payment_methods', 'id,name\n${upi.id},Pay\n');
+      final rename = await planOf(
+        'payment_methods',
+        'id,name\n${upi.id},Pay\n',
+      );
       expect(rename.rows.single.issues.first.code, 'not_supported');
       expect(await exportCsv('payment_methods'), contains('Cash'));
     });
@@ -1017,7 +1135,7 @@ void main() {
       var p = await planOf(
         'classifications',
         'product_sku,system,code,type,description,is_primary\n'
-        'SKU-1,hsn,0808.10,goods,Fresh apples,yes\n',
+            'SKU-1,hsn,0808.10,goods,Fresh apples,yes\n',
       );
       expect(p.rows.single.action, RowAction.create);
       expect(p.rows.single.values['code'], '080810');
@@ -1029,7 +1147,7 @@ void main() {
       p = await planOf(
         'classifications',
         'product_sku,system,code,type,description\n'
-        'SKU-1,hsn,080810,goods,Premium apples\n',
+            'SKU-1,hsn,080810,goods,Premium apples\n',
       );
       expect(p.rows.single.action, RowAction.update);
       expect(p.rows.single.changes.single.field, 'description');
@@ -1039,8 +1157,8 @@ void main() {
       final p = await planOf(
         'classifications',
         'product_sku,system,code,type\n'
-        'NOPE,hsn,080810,goods\n'
-        'SKU-1,sac,998314,goods\n',
+            'NOPE,hsn,080810,goods\n'
+            'SKU-1,sac,998314,goods\n',
       );
       expect(p.rows[0].issues.first.code, 'unknown_product');
       expect(p.rows[1].action, RowAction.invalid); // SAC is for services
@@ -1084,21 +1202,27 @@ void main() {
   });
 
   group('transaction exports are export only', () {
-    test('every transaction dataset exports (header only when empty)', () async {
-      for (final id in [
-        'sales_invoices',
-        'purchase_invoices',
-        'sales_returns',
-        'purchase_returns',
-        'payments',
-        'expenses',
-        'stock_movements',
-      ]) {
-        final t = loader('x.csv', bytes(await exportCsv(id))).valueOrNull!.sheets.single;
-        expect(t.headers.first, 'id', reason: id);
-        expect(t.rows, isEmpty, reason: id);
-      }
-    });
+    test(
+      'every transaction dataset exports (header only when empty)',
+      () async {
+        for (final id in [
+          'sales_invoices',
+          'purchase_invoices',
+          'sales_returns',
+          'purchase_returns',
+          'payments',
+          'expenses',
+          'stock_movements',
+        ]) {
+          final t = loader(
+            'x.csv',
+            bytes(await exportCsv(id)),
+          ).valueOrNull!.sheets.single;
+          expect(t.headers.first, 'id', reason: id);
+          expect(t.rows, isEmpty, reason: id);
+        }
+      },
+    );
 
     test('they cannot be imported and have no template', () async {
       final r = await planner(
@@ -1186,7 +1310,11 @@ PartyAdapter _supplierParty(
     creditType: PartyType.supplier,
     credits: credits,
     setCreditLimit: setLimit,
-    spec: partyDatasetSpec(id: 'suppliers', label: 'Suppliers', description: 's'),
+    spec: partyDatasetSpec(
+      id: 'suppliers',
+      label: 'Suppliers',
+      description: 's',
+    ),
     settings: h.settings,
     load: () async {
       final r = await suppliers.search(includeArchived: true);

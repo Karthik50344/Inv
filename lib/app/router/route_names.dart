@@ -64,6 +64,8 @@ abstract final class RouteNames {
   static const String paymentOutstanding = 'paymentOutstanding';
   static const String paymentMethods = 'paymentMethods';
   static const String settingsBusiness = 'settingsBusiness';
+  static const String posBilling = 'posBilling';
+  static const String settingsPos = 'settingsPos';
   static const String settingsRegional = 'settingsRegional';
   static const String settingsNumbering = 'settingsNumbering';
   static const String settingsCreditLimits = 'settingsCreditLimits';

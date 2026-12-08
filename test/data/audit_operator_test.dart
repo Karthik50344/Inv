@@ -21,7 +21,13 @@ void main() {
   late AuditRecorder recorder;
 
   Future<List<Map<String, Object?>>> events(String where) async => [
-    for (final r in await db.customSelect('SELECT * FROM audit_events WHERE $where ORDER BY seq').get()) r.data,
+    for (final r
+        in await db
+            .customSelect(
+              'SELECT * FROM audit_events WHERE $where ORDER BY seq',
+            )
+            .get())
+      r.data,
   ];
 
   setUp(() async {
@@ -39,7 +45,11 @@ void main() {
     save = SaveAuditOperatorName(
       repository: repo,
       transactions: DriftTransactionRunner(db, ids: CountingIds()),
-      audit: AuditEventLogRepository(recorder: recorder, events: eventsRepo, legacy: DriftAuditLogRepository(db)),
+      audit: AuditEventLogRepository(
+        recorder: recorder,
+        events: eventsRepo,
+        legacy: DriftAuditLogRepository(db),
+      ),
       clock: StepClock(DateTime.utc(2026, 6)),
       ids: CountingIds(),
     );
@@ -59,13 +69,16 @@ void main() {
     expect(e['new_values'], '{"name":"Ravi Kumar"}');
   });
 
-  test('later events carry the new name, as an unverified local operator', () async {
-    await save('Mala');
-    await recorder.record(draft());
-    final last = (await events('1 = 1')).last;
-    expect(last['actor_type'], AuditActorType.localOperator.code);
-    expect(last['actor_display_name'], 'Mala');
-  });
+  test(
+    'later events carry the new name, as an unverified local operator',
+    () async {
+      await save('Mala');
+      await recorder.record(draft());
+      final last = (await events('1 = 1')).last;
+      expect(last['actor_type'], AuditActorType.localOperator.code);
+      expect(last['actor_display_name'], 'Mala');
+    },
+  );
 
   test('saving the same name again records nothing', () async {
     await save('Mala');
@@ -79,7 +92,10 @@ void main() {
     await save('');
     expect((await repo.name()).valueOrNull, isNull);
     await recorder.record(draft());
-    expect((await events('1 = 1')).last['actor_type'], AuditActorType.device.code);
+    expect(
+      (await events('1 = 1')).last['actor_type'],
+      AuditActorType.device.code,
+    );
   });
 
   test('a name that is too long is refused', () async {

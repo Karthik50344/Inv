@@ -86,10 +86,9 @@ void main() {
     return r.valueOrNull!.id;
   }
 
-  Future<String> onHand() async => (await inventory.getBalance('p1'))
-      .valueOrNull!
-      .quantityOnHand
-      .toDecimalString();
+  Future<String> onHand() async =>
+      (await inventory.getBalance('p1')).valueOrNull!.quantityOnHand
+          .toDecimalString();
 
   setUp(() async {
     h = DataHarness();
@@ -334,8 +333,10 @@ void main() {
       expect(posted.status, DocumentStatus.posted);
       expect(await count('payments'), 1);
       expect(await count('payment_allocations'), 1);
-      final b = (await balances(PartyType.customer, Customer.walkInId))
-          .valueOrNull!;
+      final b = (await balances(
+        PartyType.customer,
+        Customer.walkInId,
+      )).valueOrNull!;
       expect(b.balance.isZero, isTrue);
       expect(await onHand(), '97');
     });
@@ -356,7 +357,10 @@ void main() {
       final id = await draft();
       final r = await postWalkIn(id);
       expect(r.failureOrNull, isA<ValidationFailure>());
-      expect((await sales.getById(id)).valueOrNull!.status, DocumentStatus.draft);
+      expect(
+        (await sales.getById(id)).valueOrNull!.status,
+        DocumentStatus.draft,
+      );
       expect(await count('payments'), 0);
       expect(await onHand(), '100');
     });
@@ -366,8 +370,10 @@ void main() {
       final id = await draft();
       final posted = (await postWalkIn(id)).valueOrNull!;
       expect(await count('payments'), 0);
-      final b = (await balances(PartyType.customer, Customer.walkInId))
-          .valueOrNull!;
+      final b = (await balances(
+        PartyType.customer,
+        Customer.walkInId,
+      )).valueOrNull!;
       expect(b.balance, posted.totals.total);
     });
 
@@ -375,7 +381,10 @@ void main() {
       final id = await draft();
       final r = await postWalkIn(id, paymentMethodId: 'pm-missing');
       expect(r.isFailure, isTrue);
-      expect((await sales.getById(id)).valueOrNull!.status, DocumentStatus.draft);
+      expect(
+        (await sales.getById(id)).valueOrNull!.status,
+        DocumentStatus.draft,
+      );
       expect(await count('payments'), 0);
       expect(await onHand(), '100');
     });
@@ -385,18 +394,23 @@ void main() {
         PaymentPlanLine(methodId: method, amount: inr(amount)),
     ]);
 
-    test('a counter sale can be split between methods and is settled', () async {
-      final id = await draft(); // 30
-      final r = await postSplit(
-        id,
-        plan: split([('pm-cash', '10'), ('pm-bank', '20')]),
-      );
-      expect(r.isSuccess, isTrue, reason: '$r');
-      expect(await count('payments'), 2);
-      final b = (await balances(PartyType.customer, Customer.walkInId))
-          .valueOrNull!;
-      expect(b.balance, inr('0')); // fully settled, no advance
-    });
+    test(
+      'a counter sale can be split between methods and is settled',
+      () async {
+        final id = await draft(); // 30
+        final r = await postSplit(
+          id,
+          plan: split([('pm-cash', '10'), ('pm-bank', '20')]),
+        );
+        expect(r.isSuccess, isTrue, reason: '$r');
+        expect(await count('payments'), 2);
+        final b = (await balances(
+          PartyType.customer,
+          Customer.walkInId,
+        )).valueOrNull!;
+        expect(b.balance, inr('0')); // fully settled, no advance
+      },
+    );
 
     test('a split that leaves a rest is refused while credit is off', () async {
       final id = await draft();
@@ -422,8 +436,10 @@ void main() {
         override: const CreditOverrideRequest(reason: 'Regular passer-by'),
       );
       expect(ok.isSuccess, isTrue, reason: '$ok');
-      final b = (await balances(PartyType.customer, Customer.walkInId))
-          .valueOrNull!;
+      final b = (await balances(
+        PartyType.customer,
+        Customer.walkInId,
+      )).valueOrNull!;
       expect(b.balance, inr('20'));
       expect(await count('credit_overrides'), 1);
     });
@@ -438,37 +454,47 @@ void main() {
       expect(await count('payments'), 0);
     });
 
-    test('a paid counter sale is never blocked by a walk-in limit of zero',
-        () async {
-      await credits.setLimit(PartyType.customer, Customer.walkInId, inr('0'));
-      final id = await draft();
-      final r = await postWalkIn(id, paymentMethodId: 'pm-cash');
-      expect(r.isSuccess, isTrue, reason: '$r');
-      expect(await count('credit_overrides'), 0);
-    });
+    test(
+      'a paid counter sale is never blocked by a walk-in limit of zero',
+      () async {
+        await credits.setLimit(PartyType.customer, Customer.walkInId, inr('0'));
+        final id = await draft();
+        final r = await postWalkIn(id, paymentMethodId: 'pm-cash');
+        expect(r.isSuccess, isTrue, reason: '$r');
+        expect(await count('credit_overrides'), 0);
+      },
+    );
 
-    test('a walk-in credit sale is checked against the walk-in limit',
-        () async {
-      await policy.setCreditAllowed(true);
-      await credits.setLimit(PartyType.customer, Customer.walkInId, inr('20'));
-      final id = await draft(); // 30 unpaid > 20
-      final refused = await postWalkIn(id);
-      expect(refused.failureOrNull, isA<CreditLimitExceededFailure>());
-      expect(
-        (await sales.getById(id)).valueOrNull!.status,
-        DocumentStatus.draft,
-      );
-      expect(await count('credit_overrides'), 0);
-      final approved = await postWalkIn(
-        id,
-        override: const CreditOverrideRequest(reason: 'Regular passer-by'),
-      );
-      expect(approved.isSuccess, isTrue, reason: '$approved');
-      expect(await count('credit_overrides'), 1);
-      final b = (await balances(PartyType.customer, Customer.walkInId))
-          .valueOrNull!;
-      expect(b.balance, inr('30'));
-    });
+    test(
+      'a walk-in credit sale is checked against the walk-in limit',
+      () async {
+        await policy.setCreditAllowed(true);
+        await credits.setLimit(
+          PartyType.customer,
+          Customer.walkInId,
+          inr('20'),
+        );
+        final id = await draft(); // 30 unpaid > 20
+        final refused = await postWalkIn(id);
+        expect(refused.failureOrNull, isA<CreditLimitExceededFailure>());
+        expect(
+          (await sales.getById(id)).valueOrNull!.status,
+          DocumentStatus.draft,
+        );
+        expect(await count('credit_overrides'), 0);
+        final approved = await postWalkIn(
+          id,
+          override: const CreditOverrideRequest(reason: 'Regular passer-by'),
+        );
+        expect(approved.isSuccess, isTrue, reason: '$approved');
+        expect(await count('credit_overrides'), 1);
+        final b = (await balances(
+          PartyType.customer,
+          Customer.walkInId,
+        )).valueOrNull!;
+        expect(b.balance, inr('30'));
+      },
+    );
 
     test('a walk-in credit sale within the limit needs no approval', () async {
       await policy.setCreditAllowed(true);
@@ -517,10 +543,9 @@ void main() {
     test('money taken at the counter is refunded by a return', () async {
       final id = await draft();
       await postWalkIn(id, paymentMethodId: 'pm-cash');
-      final paymentId = (await h.db
-              .customSelect('SELECT id FROM payments')
-              .getSingle())
-          .read<String>('id');
+      final paymentId =
+          (await h.db.customSelect('SELECT id FROM payments').getSingle())
+              .read<String>('id');
       final r = await refund(
         RecordRefundInput(
           paymentId: paymentId,

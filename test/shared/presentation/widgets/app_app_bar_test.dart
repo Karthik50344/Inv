@@ -13,8 +13,13 @@ void main() {
     );
     expect(find.byType(Image), findsOneWidget);
     final center = tester.getCenter(find.text('Reports')).dx;
-    expect(center, closeTo(tester.view.physicalSize.width / 2 /
-        tester.view.devicePixelRatio, 1));
+    expect(
+      center,
+      closeTo(
+        tester.view.physicalSize.width / 2 / tester.view.devicePixelRatio,
+        1,
+      ),
+    );
   });
 
   testWidgets('pushed screen keeps the back button, not the logo', (

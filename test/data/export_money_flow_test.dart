@@ -96,8 +96,14 @@ void main() {
     );
     await insertSalesItem(db, 'l1');
     await insertSalesItem(db, 'l2', invoiceId: 'i2');
-    final lines = await read(ExportDataset.salesInvoices, 'sales_invoice_items.csv');
-    expect(lines.headers, containsAll(['currency_code', 'decimal_places', 'total']));
+    final lines = await read(
+      ExportDataset.salesInvoices,
+      'sales_invoice_items.csv',
+    );
+    expect(
+      lines.headers,
+      containsAll(['currency_code', 'decimal_places', 'total']),
+    );
     final byInvoice = {
       for (var r = 0; r < lines.rows.length; r++)
         cell(lines, r, 'invoice_id'): cell(lines, r, 'total').toString(),
@@ -135,8 +141,10 @@ void main() {
     );
     await read(ExportDataset.salesInvoices, 'sales_invoices.csv');
     final row = await db
-        .customSelect('SELECT total_minor FROM sales_invoices WHERE id = ?',
-            variables: [const Variable<String>('i1')])
+        .customSelect(
+          'SELECT total_minor FROM sales_invoices WHERE id = ?',
+          variables: [const Variable<String>('i1')],
+        )
         .getSingle();
     expect(row.read<int>('total_minor'), 130000);
   });

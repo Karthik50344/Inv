@@ -18,20 +18,30 @@ import '../audit/audit_test_support.dart';
 
 const byteHasher = Sha256ByteHasher();
 
-ExportTable table(String path, List<String> headers, List<List<Object?>> rows) =>
-    ExportTable(path: path, headers: headers, rows: rows);
+ExportTable table(
+  String path,
+  List<String> headers,
+  List<List<Object?>> rows,
+) => ExportTable(path: path, headers: headers, rows: rows);
 
 Uint8List bytes(String text) => Uint8List.fromList(utf8.encode(text));
 
 class FakeSnapshot implements ExportSnapshot {
-  FakeSnapshot(this.data, {this.attachmentRefs = const [], this.invoiceRefs = const []});
+  FakeSnapshot(
+    this.data, {
+    this.attachmentRefs = const [],
+    this.invoiceRefs = const [],
+  });
   final Map<ExportDataset, List<ExportTable>> data;
   final List<ExportAttachment> attachmentRefs;
   final List<ExportInvoiceRef> invoiceRefs;
   final List<ExportDataset> reads = [];
 
   @override
-  Future<List<ExportTable>> tables(ExportDataset dataset, ExportPeriod period) async {
+  Future<List<ExportTable>> tables(
+    ExportDataset dataset,
+    ExportPeriod period,
+  ) async {
     reads.add(dataset);
     return data[dataset] ?? [];
   }
@@ -40,10 +50,12 @@ class FakeSnapshot implements ExportSnapshot {
   Future<int> schemaVersion() async => 13;
 
   @override
-  Future<List<ExportAttachment>> attachments(ExportPeriod period) async => attachmentRefs;
+  Future<List<ExportAttachment>> attachments(ExportPeriod period) async =>
+      attachmentRefs;
 
   @override
-  Future<List<ExportInvoiceRef>> salesInvoices(ExportPeriod period) async => invoiceRefs;
+  Future<List<ExportInvoiceRef>> salesInvoices(ExportPeriod period) async =>
+      invoiceRefs;
 }
 
 class FakeSource implements ExportDataSource {
@@ -53,7 +65,9 @@ class FakeSource implements ExportDataSource {
   Failure? failure;
 
   @override
-  Future<Result<T>> inSnapshot<T>(Future<T> Function(ExportSnapshot snapshot) action) async {
+  Future<Result<T>> inSnapshot<T>(
+    Future<T> Function(ExportSnapshot snapshot) action,
+  ) async {
     snapshots++;
     if (failure != null) {
       return Result.failure(failure!);
@@ -80,14 +94,16 @@ class FakeAssets implements ExportAssetReader {
 
 class FakePdf implements ExportPdfWriter {
   @override
-  Future<Uint8List> report(ExportReport report) async => bytes('REPORT ${report.title}');
+  Future<Uint8List> report(ExportReport report) async =>
+      bytes('REPORT ${report.title}');
 
   @override
   Future<Uint8List> integrity(IntegrityReport report) async =>
       bytes('INTEGRITY ${report.audit.chainStatus}');
 
   @override
-  Future<Uint8List> businessProfile(ExportTable profile) async => bytes('PROFILE');
+  Future<Uint8List> businessProfile(ExportTable profile) async =>
+      bytes('PROFILE');
 }
 
 class MemoryStore implements ExportFileStore {
@@ -100,9 +116,7 @@ class MemoryStore implements ExportFileStore {
     if (failWrite) {
       throw StateError('disk full');
     }
-    files[fileName] = corruptOnWrite
-        ? Uint8List.fromList([...data, 0])
-        : data;
+    files[fileName] = corruptOnWrite ? Uint8List.fromList([...data, 0]) : data;
     return '/exports/$fileName';
   }
 
@@ -144,7 +158,11 @@ class MemoryHistory implements ExportHistoryRepository {
   }
 
   @override
-  Future<Result<void>> updateIntegrity(String id, {required String status, required DateTime at}) async {
+  Future<Result<void>> updateIntegrity(
+    String id, {
+    required String status,
+    required DateTime at,
+  }) async {
     final i = records.indexWhere((r) => r.id == id);
     final r = records[i];
     records[i] = ExportRecord(
@@ -194,8 +212,15 @@ class MemoryHistory implements ExportHistoryRepository {
 
 /// Everything the use case needs, wired to in-memory parts.
 class ExportHarness {
-  ExportHarness({Map<ExportDataset, List<ExportTable>>? data, List<ExportAttachment>? attachments, List<ExportInvoiceRef>? invoices})
-    : snapshot = FakeSnapshot(data ?? sampleData(), attachmentRefs: attachments ?? [], invoiceRefs: invoices ?? []) {
+  ExportHarness({
+    Map<ExportDataset, List<ExportTable>>? data,
+    List<ExportAttachment>? attachments,
+    List<ExportInvoiceRef>? invoices,
+  }) : snapshot = FakeSnapshot(
+         data ?? sampleData(),
+         attachmentRefs: attachments ?? [],
+         invoiceRefs: invoices ?? [],
+       ) {
     source = FakeSource(snapshot);
     final clock = StepClock(DateTime.utc(2026, 7, 1, 9));
     useCase = GenerateAuditorExport(
@@ -227,34 +252,58 @@ class ExportHarness {
 
 Map<ExportDataset, List<ExportTable>> sampleData() => {
   ExportDataset.products: [
-    table('master_data/products.csv', ['id', 'sku', 'name'], [
-      ['p1', 'A-1', 'Hammer'],
-      ['p2', 'B-2', '=HYPERLINK("x")'],
-    ]),
+    table(
+      'master_data/products.csv',
+      ['id', 'sku', 'name'],
+      [
+        ['p1', 'A-1', 'Hammer'],
+        ['p2', 'B-2', '=HYPERLINK("x")'],
+      ],
+    ),
   ],
   ExportDataset.salesInvoices: [
-    table('sales/sales_invoices.csv', ['id', 'number', 'total_minor'], [
-      ['i1', 'INV-1', 11800],
-    ]),
-    table('sales/sales_invoice_items.csv', ['id', 'invoice_id', 'net_minor'], [
-      ['l1', 'i1', 10000],
-    ]),
+    table(
+      'sales/sales_invoices.csv',
+      ['id', 'number', 'total_minor'],
+      [
+        ['i1', 'INV-1', 11800],
+      ],
+    ),
+    table(
+      'sales/sales_invoice_items.csv',
+      ['id', 'invoice_id', 'net_minor'],
+      [
+        ['l1', 'i1', 10000],
+      ],
+    ),
   ],
   ExportDataset.taxSummaries: [
-    table('taxation/tax_summaries.csv', ['component', 'tax_minor'], [
-      ['CGST', 900],
-      ['SGST', 900],
-    ]),
+    table(
+      'taxation/tax_summaries.csv',
+      ['component', 'tax_minor'],
+      [
+        ['CGST', 900],
+        ['SGST', 900],
+      ],
+    ),
   ],
   ExportDataset.businessProfile: [
-    table('business_profile/business_profile.csv', ['id', 'name'], [
-      ['b1', 'Acme Traders'],
-    ]),
+    table(
+      'business_profile/business_profile.csv',
+      ['id', 'name'],
+      [
+        ['b1', 'Acme Traders'],
+      ],
+    ),
   ],
   ExportDataset.auditTrail: [
-    table('audit/audit_events.csv', ['seq', 'event_type'], [
-      [1, 'audit.chain_started'],
-    ]),
+    table(
+      'audit/audit_events.csv',
+      ['seq', 'event_type'],
+      [
+        [1, 'audit.chain_started'],
+      ],
+    ),
   ],
   ExportDataset.stockMovements: [
     table('inventory/stock_movements.csv', ['id', 'quantity_delta_milli'], []),

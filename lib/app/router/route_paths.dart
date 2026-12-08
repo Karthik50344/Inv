@@ -7,6 +7,11 @@ abstract final class RoutePaths {
   static const String products = '/products';
   static const String inventory = '/inventory';
   static const String sales = '/sales';
+
+  /// POS billing: a full-screen route outside the tab shell, so leaving it
+  /// always closes the camera.
+  static const String pos = '/pos';
+  static const String posSettings = '/pos/settings';
   static const String more = '/more';
   static const String purchases = '/more/purchases';
   static const String customers = '/more/customers';

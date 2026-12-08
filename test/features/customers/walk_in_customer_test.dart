@@ -95,10 +95,9 @@ void main() {
     setUp(() async => ensure());
 
     test('it cannot be archived', () async {
-      final r = await ArchiveCustomer(
-        repository: customers,
-        clock: clock,
-      )(Customer.walkInId);
+      final r = await ArchiveCustomer(repository: customers, clock: clock)(
+        Customer.walkInId,
+      );
       expect(r.failureOrNull, isA<ValidationFailure>());
       expect(customers.items[Customer.walkInId]!.isArchived, isFalse);
     });
@@ -121,10 +120,9 @@ void main() {
         createdAt: clock.now(),
         updatedAt: clock.now(),
       );
-      final r = await ArchiveCustomer(
-        repository: customers,
-        clock: clock,
-      )('c1');
+      final r = await ArchiveCustomer(repository: customers, clock: clock)(
+        'c1',
+      );
       expect(r.isSuccess, isTrue);
       expect(customers.items['c1']!.isArchived, isTrue);
     });

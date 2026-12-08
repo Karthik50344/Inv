@@ -131,12 +131,17 @@ void main() {
       },
     );
 
-    test('posted invoices lock the currency and are named in the reason',
-        () async {
-      f.currencies.lock = const MoneyLock(postedInvoices: 3);
-      final result = await f.changeCurrency(code: 'USD', decimalPlaces: 2);
-      expect(result.failureOrNull!.userMessage, contains('3 invoices are posted'));
-    });
+    test(
+      'posted invoices lock the currency and are named in the reason',
+      () async {
+        f.currencies.lock = const MoneyLock(postedInvoices: 3);
+        final result = await f.changeCurrency(code: 'USD', decimalPlaces: 2);
+        expect(
+          result.failureOrNull!.userMessage,
+          contains('3 invoices are posted'),
+        );
+      },
+    );
 
     test('validates the code and decimals', () async {
       final bad = await f.changeCurrency(code: 'US', decimalPlaces: 5);

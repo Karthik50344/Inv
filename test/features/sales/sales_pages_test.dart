@@ -215,9 +215,7 @@ void main() {
     (await wiring.locator<PostSale>()(id)).valueOrNull!;
     await pumpInventrix(tester, wiring, location: '$base/$id/edit');
     expect(find.byKey(const Key('sales_blocked')), findsOneWidget);
-    final save = tester.widget<AppButton>(
-      find.byKey(const Key('save_sale')),
-    );
+    final save = tester.widget<AppButton>(find.byKey(const Key('save_sale')));
     expect(save.onPressed, isNull);
   });
 

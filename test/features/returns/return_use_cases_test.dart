@@ -378,7 +378,9 @@ void main() {
 
       test('a paid counter sale gets back what was paid', () async {
         final p = await f.stockedProduct();
-        final sale = await f.postedSale({p.id: '2'}, customerId: Customer.walkInId);
+        final sale = await f.postedSale({
+          p.id: '2',
+        }, customerId: Customer.walkInId);
         final paid = await f.recordPayment(
           RecordPaymentInput(
             partyType: PartyType.customer,
@@ -408,7 +410,9 @@ void main() {
 
       test('an unpaid credit sale is written off, not paid out', () async {
         final p = await f.stockedProduct();
-        final sale = await f.postedSale({p.id: '2'}, customerId: Customer.walkInId);
+        final sale = await f.postedSale({
+          p.id: '2',
+        }, customerId: Customer.walkInId);
         final r = await f.doReturn(InvoiceKind.sales, sale.id, {
           sale.lines.first.id: '1',
         });

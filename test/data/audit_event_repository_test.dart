@@ -22,9 +22,9 @@ void main() {
   late AuditRecorder recorder;
   late VerifyAuditChain verify;
 
-  Future<int> count(String table) async => (await db
-      .customSelect('SELECT COUNT(*) AS c FROM $table')
-      .getSingle()).read<int>('c');
+  Future<int> count(String table) async =>
+      (await db.customSelect('SELECT COUNT(*) AS c FROM $table').getSingle())
+          .read<int>('c');
 
   Future<void> record(String entityId, {Map<String, Object?>? after}) async {
     final r = await recorder.record(draft(entityId: entityId, after: after));
@@ -58,9 +58,20 @@ void main() {
   });
 
   test('values survive a round trip and still hash correctly', () async {
-    await record('p1', after: {'price': 12050, 'tags': ['a', 'b'], 'ok': true});
+    await record(
+      'p1',
+      after: {
+        'price': 12050,
+        'tags': ['a', 'b'],
+        'ok': true,
+      },
+    );
     final e = (await repo.latest()).valueOrNull!;
-    expect(e.newValues, {'price': 12050, 'tags': ['a', 'b'], 'ok': true});
+    expect(e.newValues, {
+      'price': 12050,
+      'tags': ['a', 'b'],
+      'ok': true,
+    });
     expect(e.isHashValid(hasher), isTrue);
     expect(e.sequence, 2);
   });
@@ -136,8 +147,10 @@ void main() {
     });
 
     test('removing the newest events needs a retained checkpoint', () async {
-      final checkpoint = (await CreateAuditCheckpoint(repository: repo, clock: StepClock())())
-          .valueOrNull!;
+      final checkpoint = (await CreateAuditCheckpoint(
+        repository: repo,
+        clock: StepClock(),
+      )()).valueOrNull!;
       await disableTriggers();
       await db.customStatement('DELETE FROM audit_events WHERE seq > 4');
       expect((await verify()).valueOrNull!.isValid, isTrue);
@@ -147,46 +160,52 @@ void main() {
   });
 
   group('transactions', () {
-    test('an audit event rolls back with a failed business operation', () async {
-      final runner = DriftTransactionRunner(db, ids: CountingIds());
-      final adapter = AuditEventLogRepository(
-        recorder: recorder,
-        events: repo,
-        legacy: DriftAuditLogRepository(db),
-      );
-      final result = await runner.runResult<void>(() async {
-        await db.customStatement(
-          "INSERT INTO units (id, name, symbol, decimal_places, archived_at, created_at, updated_at) VALUES ('u9', 'Unit', 'u', 0, NULL, 1, 1)",
+    test(
+      'an audit event rolls back with a failed business operation',
+      () async {
+        final runner = DriftTransactionRunner(db, ids: CountingIds());
+        final adapter = AuditEventLogRepository(
+          recorder: recorder,
+          events: repo,
+          legacy: DriftAuditLogRepository(db),
         );
-        final audited = await adapter.record(
-          AuditEntry(
-            id: 'x',
-            entityType: 'unit',
-            entityId: 'u9',
-            action: 'created',
-            summary: 'Created unit',
-            occurredAt: DateTime.utc(2026, 6),
-          ),
-        );
-        expect(audited.isSuccess, isTrue);
-        throw StateError('the business operation fails after being audited');
-      });
-      expect(result.isFailure, isTrue);
-      expect(await count('units'), 0);
-      expect(await count('audit_events'), 0); // genesis rolled back too
-    });
+        final result = await runner.runResult<void>(() async {
+          await db.customStatement(
+            "INSERT INTO units (id, name, symbol, decimal_places, archived_at, created_at, updated_at) VALUES ('u9', 'Unit', 'u', 0, NULL, 1, 1)",
+          );
+          final audited = await adapter.record(
+            AuditEntry(
+              id: 'x',
+              entityType: 'unit',
+              entityId: 'u9',
+              action: 'created',
+              summary: 'Created unit',
+              occurredAt: DateTime.utc(2026, 6),
+            ),
+          );
+          expect(audited.isSuccess, isTrue);
+          throw StateError('the business operation fails after being audited');
+        });
+        expect(result.isFailure, isTrue);
+        expect(await count('units'), 0);
+        expect(await count('audit_events'), 0); // genesis rolled back too
+      },
+    );
 
-    test('a successful operation commits the change and its event together', () async {
-      final runner = DriftTransactionRunner(db, ids: CountingIds());
-      await runner.runResult<void>(() async {
-        await db.customStatement(
-          "INSERT INTO units (id, name, symbol, decimal_places, archived_at, created_at, updated_at) VALUES ('u9', 'Unit', 'u', 0, NULL, 1, 1)",
-        );
-        await record('u9');
-      });
-      expect(await count('units'), 1);
-      expect(await count('audit_events'), 2);
-    });
+    test(
+      'a successful operation commits the change and its event together',
+      () async {
+        final runner = DriftTransactionRunner(db, ids: CountingIds());
+        await runner.runResult<void>(() async {
+          await db.customStatement(
+            "INSERT INTO units (id, name, symbol, decimal_places, archived_at, created_at, updated_at) VALUES ('u9', 'Unit', 'u', 0, NULL, 1, 1)",
+          );
+          await record('u9');
+        });
+        expect(await count('units'), 1);
+        expect(await count('audit_events'), 2);
+      },
+    );
 
     test('events of one transaction share a correlation id', () async {
       final runner = DriftTransactionRunner(db, ids: CountingIds());
@@ -209,7 +228,9 @@ void main() {
     });
 
     test('concurrent recorders still produce one unbroken chain', () async {
-      await Future.wait([for (var i = 0; i < 12; i++) recorder.record(draft(entityId: 'c$i'))]);
+      await Future.wait([
+        for (var i = 0; i < 12; i++) recorder.record(draft(entityId: 'c$i')),
+      ]);
       final v = (await verify()).valueOrNull!;
       expect(v.isValid, isTrue);
       expect(v.eventsChecked, 13);
@@ -224,16 +245,19 @@ void main() {
       expect(e.actor.isVerified, isFalse);
     });
 
-    test('a typed operator name is recorded as an unverified local operator', () async {
-      await db.customStatement(
-        "INSERT INTO app_settings (key, value, updated_at) VALUES ('audit_operator_name', 'Ravi', 1)",
-      );
-      await record('p1');
-      final e = (await repo.latest()).valueOrNull!;
-      expect(e.actor.type, AuditActorType.localOperator);
-      expect(e.actor.displayName, 'Ravi');
-      expect(e.actor.isVerified, isFalse);
-    });
+    test(
+      'a typed operator name is recorded as an unverified local operator',
+      () async {
+        await db.customStatement(
+          "INSERT INTO app_settings (key, value, updated_at) VALUES ('audit_operator_name', 'Ravi', 1)",
+        );
+        await record('p1');
+        final e = (await repo.latest()).valueOrNull!;
+        expect(e.actor.type, AuditActorType.localOperator);
+        expect(e.actor.displayName, 'Ravi');
+        expect(e.actor.isVerified, isFalse);
+      },
+    );
   });
 
   group('existing audit call sites (AuditLogRepository adapter)', () {
@@ -246,26 +270,29 @@ void main() {
       );
     });
 
-    test('an old-style entry becomes a chained event with its summary', () async {
-      final r = await adapter.record(
-        AuditEntry(
-          id: 'legacy-id',
-          entityType: 'sales_invoice',
-          entityId: 's1',
-          action: 'voided',
-          summary: 'Voided INV-1: wrong customer',
-          occurredAt: DateTime.utc(2026, 6, 1, 12),
-          reason: 'wrong customer',
-        ),
-      );
-      expect(r.isSuccess, isTrue);
-      final e = (await repo.latest()).valueOrNull!;
-      expect(e.eventType, 'sales_invoice.voided');
-      expect(e.reason, 'wrong customer');
-      expect(e.metadata!['summary'], 'Voided INV-1: wrong customer');
-      expect(e.occurredAtUtc, DateTime.utc(2026, 6, 1, 12));
-      expect((await verify()).valueOrNull!.isValid, isTrue);
-    });
+    test(
+      'an old-style entry becomes a chained event with its summary',
+      () async {
+        final r = await adapter.record(
+          AuditEntry(
+            id: 'legacy-id',
+            entityType: 'sales_invoice',
+            entityId: 's1',
+            action: 'voided',
+            summary: 'Voided INV-1: wrong customer',
+            occurredAt: DateTime.utc(2026, 6, 1, 12),
+            reason: 'wrong customer',
+          ),
+        );
+        expect(r.isSuccess, isTrue);
+        final e = (await repo.latest()).valueOrNull!;
+        expect(e.eventType, 'sales_invoice.voided');
+        expect(e.reason, 'wrong customer');
+        expect(e.metadata!['summary'], 'Voided INV-1: wrong customer');
+        expect(e.occurredAtUtc, DateTime.utc(2026, 6, 1, 12));
+        expect((await verify()).valueOrNull!.isValid, isTrue);
+      },
+    );
 
     test('history for a record merges legacy rows and new events, newest first', () async {
       await db.customStatement(
@@ -281,7 +308,10 @@ void main() {
           occurredAt: DateTime.utc(2026, 6, 1, 12),
         ),
       );
-      final history = (await adapter.forEntity('sales_invoice', 's1')).valueOrNull!;
+      final history = (await adapter.forEntity(
+        'sales_invoice',
+        's1',
+      )).valueOrNull!;
       expect(history.map((e) => e.action), ['voided', 'posted']);
       expect(history.first.summary, 'Voided INV-1');
     });

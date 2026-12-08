@@ -91,7 +91,10 @@ void main() {
     expect(r.isSuccess, isTrue);
     expect(exporter.calls.single.$1, '/exports/$fileName');
     expect(exporter.calls.single.$3, ExportMode.share);
-    expect(h.audit.events.where((e) => e.eventType == 'data_export.shared'), hasLength(1));
+    expect(
+      h.audit.events.where((e) => e.eventType == 'data_export.shared'),
+      hasLength(1),
+    );
   });
 
   test('a cancelled share is not recorded as shared', () async {
@@ -102,7 +105,10 @@ void main() {
       exporter: exporter,
       recorder: recorderFor(h.audit),
     )(id, ExportMode.saveToDevice);
-    expect(h.audit.events.where((e) => e.eventType == 'data_export.shared'), isEmpty);
+    expect(
+      h.audit.events.where((e) => e.eventType == 'data_export.shared'),
+      isEmpty,
+    );
   });
 
   test('sharing a file that is gone is refused', () async {
@@ -116,19 +122,28 @@ void main() {
     expect(r.failureOrNull, isA<NotFoundFailure>());
   });
 
-  test('deleting the file keeps the record and notes it in the audit trail', () async {
-    final delete = DeleteExportFile(
-      history: h.history,
-      store: h.store,
-      recorder: recorderFor(h.audit),
-      clock: StepClock(DateTime.utc(2026, 8)),
-    );
-    expect((await delete(id)).isSuccess, isTrue);
-    expect(h.store.files, isEmpty);
-    expect(h.history.records.single.hasFile, isFalse);
-    expect(h.audit.events.where((e) => e.eventType == 'data_export.file_deleted'), hasLength(1));
-    // Doing it again changes nothing.
-    expect((await delete(id)).isSuccess, isTrue);
-    expect(h.audit.events.where((e) => e.eventType == 'data_export.file_deleted'), hasLength(1));
-  });
+  test(
+    'deleting the file keeps the record and notes it in the audit trail',
+    () async {
+      final delete = DeleteExportFile(
+        history: h.history,
+        store: h.store,
+        recorder: recorderFor(h.audit),
+        clock: StepClock(DateTime.utc(2026, 8)),
+      );
+      expect((await delete(id)).isSuccess, isTrue);
+      expect(h.store.files, isEmpty);
+      expect(h.history.records.single.hasFile, isFalse);
+      expect(
+        h.audit.events.where((e) => e.eventType == 'data_export.file_deleted'),
+        hasLength(1),
+      );
+      // Doing it again changes nothing.
+      expect((await delete(id)).isSuccess, isTrue);
+      expect(
+        h.audit.events.where((e) => e.eventType == 'data_export.file_deleted'),
+        hasLength(1),
+      );
+    },
+  );
 }

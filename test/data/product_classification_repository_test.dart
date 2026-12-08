@@ -88,13 +88,16 @@ void main() {
     expect((await repo.primaryFor('p1')).valueOrNull, isNull);
   });
 
-  test('the same system and code twice on one product is a duplicate', () async {
-    await repo.add(make('c1'));
-    final again = await repo.add(make('c2'));
-    expect(again.failureOrNull, isA<DuplicateEntryFailure>());
-    // Another product may use the same code.
-    expect((await repo.add(make('c3', product: 'p2'))).isSuccess, isTrue);
-  });
+  test(
+    'the same system and code twice on one product is a duplicate',
+    () async {
+      await repo.add(make('c1'));
+      final again = await repo.add(make('c2'));
+      expect(again.failureOrNull, isA<DuplicateEntryFailure>());
+      // Another product may use the same code.
+      expect((await repo.add(make('c3', product: 'p2'))).isSuccess, isTrue);
+    },
+  );
 
   test('update keeps the primary flag', () async {
     await repo.add(make('c1'));
@@ -106,14 +109,19 @@ void main() {
   });
 
   test('updating a missing classification fails', () async {
-    expect((await repo.update(make('nope'))).failureOrNull, isA<NotFoundFailure>());
+    expect(
+      (await repo.update(make('nope'))).failureOrNull,
+      isA<NotFoundFailure>(),
+    );
   });
 
   test('the database refuses a second primary', () async {
     await repo.add(make('c1'));
     await repo.add(make('c2', code: '8472', minute: 1));
     await expectLater(
-      db.customStatement("UPDATE product_classifications SET is_primary = 1 WHERE id = 'c2'"),
+      db.customStatement(
+        "UPDATE product_classifications SET is_primary = 1 WHERE id = 'c2'",
+      ),
       throwsA(anything),
     );
   });

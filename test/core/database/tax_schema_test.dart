@@ -90,8 +90,12 @@ void main() {
     await insertProduct(db, 'p1', sku: 'A');
     await insertProduct(db, 'p2', sku: 'B');
     await insertProduct(db, 'p3', sku: 'C');
-    await db.customStatement("UPDATE products SET tax_rate_id = 't18' WHERE id = 'p1'");
-    await db.customStatement("UPDATE products SET tax_rate_id = 'tex' WHERE id = 'p2'");
+    await db.customStatement(
+      "UPDATE products SET tax_rate_id = 't18' WHERE id = 'p1'",
+    );
+    await db.customStatement(
+      "UPDATE products SET tax_rate_id = 'tex' WHERE id = 'p2'",
+    );
     await rewindToV9(db);
     await db.close();
 
@@ -132,8 +136,9 @@ void main() {
     db = AppDatabase(NativeDatabase(file));
     await db.initialize();
 
-    final config = (await DriftTaxRepository(db).loadConfiguration())
-        .valueOrNull!;
+    final config = (await DriftTaxRepository(
+      db,
+    ).loadConfiguration()).valueOrNull!;
     final result = const TaxCalculator()
         .calculate(
           config,
