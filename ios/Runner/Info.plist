@@ -27,6 +27,12 @@
 		<key>LSRequiresIPhoneOS</key>
 		<true/>
 		<key>UIApplicationSceneManifest</key>
+		<key>NSCameraUsageDescription</key>
+        <string>The camera scans product barcodes and QR codes at the till.</string>
+        <key>NSBluetoothAlwaysUsageDescription</key>
+        <string>Bluetooth connects to your receipt printer.</string>
+        <key>NSLocalNetworkUsageDescription</key>
+        <string>Local network access sends receipts to your network printer.</string>
 		<dict>
 			<key>UIApplicationSupportsMultipleScenes</key>
 			<false/>
