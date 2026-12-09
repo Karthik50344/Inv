@@ -133,27 +133,30 @@ class _TermsDialogState extends State<_TermsDialog> {
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
                 for (final method in widget.methods)
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          key: Key('terms_amount_${method.id}'),
-                          controller: _controllerOf(method.id),
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
+                  Padding(
+                    padding: const EdgeInsets.all(6),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            key: Key('terms_amount_${method.id}'),
+                            controller: _controllerOf(method.id),
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            decoration: InputDecoration(
+                              labelText: '${method.name} - Amount Paid',
+                            ),
+                            onChanged: (text) => cubit.setAmount(method.id, text),
                           ),
-                          decoration: InputDecoration(
-                            labelText: '${method.name} - Amount Paid',
-                          ),
-                          onChanged: (text) => cubit.setAmount(method.id, text),
                         ),
-                      ),
-                      TextButton(
-                        key: Key('terms_full_${method.id}'),
-                        onPressed: () => _full(cubit, method.id),
-                        child: const Text('Full'),
-                      ),
-                    ],
+                        TextButton(
+                          key: Key('terms_full_${method.id}'),
+                          onPressed: () => _full(cubit, method.id),
+                          child: const Text('Full'),
+                        ),
+                      ],
+                    ),
                   ),
                 const SizedBox(height: 8),
                 row(

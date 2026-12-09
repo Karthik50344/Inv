@@ -86,6 +86,7 @@ class _CreateDialogState extends State<_CreateDialog> {
                 labelText: 'Recovery passphrase (optional)',
               ),
             ),
+            const SizedBox(height: 8),
             TextField(
               key: const Key('backup-passphrase-confirm'),
               controller: _confirm,
