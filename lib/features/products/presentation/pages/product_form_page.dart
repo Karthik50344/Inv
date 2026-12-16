@@ -5,6 +5,7 @@ import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/features/products/domain/entities/product_draft.dart';
 import 'package:inventrix/features/products/presentation/bloc/product_form_cubit.dart';
 import 'package:inventrix/features/products/presentation/bloc/product_form_state.dart';
+import 'package:inventrix/features/products/presentation/widgets/product_barcode_action.dart';
 import 'package:inventrix/features/settings/domain/entities/tax_rate.dart';
 import 'package:inventrix/features/settings/presentation/widgets/tax_rate_form_dialog.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
@@ -105,6 +106,13 @@ class _ProductFormPageState extends State<ProductFormPage> {
     );
     if (created != null) {
       setState(() => _taxRateId = created.id);
+    }
+  }
+
+  Future<void> _scanBarcode() async {
+    final code = await scanBarcode(context);
+    if (code != null && mounted) {
+      _barcode.text = code;
     }
   }
 
@@ -270,6 +278,12 @@ class _ProductFormPageState extends State<ProductFormPage> {
               decoration: InputDecoration(
                 labelText: 'Barcode',
                 errorText: errors['barcode'],
+                suffixIcon: IconButton(
+                  key: const Key('product_barcode_camera'),
+                  tooltip: 'Scan with camera',
+                  icon: const Icon(Icons.photo_camera_outlined),
+                  onPressed: _scanBarcode,
+                ),
               ),
             ),
           ),
@@ -351,6 +365,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('Prices include tax'),
+            subtitle: const Text('Tax rates are managed in Tax Settings'),
             value: _includesTax,
             onChanged: (value) => setState(() => _includesTax = value),
           ),

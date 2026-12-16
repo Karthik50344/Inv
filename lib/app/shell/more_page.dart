@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/more_destinations.dart';
+import 'package:inventrix/app/router/route_names.dart';
 import 'package:inventrix/app/theme/app_dimensions.dart';
 import 'package:inventrix/app/theme/app_radius.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
@@ -85,7 +86,11 @@ class _DestinationTile extends StatelessWidget {
       title: Text(destination.title),
       subtitle: Text(destination.subtitle),
       trailing: const Icon(Icons.chevron_right),
-      onTap: () => context.goNamed(destination.name),
+      // POS is a full-screen route outside the shell: push it so Back
+      // returns here. The other entries are nested under More.
+      onTap: () => destination.name == RouteNames.posBilling
+          ? context.pushNamed(destination.name)
+          : context.goNamed(destination.name),
     );
   }
 }

@@ -1,5 +1,5 @@
 
-name: Release APK
+name: Release Inventrix
 
 # Runs when you push a tag such as v1.0.0
 on:
@@ -11,7 +11,11 @@ permissions:
   contents: write
 
 jobs:
+  # --------------------------------------------------
+  # ANDROID RELEASE
+  # --------------------------------------------------
   build-release:
+    name: Build Android Release
     runs-on: ubuntu-latest
     timeout-minutes: 40
 
@@ -32,21 +36,21 @@ jobs:
           channel: stable
           cache: true
 
-      # Cache Gradle dependencies between workflow runs.
       - name: Set up Gradle caching
         uses: gradle/actions/setup-gradle@v4
 
-      # Extract version from Git tag.
-      # Example: v1.2.3 -> 1.2.3
       - name: Read version from tag
         id: version
         shell: bash
         run: |
           TAG="${GITHUB_REF_NAME}"
-          echo "name=${TAG#v}" >> "$GITHUB_OUTPUT"
+          VERSION="${TAG#v}"
+          NUMERIC_VERSION="${VERSION%%-*}"
+
+          echo "name=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "numeric=${NUMERIC_VERSION}" >> "$GITHUB_OUTPUT"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
 
-      # Configure release signing if secrets are available.
       - name: Set up release signing
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -56,8 +60,8 @@ jobs:
         shell: bash
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
-            if [ -z "$KEYSTORE_PASSWORD" ] || \
-               [ -z "$KEY_ALIAS" ] || \
+            if [ -z "$KEYSTORE_PASSWORD" ] ||
+               [ -z "$KEY_ALIAS" ] ||
                [ -z "$KEY_PASSWORD" ]; then
               echo "::error::Incomplete Android signing secrets."
               exit 1
@@ -78,19 +82,19 @@ jobs:
             echo "Release signing configured."
           else
             echo "No signing secrets found."
-            echo "Using the project's default signing configuration."
+            echo "Using project's default signing configuration."
           fi
 
       - name: Get dependencies
         run: flutter pub get
 
-      # Retry only temporary network/download failures.
-      # Compilation and configuration errors fail immediately.
       - name: Build release APK
         shell: bash
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+          VERSION_CODE: ${{ github.run_number }}
         run: |
           set -o pipefail
-
           MAX_ATTEMPTS=4
 
           for attempt in $(seq 1 $MAX_ATTEMPTS); do
@@ -99,8 +103,8 @@ jobs:
             if flutter build apk \
               --release \
               --no-pub \
-              --build-name="${{ steps.version.outputs.name }}" \
-              --build-number="${{ github.run_number }}" \
+              --build-name="$VERSION_NAME" \
+              --build-number="$VERSION_CODE" \
               2>&1 | tee build.log; then
 
               echo "APK build successful."
@@ -110,17 +114,13 @@ jobs:
             if ! grep -qiE \
               '429|Could not GET|Could not HEAD|Connection reset|Connection timed out|Read timed out|timed out' \
               build.log; then
-
               echo "::error::Build failed due to a non-network error."
               exit 1
             fi
 
             if [ "$attempt" -lt "$MAX_ATTEMPTS" ]; then
               WAIT=$((60 * (2 ** (attempt - 1))))
-
-              echo "::warning::Temporary download failure."
               echo "Retrying in ${WAIT} seconds..."
-
               sleep "$WAIT"
             fi
           done
@@ -144,9 +144,11 @@ jobs:
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, '-') }}
 
-
+  # --------------------------------------------------
+  # WINDOWS RELEASE
+  # --------------------------------------------------
   build-windows:
-    name: Build Inventrix for Windows
+    name: Build Windows Release
     runs-on: windows-latest
     needs: build-release
     timeout-minutes: 40
@@ -162,36 +164,75 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Read version from tag
+        id: version
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $version = $tag -replace '^v', ''
+          $numericVersion = $version.Split('-')[0]
+
+          "name=$version" >> $env:GITHUB_OUTPUT
+          "numeric=$numericVersion" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+
       - name: Enable Windows desktop
         run: flutter config --enable-windows-desktop
 
-      - name: Install dependencies
+      - name: Verify Windows ATL
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+
+          $vsPath = & $vswhere -latest -products '*' -property installationPath
+
+          if (!$vsPath) {
+            throw "Visual Studio installation not found."
+          }
+
+          $atl = Get-ChildItem "$vsPath\VC\Tools\MSVC" `
+            -Filter atlstr.h -Recurse -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+
+          if (!$atl) {
+            throw "ATL header atlstr.h is missing. Install C++ ATL for v143."
+          }
+
+          Write-Host "ATL found: $($atl.FullName)"
+
+      - name: Get dependencies
         run: flutter pub get
 
       - name: Build Windows Release
+        shell: pwsh
         run: |
           flutter build windows --release `
             --no-pub `
-            --build-name="${{ github.ref_name }}" `
+            --build-name="${{ steps.version.outputs.numeric }}" `
             --build-number="${{ github.run_number }}"
 
       - name: Package Windows application
         shell: pwsh
         run: |
           $source = "build/windows/x64/runner/Release"
+          $exe = "$source/inventrix.exe"
 
-          if (!(Test-Path "$source/inventrix.exe")) {
-            throw "Inventrix executable not found."
+          if (!(Test-Path $exe)) {
+            throw "Inventrix executable not found: $exe. Check windows/CMakeLists.txt BINARY_NAME."
           }
+
+          $zip = "Inventrix-${{ steps.version.outputs.tag }}-Windows.zip"
 
           Compress-Archive `
             -Path "$source/*" `
-            -DestinationPath "Inventrix-${{ github.ref_name }}-Windows.zip" `
+            -DestinationPath $zip `
             -Force
+
+          Write-Host "Created $zip"
 
       - name: Upload Windows to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
-          files: Inventrix-${{ github.ref_name }}-Windows.zip
+          tag_name: ${{ steps.version.outputs.tag }}
+          files: Inventrix-${{ steps.version.outputs.tag }}-Windows.zip
           fail_on_unmatched_files: true

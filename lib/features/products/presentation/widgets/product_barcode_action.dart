@@ -4,7 +4,6 @@ import 'package:inventrix/features/pos/domain/services/scan_code_resolver.dart';
 import 'package:inventrix/features/pos/presentation/widgets/pos_scanner_panel.dart';
 import 'package:inventrix/features/products/domain/entities/product.dart';
 import 'package:inventrix/features/products/presentation/bloc/product_barcode_cubit.dart';
-import 'package:inventrix/shared/presentation/snackbar.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -161,4 +160,42 @@ class _FormState extends State<_Form> {
       ),
     );
   }
+}
+
+/// Opens the camera scanner in a sheet and returns the first code read, or
+/// null when the sheet is dismissed. Permission and camera problems are shown
+/// by the panel, which also accepts a typed code.
+Future<String?> scanBarcode(BuildContext context) {
+  var done = false;
+  return showAppBottomSheet<String>(
+    context: context,
+    title: 'Scan barcode',
+    builder: (sheet) {
+      void finish(String code) {
+        // The camera can report the same code again while the sheet closes.
+        if (done) {
+          return;
+        }
+        done = true;
+        Navigator.of(sheet).pop(code);
+      }
+
+      return Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(sheet).viewInsets.bottom,
+        ),
+        child: PosScannerPanel(
+          paused: false,
+          onPausedChanged: (_) {},
+          onManualCode: finish,
+          onCode: (raw, format) {
+            final codes = ScanCodeResolver.resolve(raw, format: format).codes;
+            if (codes.isNotEmpty) {
+              finish(codes.first);
+            }
+          },
+        ),
+      );
+    },
+  );
 }

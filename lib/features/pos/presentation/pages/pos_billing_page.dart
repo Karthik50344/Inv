@@ -269,20 +269,11 @@ class _PosBillingPageState extends State<PosBillingPage> {
           );
         }
         return PopScope(
-          canPop: state.isEmpty,
+          // With nothing to pop to, a system Back would close the app.
+          canPop: state.isEmpty && context.canPop(),
           onPopInvokedWithResult: (didPop, _) async {
-            if (didPop) {
-              return;
-            }
-            final leave = await showConfirmationDialog(
-              context,
-              title: 'Leave POS billing?',
-              message: 'The bill in progress will be discarded.',
-              confirmLabel: 'Leave',
-              destructive: true,
-            );
-            if (leave && context.mounted) {
-              _leave(context);
+            if (!didPop) {
+              await _requestLeave(context, state);
             }
           },
           child: Scaffold(

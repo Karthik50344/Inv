@@ -86,6 +86,15 @@ class InventoryPage extends StatelessWidget {
     );
   }
 
+  /// Makes a placeholder pullable: RefreshIndicator needs a scrollable.
+  Widget _refreshable(InventoryBloc bloc, Widget child) => AppRefreshIndicator(
+    onRefresh: () async => bloc.add(const InventoryRefreshed()),
+    child: CustomScrollView(
+      physics: AppRefreshIndicator.physics,
+      slivers: [SliverFillRemaining(hasScrollBody: false, child: child)],
+    ),
+  );
+
   Widget _body(BuildContext context, InventoryState state) {
     final bloc = context.read<InventoryBloc>();
     switch (state.status) {
@@ -93,12 +102,17 @@ class InventoryPage extends StatelessWidget {
       case ViewStatus.loading:
         return const LoadingIndicator();
       case ViewStatus.failure:
-        return ErrorState(
-          message: state.message ?? 'Could not load stock.',
-          onRetry: () => bloc.add(const InventoryRefreshed()),
+        return _refreshable(
+          bloc,
+          ErrorState(
+            message: state.message ?? 'Could not load stock.',
+            onRetry: () => bloc.add(const InventoryRefreshed()),
+          ),
         );
       case ViewStatus.empty:
-        return EmptyState(
+        return _refreshable(
+          bloc,
+          EmptyState(
           icon: isReport
               ? Icons.check_circle_outline
               : Icons.warehouse_outlined,
@@ -111,6 +125,7 @@ class InventoryPage extends StatelessWidget {
           message: isReport
               ? 'No product is low or out of stock.'
               : 'Add products first, then record their stock here.',
+        ),
         );
       case ViewStatus.loaded:
         final tokens = context.appColors;
