@@ -143,3 +143,55 @@ jobs:
           files: dist/Inventrix-${{ steps.version.outputs.tag }}.apk
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, '-') }}
+
+
+  build-windows:
+    name: Build Inventrix for Windows
+    runs-on: windows-latest
+    needs: build-release
+    timeout-minutes: 40
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter 3.50.1
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+
+      - name: Enable Windows desktop
+        run: flutter config --enable-windows-desktop
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Windows Release
+        run: |
+          flutter build windows --release `
+            --no-pub `
+            --build-name="${{ github.ref_name }}" `
+            --build-number="${{ github.run_number }}"
+
+      - name: Package Windows application
+        shell: pwsh
+        run: |
+          $source = "build/windows/x64/runner/Release"
+
+          if (!(Test-Path "$source/inventrix.exe")) {
+            throw "Inventrix executable not found."
+          }
+
+          Compress-Archive `
+            -Path "$source/*" `
+            -DestinationPath "Inventrix-${{ github.ref_name }}-Windows.zip" `
+            -Force
+
+      - name: Upload Windows to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          files: Inventrix-${{ github.ref_name }}-Windows.zip
+          fail_on_unmatched_files: true
