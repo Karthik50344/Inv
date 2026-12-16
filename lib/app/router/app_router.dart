@@ -20,6 +20,8 @@ import 'package:inventrix/features/audit/presentation/pages/audit_log_page.dart'
 import 'package:inventrix/features/auditor_exports/domain/usecases/generate_auditor_export.dart';
 import 'package:inventrix/features/credit/presentation/bloc/credit_exposure_cubit.dart';
 import 'package:inventrix/features/data_exchange/domain/services/dataset_registry.dart';
+import 'package:inventrix/features/data_exchange/interchange/presentation/bloc/interchange_cubit.dart';
+import 'package:inventrix/features/data_exchange/interchange/presentation/pages/interchange_page.dart';
 import 'package:inventrix/features/data_exchange/presentation/bloc/data_center_cubit.dart';
 import 'package:inventrix/features/data_exchange/presentation/bloc/data_export_cubit.dart';
 import 'package:inventrix/features/data_exchange/presentation/bloc/data_import_cubit.dart';
@@ -194,9 +196,7 @@ abstract final class AppRouter {
     if (onSetup || path == RoutePaths.intro) {
       return null;
     }
-    return settings.preferences.introSeen
-        ? RoutePaths.setup
-        : RoutePaths.intro;
+    return settings.preferences.introSeen ? RoutePaths.setup : RoutePaths.intro;
   }
 
   /// Creates a router. There is no login: the dashboard opens directly once
@@ -331,7 +331,9 @@ abstract final class AppRouter {
                             create: (_) =>
                                 di<ProductDetailCubit>()..load(id(state)),
                           ),
-                          BlocProvider(create: (_) => di<ProductBarcodeCubit>()),
+                          BlocProvider(
+                            create: (_) => di<ProductBarcodeCubit>(),
+                          ),
                         ],
                         child: ProductDetailPage(productId: id(state)),
                       ),
@@ -439,7 +441,8 @@ abstract final class AppRouter {
                   builder: (context, state) => MultiBlocProvider(
                     providers: [
                       BlocProvider(
-                        create: (_) => di<SalesBloc>()..add(const SalesStarted()),
+                        create: (_) =>
+                            di<SalesBloc>()..add(const SalesStarted()),
                       ),
                       BlocProvider(
                         create: (_) => di<BillingModeCubit>()..load(),
@@ -542,7 +545,8 @@ abstract final class AppRouter {
                           path: 'credit-limits',
                           name: RouteNames.settingsCreditLimits,
                           builder: (context, state) => BlocProvider(
-                            create: (_) => di<DefaultCreditLimitsCubit>()..load(),
+                            create: (_) =>
+                                di<DefaultCreditLimitsCubit>()..load(),
                             child: const DefaultCreditLimitsPage(),
                           ),
                         ),
@@ -564,11 +568,36 @@ abstract final class AppRouter {
                         child: const TaxSettingsPage(),
                       ),
                       routes: [
-                        _taxList(di, 'systems', RouteNames.taxSystems, TaxListKind.systems),
-                        _taxList(di, 'places', RouteNames.taxPlaces, TaxListKind.places),
-                        _taxList(di, 'profiles', RouteNames.taxProfiles, TaxListKind.profiles),
-                        _taxList(di, 'categories', RouteNames.taxCategories, TaxListKind.categories),
-                        _taxList(di, 'overrides', RouteNames.taxOverrides, TaxListKind.overrides),
+                        _taxList(
+                          di,
+                          'systems',
+                          RouteNames.taxSystems,
+                          TaxListKind.systems,
+                        ),
+                        _taxList(
+                          di,
+                          'places',
+                          RouteNames.taxPlaces,
+                          TaxListKind.places,
+                        ),
+                        _taxList(
+                          di,
+                          'profiles',
+                          RouteNames.taxProfiles,
+                          TaxListKind.profiles,
+                        ),
+                        _taxList(
+                          di,
+                          'categories',
+                          RouteNames.taxCategories,
+                          TaxListKind.categories,
+                        ),
+                        _taxList(
+                          di,
+                          'overrides',
+                          RouteNames.taxOverrides,
+                          TaxListKind.overrides,
+                        ),
                         GoRoute(
                           path: 'rules',
                           name: RouteNames.taxRules,
@@ -582,7 +611,9 @@ abstract final class AppRouter {
                               name: RouteNames.taxRule,
                               builder: (context, state) => BlocProvider(
                                 create: (_) => di<TaxSettingsCubit>()..load(),
-                                child: TaxRulePage(ruleId: state.pathParameters['id']!),
+                                child: TaxRulePage(
+                                  ruleId: state.pathParameters['id']!,
+                                ),
                               ),
                             ),
                           ],
@@ -651,8 +682,7 @@ abstract final class AppRouter {
                           path: 'exports',
                           name: RouteNames.auditExports,
                           builder: (context, state) => BlocProvider(
-                            create: (_) =>
-                                di<ExportListCubit>()..load(),
+                            create: (_) => di<ExportListCubit>()..load(),
                             child: const ExportHistoryPage(),
                           ),
                           routes: [
@@ -674,15 +704,25 @@ abstract final class AppRouter {
                       path: 'data',
                       name: RouteNames.data,
                       builder: (context, state) => BlocProvider(
-                        create: (_) => di<DataCenterCubit>()..load(),
-                        child: DataCenterPage(
-                          datasets: [
-                            for (final a in di<DatasetRegistry>().adapters)
-                              if (!a.spec.exportOnly) a.spec,
-                          ],
-                        ),
+                        create: (_) => di<InterchangeCubit>()..load(),
+                        child: const InterchangePage(),
                       ),
                       routes: [
+                        // The earlier name-matched master-data import and
+                        // export, kept as it was.
+                        GoRoute(
+                          path: 'simple',
+                          name: RouteNames.dataSimple,
+                          builder: (context, state) => BlocProvider(
+                            create: (_) => di<DataCenterCubit>()..load(),
+                            child: DataCenterPage(
+                              datasets: [
+                                for (final a in di<DatasetRegistry>().adapters)
+                                  if (!a.spec.exportOnly) a.spec,
+                              ],
+                            ),
+                          ),
+                        ),
                         GoRoute(
                           path: 'export',
                           name: RouteNames.dataExport,
@@ -1091,11 +1131,12 @@ abstract final class AppRouter {
   }
 }
 
-GoRoute _taxList(GetIt di, String path, String name, TaxListKind kind) => GoRoute(
-  path: path,
-  name: name,
-  builder: (context, state) => BlocProvider(
-    create: (_) => di<TaxSettingsCubit>()..load(),
-    child: TaxListPage(kind: kind),
-  ),
-);
+GoRoute _taxList(GetIt di, String path, String name, TaxListKind kind) =>
+    GoRoute(
+      path: path,
+      name: name,
+      builder: (context, state) => BlocProvider(
+        create: (_) => di<TaxSettingsCubit>()..load(),
+        child: TaxListPage(kind: kind),
+      ),
+    );

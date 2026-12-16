@@ -22,3 +22,62 @@ abstract final class ImportLimits {
   /// Most sheets read from one workbook.
   static const int maxSheets = 30;
 }
+
+/// Limits of one reading / writing run. [standard] is what the simple
+/// master-data import uses; [package] is for complete module packages, which
+/// can hold many more rows and long JSON cells.
+final class SheetLimits {
+  /// Creates a set of limits.
+  const SheetLimits({
+    required this.maxFileBytes,
+    required this.maxRows,
+    required this.maxColumns,
+    required this.maxCellLength,
+    required this.maxUnzippedBytes,
+    required this.maxArchiveEntries,
+    required this.maxSheets,
+  });
+
+  /// The limits of [ImportLimits].
+  static const SheetLimits standard = SheetLimits(
+    maxFileBytes: ImportLimits.maxFileBytes,
+    maxRows: ImportLimits.maxRows,
+    maxColumns: ImportLimits.maxColumns,
+    maxCellLength: ImportLimits.maxCellLength,
+    maxUnzippedBytes: ImportLimits.maxUnzippedBytes,
+    maxArchiveEntries: ImportLimits.maxArchiveEntries,
+    maxSheets: ImportLimits.maxSheets,
+  );
+
+  /// Limits for complete module packages.
+  static const SheetLimits package = SheetLimits(
+    maxFileBytes: 150 * 1024 * 1024,
+    maxRows: 500000,
+    maxColumns: 60,
+    maxCellLength: 32767,
+    maxUnzippedBytes: 600 * 1024 * 1024,
+    maxArchiveEntries: 200,
+    maxSheets: 40,
+  );
+
+  /// Largest accepted file.
+  final int maxFileBytes;
+
+  /// Most data rows in one sheet.
+  final int maxRows;
+
+  /// Most columns in one sheet.
+  final int maxColumns;
+
+  /// Longest cell text.
+  final int maxCellLength;
+
+  /// Largest unzipped size.
+  final int maxUnzippedBytes;
+
+  /// Most files in an archive.
+  final int maxArchiveEntries;
+
+  /// Most sheets read from one workbook.
+  final int maxSheets;
+}

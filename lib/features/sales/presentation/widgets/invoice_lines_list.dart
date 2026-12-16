@@ -37,8 +37,7 @@ class InvoiceLinesList extends StatelessWidget {
     SalesLine line,
     bool last,
     MoneyFormatter formatter,
-    ThemeData theme,
-    dynamic tokens,
+    ThemeData theme, AppColorTokens tokens,
   ) {
     final code = line.classification?.code;
     return Container(

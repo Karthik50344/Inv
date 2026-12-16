@@ -1,3 +1,5 @@
+import 'dart:isolate';
+
 import 'package:get_it/get_it.dart';
 import 'package:inventrix/core/database/app_database.dart';
 import 'package:inventrix/core/result/result.dart';
@@ -43,6 +45,7 @@ import 'package:inventrix/features/data_exchange/data/services/platform_data_fil
 import 'package:inventrix/features/data_exchange/domain/repositories/data_exchange_history_repository.dart';
 import 'package:inventrix/features/data_exchange/domain/services/data_file_gateway.dart';
 import 'package:inventrix/features/data_exchange/domain/services/dataset_registry.dart';
+import 'package:inventrix/features/data_exchange/domain/services/import_limits.dart';
 import 'package:inventrix/features/data_exchange/domain/services/spreadsheet_codec.dart';
 import 'package:inventrix/features/data_exchange/domain/usecases/build_template.dart';
 import 'package:inventrix/features/data_exchange/domain/usecases/commit_import.dart';
@@ -50,6 +53,12 @@ import 'package:inventrix/features/data_exchange/domain/usecases/export_data.dar
 import 'package:inventrix/features/data_exchange/domain/usecases/history_use_cases.dart';
 import 'package:inventrix/features/data_exchange/domain/usecases/load_import_file.dart';
 import 'package:inventrix/features/data_exchange/domain/usecases/plan_import.dart';
+import 'package:inventrix/features/data_exchange/interchange/data/drift_interchange_store.dart';
+import 'package:inventrix/features/data_exchange/interchange/domain/package/package_builder.dart';
+import 'package:inventrix/features/data_exchange/interchange/domain/package/package_reader.dart';
+import 'package:inventrix/features/data_exchange/interchange/domain/package/package_validator.dart';
+import 'package:inventrix/features/data_exchange/interchange/domain/usecases/interchange_service.dart';
+import 'package:inventrix/features/data_exchange/interchange/presentation/bloc/interchange_cubit.dart';
 import 'package:inventrix/features/data_exchange/presentation/bloc/data_center_cubit.dart';
 import 'package:inventrix/features/data_exchange/presentation/bloc/data_export_cubit.dart';
 import 'package:inventrix/features/data_exchange/presentation/bloc/data_import_cubit.dart';
@@ -80,76 +89,69 @@ void registerDataExchange(GetIt g) {
     ..registerLazySingleton<DataExchangeHistoryRepository>(
       () => DriftDataExchangeHistoryRepository(g<AppDatabase>()),
     )
-    ..registerLazySingleton<DatasetRegistry>(
-      () {
-        final rules = TaxRuleAdapter(
+    ..registerLazySingleton<DatasetRegistry>(() {
+      final rules = TaxRuleAdapter(
+        read: g<TaxRepository>(),
+        editor: g<TaxConfigEditor>(),
+        settings: g<SettingsRepository>(),
+      );
+      return DatasetRegistry([
+        CategoryAdapter(
+          categories: g<CategoryRepository>(),
+          create: g<CreateCategory>(),
+          update: g<UpdateCategory>(),
+          archive: g<ArchiveCategory>(),
+          restore: g<RestoreCategory>(),
+        ),
+        UnitAdapter(
+          units: g<UnitRepository>(),
+          create: g<CreateUnit>(),
+          update: g<UpdateUnit>(),
+          archive: g<ArchiveUnit>(),
+          restore: g<RestoreUnit>(),
+        ),
+        ProductAdapter(
+          products: g<ProductRepository>(),
+          categories: g<CategoryRepository>(),
+          units: g<UnitRepository>(),
+          taxRates: g<TaxRateRepository>(),
+          validator: g<ProductValidator>(),
+          create: g<CreateProduct>(),
+          update: g<UpdateProduct>(),
+          archive: g<ArchiveProduct>(),
+          restore: g<RestoreProduct>(),
+          settings: g<SettingsRepository>(),
+        ),
+        ClassificationAdapter(
+          products: g<ProductRepository>(),
+          classifications: g<ProductClassificationRepository>(),
+          add: g<AddProductClassification>(),
+          update: g<UpdateProductClassification>(),
+          setPrimary: g<SetPrimaryProductClassification>(),
+        ),
+        PaymentMethodAdapter(
+          methods: g<PaymentMethodRepository>(),
+          create: g<CreatePaymentMethod>(),
+          setArchived: g<SetPaymentMethodArchived>(),
+        ),
+        _customers(g),
+        _suppliers(g),
+        TaxCategoryAdapter(
           read: g<TaxRepository>(),
           editor: g<TaxConfigEditor>(),
           settings: g<SettingsRepository>(),
-        );
-        return DatasetRegistry([
-          CategoryAdapter(
-            categories: g<CategoryRepository>(),
-            create: g<CreateCategory>(),
-            update: g<UpdateCategory>(),
-            archive: g<ArchiveCategory>(),
-            restore: g<RestoreCategory>(),
-          ),
-          UnitAdapter(
-            units: g<UnitRepository>(),
-            create: g<CreateUnit>(),
-            update: g<UpdateUnit>(),
-            archive: g<ArchiveUnit>(),
-            restore: g<RestoreUnit>(),
-          ),
-          ProductAdapter(
-            products: g<ProductRepository>(),
-            categories: g<CategoryRepository>(),
-            units: g<UnitRepository>(),
-            taxRates: g<TaxRateRepository>(),
-            validator: g<ProductValidator>(),
-            create: g<CreateProduct>(),
-            update: g<UpdateProduct>(),
-            archive: g<ArchiveProduct>(),
-            restore: g<RestoreProduct>(),
-            settings: g<SettingsRepository>(),
-          ),
-          ClassificationAdapter(
-            products: g<ProductRepository>(),
-            classifications: g<ProductClassificationRepository>(),
-            add: g<AddProductClassification>(),
-            update: g<UpdateProductClassification>(),
-            setPrimary: g<SetPrimaryProductClassification>(),
-          ),
-          PaymentMethodAdapter(
-            methods: g<PaymentMethodRepository>(),
-            create: g<CreatePaymentMethod>(),
-            setArchived: g<SetPaymentMethodArchived>(),
-          ),
-          _customers(g),
-          _suppliers(g),
-          TaxCategoryAdapter(
-            read: g<TaxRepository>(),
-            editor: g<TaxConfigEditor>(),
-            settings: g<SettingsRepository>(),
-          ),
-          rules,
-          TaxComponentAdapter(
-            read: g<TaxRepository>(),
-            editor: g<TaxConfigEditor>(),
-            settings: g<SettingsRepository>(),
-            rules: rules,
-          ),
-          ...transactionExportAdapters(
-            g<AppDatabase>(),
-            g<SettingsRepository>(),
-          ),
-        ]);
-      },
-    )
-    ..registerLazySingleton(
-      () => LoadImportFile(codec: g<SpreadsheetCodec>()),
-    )
+        ),
+        rules,
+        TaxComponentAdapter(
+          read: g<TaxRepository>(),
+          editor: g<TaxConfigEditor>(),
+          settings: g<SettingsRepository>(),
+          rules: rules,
+        ),
+        ...transactionExportAdapters(g<AppDatabase>(), g<SettingsRepository>()),
+      ]);
+    })
+    ..registerLazySingleton(() => LoadImportFile(codec: g<SpreadsheetCodec>()))
     ..registerLazySingleton(() => PlanImport(registry: g<DatasetRegistry>()))
     ..registerLazySingleton(
       () => CommitImport(
@@ -181,6 +183,33 @@ void registerDataExchange(GetIt g) {
     )
     ..registerLazySingleton(
       () => GetDataExchangeHistoryEntry(g<DataExchangeHistoryRepository>()),
+    )
+    // Complete module packages (Import & Export screen). Own codec with the
+    // larger package limits; file encoding runs on a background isolate.
+    ..registerLazySingleton<DriftInterchangeStore>(
+      () => DriftInterchangeStore(g<AppDatabase>()),
+    )
+    ..registerLazySingleton<InterchangeService>(() {
+      const codec = ArchiveSpreadsheetCodec(limits: SheetLimits.package);
+      final store = g<DriftInterchangeStore>();
+      Future<T> background<T>(T Function() job) => Isolate.run(job);
+      return InterchangeService(
+        builder: PackageBuilder(reader: store, codec: codec, heavy: background),
+        packageReader: const PackageReader(codec: codec),
+        validator: PackageValidator(existing: store),
+        writer: store,
+        history: g<DataExchangeHistoryRepository>(),
+        ids: g<IdGenerator>(),
+        clock: g<Clock>(),
+        source: store,
+        heavy: background,
+      );
+    })
+    ..registerFactory(
+      () => InterchangeCubit(
+        service: g<InterchangeService>(),
+        files: g<DataFileGateway>(),
+      ),
     )
     ..registerFactory(
       () => DataCenterCubit(
@@ -252,7 +281,9 @@ PartyAdapter _customers(GetIt g) {
     create: (draft) async {
       final r = await create(draft);
       final c = r.valueOrNull;
-      return c == null ? Result.failure(r.failureOrNull!) : Result.success(c.id);
+      return c == null
+          ? Result.failure(r.failureOrNull!)
+          : Result.success(c.id);
     },
     update: (id, draft) async {
       final r = await update(id, draft);
@@ -307,7 +338,9 @@ PartyAdapter _suppliers(GetIt g) {
     create: (draft) async {
       final r = await create(draft);
       final s = r.valueOrNull;
-      return s == null ? Result.failure(r.failureOrNull!) : Result.success(s.id);
+      return s == null
+          ? Result.failure(r.failureOrNull!)
+          : Result.success(s.id);
     },
     update: (id, draft) async {
       final r = await update(id, draft);

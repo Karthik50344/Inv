@@ -17,8 +17,11 @@ import 'package:inventrix/features/data_exchange/domain/services/spreadsheet_cod
 /// value Excel saved is read and the user is told) and external links are
 /// never followed.
 final class ArchiveSpreadsheetCodec implements SpreadsheetCodec {
-  /// Creates the codec.
-  const ArchiveSpreadsheetCodec();
+  /// Creates the codec; [limits] bound the size of what it reads.
+  const ArchiveSpreadsheetCodec({this.limits = SheetLimits.standard});
+
+  /// Size limits.
+  final SheetLimits limits;
 
   @override
   bool looksLikeZip(Uint8List bytes) =>
@@ -30,14 +33,16 @@ final class ArchiveSpreadsheetCodec implements SpreadsheetCodec {
 
   @override
   Result<Map<String, Uint8List>> readZip(Uint8List bytes) {
-    if (bytes.length > ImportLimits.maxFileBytes) {
-      return const Result.failure(
-        ValidationFailure('The file is too large (limit 10 MB).'),
+    if (bytes.length > limits.maxFileBytes) {
+      return Result.failure(
+        ValidationFailure(
+          'The file is too large (limit ${limits.maxFileBytes ~/ (1024 * 1024)} MB).',
+        ),
       );
     }
     try {
       final archive = ZipDecoder().decodeBytes(bytes, verify: true);
-      if (archive.files.length > ImportLimits.maxArchiveEntries) {
+      if (archive.files.length > limits.maxArchiveEntries) {
         return const Result.failure(
           ValidationFailure('The archive has too many files.'),
         );
@@ -59,7 +64,7 @@ final class ArchiveSpreadsheetCodec implements SpreadsheetCodec {
           );
         }
         total += file.size;
-        if (total > ImportLimits.maxUnzippedBytes) {
+        if (total > limits.maxUnzippedBytes) {
           return const Result.failure(
             ValidationFailure('The archive is too large when unpacked.'),
           );
@@ -114,9 +119,12 @@ final class ArchiveSpreadsheetCodec implements SpreadsheetCodec {
     try {
       String text(String name) => utf8.decode(files[name]!);
       final workbook = utf8.decode(workbookBytes);
-      for (final xml in [workbook, ...files.entries
-          .where((e) => e.key.startsWith('xl/') && e.key.endsWith('.xml'))
-          .map((e) => utf8.decode(e.value))]) {
+      for (final xml in [
+        workbook,
+        ...files.entries
+            .where((e) => e.key.startsWith('xl/') && e.key.endsWith('.xml'))
+            .map((e) => utf8.decode(e.value)),
+      ]) {
         if (xml.contains('<!DOCTYPE') || xml.contains('<!ENTITY')) {
           return const Result.failure(
             ValidationFailure('The workbook contains unsafe XML.'),
@@ -141,7 +149,7 @@ final class ArchiveSpreadsheetCodec implements SpreadsheetCodec {
           : const <String>[];
       final sheets = <TabularData>[];
       for (final m in RegExp(r'<sheet\b[^>]*>').allMatches(workbook)) {
-        if (sheets.length >= ImportLimits.maxSheets) {
+        if (sheets.length >= limits.maxSheets) {
           break;
         }
         final tag = m.group(0)!;
@@ -192,10 +200,9 @@ final class ArchiveSpreadsheetCodec implements SpreadsheetCodec {
       r'<si\b[^>]*>(.*?)</si>',
       dotAll: true,
     ).allMatches(xml)) {
-      final body = si.group(1)!.replaceAll(
-        RegExp(r'<rPh\b[^>]*>.*?</rPh>', dotAll: true),
-        '',
-      );
+      final body = si
+          .group(1)!
+          .replaceAll(RegExp(r'<rPh\b[^>]*>.*?</rPh>', dotAll: true), '');
       final out = StringBuffer();
       for (final t in RegExp(
         r'<t\b[^>]*>(.*?)</t>',
@@ -222,9 +229,9 @@ final class ArchiveSpreadsheetCodec implements SpreadsheetCodec {
       }
       final rowIndex = int.tryParse(_attr(rowMatch.group(1)!, 'r') ?? '');
       final r = (rowIndex ?? (grid.isEmpty ? 1 : grid.keys.last + 2)) - 1;
-      if (r > ImportLimits.maxRows + 1) {
-        return const Result.failure(
-          ValidationFailure('A sheet has more than 5,000 rows.'),
+      if (r > limits.maxRows + 1) {
+        return Result.failure(
+          ValidationFailure('A sheet has more than ${limits.maxRows} rows.'),
         );
       }
       var nextColumn = 0;
@@ -237,9 +244,11 @@ final class ArchiveSpreadsheetCodec implements SpreadsheetCodec {
         final ref = _attr(attrs, 'r');
         final column = ref == null ? nextColumn : _columnIndex(ref);
         nextColumn = column + 1;
-        if (column >= ImportLimits.maxColumns) {
-          return const Result.failure(
-            ValidationFailure('A sheet has more than 60 columns.'),
+        if (column >= limits.maxColumns) {
+          return Result.failure(
+            ValidationFailure(
+              'A sheet has more than ${limits.maxColumns} columns.',
+            ),
           );
         }
         if (inner.contains('<f')) {
@@ -262,9 +271,7 @@ final class ArchiveSpreadsheetCodec implements SpreadsheetCodec {
           switch (type) {
             case 's':
               final i = int.tryParse(raw);
-              value = i != null && i >= 0 && i < shared.length
-                  ? shared[i]
-                  : '';
+              value = i != null && i >= 0 && i < shared.length ? shared[i] : '';
             case 'b':
               value = raw == '1' ? 'true' : 'false';
             case 'e':
@@ -275,9 +282,11 @@ final class ArchiveSpreadsheetCodec implements SpreadsheetCodec {
               value = _number(raw);
           }
         }
-        if (value.length > ImportLimits.maxCellLength) {
-          return const Result.failure(
-            ValidationFailure('A cell is longer than 2,000 characters.'),
+        if (value.length > limits.maxCellLength) {
+          return Result.failure(
+            ValidationFailure(
+              'A cell is longer than ${limits.maxCellLength} characters.',
+            ),
           );
         }
         if (value.isNotEmpty) {
@@ -315,12 +324,7 @@ final class ArchiveSpreadsheetCodec implements SpreadsheetCodec {
       rows.add(line(r));
     }
     return Result.success(
-      TabularData(
-        name: name,
-        headers: headers,
-        rows: rows,
-        warnings: warnings,
-      ),
+      TabularData(name: name, headers: headers, rows: rows, warnings: warnings),
     );
   }
 
@@ -389,7 +393,9 @@ final class ArchiveSpreadsheetCodec implements SpreadsheetCodec {
       ..addFile(_file('[Content_Types].xml', _contentTypes(sheets.length)))
       ..addFile(_file('_rels/.rels', _rootRels))
       ..addFile(_file('xl/workbook.xml', _workbook(names)))
-      ..addFile(_file('xl/_rels/workbook.xml.rels', _workbookRels(sheets.length)))
+      ..addFile(
+        _file('xl/_rels/workbook.xml.rels', _workbookRels(sheets.length)),
+      )
       ..addFile(_file('xl/styles.xml', _styles));
     for (var i = 0; i < sheets.length; i++) {
       archive.addFile(

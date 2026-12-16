@@ -24,6 +24,7 @@ abstract final class RoutePaths {
 
   /// The Import & Export Center and its steps.
   static const String data = '/more/data';
+  static const String dataSimple = '/more/data/simple';
   static const String dataExport = '/more/data/export';
   static const String dataImport = '/more/data/import';
   static const String dataHistory = '/more/data/history';

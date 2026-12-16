@@ -54,10 +54,16 @@ abstract final class CsvCodec {
   }
 
   /// Decodes CSV [bytes] into a table named [name].
-  static Result<TabularData> decode(Uint8List bytes, {required String name}) {
-    if (bytes.length > ImportLimits.maxFileBytes) {
-      return const Result.failure(
-        ValidationFailure('The file is too large (limit 10 MB).'),
+  static Result<TabularData> decode(
+    Uint8List bytes, {
+    required String name,
+    SheetLimits limits = SheetLimits.standard,
+  }) {
+    if (bytes.length > limits.maxFileBytes) {
+      return Result.failure(
+        ValidationFailure(
+          'The file is too large (limit ${limits.maxFileBytes ~/ (1024 * 1024)} MB).',
+        ),
       );
     }
     if (bytes.contains(0)) {
@@ -129,14 +135,16 @@ abstract final class CsvCodec {
         cell.write(ch);
         cellStarted = true;
       }
-      if (cell.length > ImportLimits.maxCellLength) {
-        return const Result.failure(
-          ValidationFailure('A cell is longer than 2,000 characters.'),
+      if (cell.length > limits.maxCellLength) {
+        return Result.failure(
+          ValidationFailure(
+            'A cell is longer than ${limits.maxCellLength} characters.',
+          ),
         );
       }
-      if (records.length > ImportLimits.maxRows + 1) {
-        return const Result.failure(
-          ValidationFailure('The file has more than 5,000 rows.'),
+      if (records.length > limits.maxRows + 1) {
+        return Result.failure(
+          ValidationFailure('The file has more than ${limits.maxRows} rows.'),
         );
       }
     }
