@@ -115,120 +115,124 @@ class _Details extends StatelessWidget {
     ].whereType<String>().join(', ');
     final facts = <(String, String?)>[
       if (!item.isWalkIn) ...[
-      ('Phone', item.phone),
-      ('Email', item.email),
-      ('Address', address.isEmpty ? null : address),
-      ('Tax ID', item.taxId),
-      ('Opening balance', formatter.format(item.openingBalance)),
+        ('Phone', item.phone),
+        ('Email', item.email),
+        ('Address', address.isEmpty ? null : address),
+        ('Tax ID', item.taxId),
+        ('Opening balance', formatter.format(item.openingBalance)),
       ],
     ];
-    return ListView(
-      padding: AppSpacing.page,
-      children: [
-        if (item.isWalkIn) ...[
-          const Align(
-            alignment: Alignment.centerLeft,
-            child: Padding(
-              padding: EdgeInsets.only(bottom: AppSpacing.s12),
-              child: AppBadge(label: 'Built-in'),
-            ),
-          ),
-          AppCard(
-            key: const Key('walk_in_info'),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Counter sales to customers who are not registered go to '
-                  'this account. Each one is paid when it is posted, so no '
-                  'balance builds up.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: tokens.textSecondary,
-                  ),
-                ),
-                SwitchListTile(
-                  key: const Key('walk_in_credit_switch'),
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Allow sales on credit'),
-                  subtitle: const Text(
-                    'Unpaid walk-in sales then stay outstanding on this '
-                    'account.',
-                  ),
-                  value: state.walkInCreditAllowed,
-                  onChanged: (value) => context
-                      .read<CustomerDetailCubit>()
-                      .setWalkInCreditAllowed(allowed: value),
-                ),
-              ],
-            ),
-          ),
-          AppSpacing.gap12,
-        ],
-        if (item.isArchived)
-          const Align(
-            alignment: Alignment.centerLeft,
-            child: Padding(
-              padding: EdgeInsets.only(bottom: AppSpacing.s12),
-              child: AppBadge(label: 'Archived'),
-            ),
-          ),
-        if (facts.isNotEmpty)
-          AppCard(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.s16,
-            vertical: AppSpacing.s4,
-          ),
-          child: Column(
-            children: [
-              for (var i = 0; i < facts.length; i++)
-                Container(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
-                  decoration: BoxDecoration(
-                    border: i == facts.length - 1
-                        ? null
-                        : Border(bottom: BorderSide(color: tokens.divider)),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        facts[i].$1,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: tokens.textSecondary,
-                        ),
-                      ),
-                      AppSpacing.hGap16,
-                      Expanded(
-                        child: Text(
-                          facts[i].$2 ?? '—',
-                          textAlign: TextAlign.end,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ),
-        AppSpacing.gap12,
-        PartyBalanceCard(type: PartyType.customer, partyId: item.id),
-        AppSpacing.gap12,
-        PartyCreditCard(type: PartyType.customer, partyId: item.id),
-        if (item.notes != null) ...[
-          AppSpacing.gap12,
-          AppCard(
-            child: Text(
-              item.notes!,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: tokens.textSecondary,
+    return AppContentWidth(
+      child: ListView(
+        padding: AppSpacing.page,
+        children: [
+          if (item.isWalkIn) ...[
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: EdgeInsets.only(bottom: AppSpacing.s12),
+                child: AppBadge(label: 'Built-in'),
               ),
             ),
-          ),
+            AppCard(
+              key: const Key('walk_in_info'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Counter sales to customers who are not registered go to '
+                    'this account. Each one is paid when it is posted, so no '
+                    'balance builds up.',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: tokens.textSecondary,
+                    ),
+                  ),
+                  SwitchListTile(
+                    key: const Key('walk_in_credit_switch'),
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Allow sales on credit'),
+                    subtitle: const Text(
+                      'Unpaid walk-in sales then stay outstanding on this '
+                      'account.',
+                    ),
+                    value: state.walkInCreditAllowed,
+                    onChanged: (value) => context
+                        .read<CustomerDetailCubit>()
+                        .setWalkInCreditAllowed(allowed: value),
+                  ),
+                ],
+              ),
+            ),
+            AppSpacing.gap12,
+          ],
+          if (item.isArchived)
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: EdgeInsets.only(bottom: AppSpacing.s12),
+                child: AppBadge(label: 'Archived'),
+              ),
+            ),
+          if (facts.isNotEmpty)
+            AppCard(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.s16,
+                vertical: AppSpacing.s4,
+              ),
+              child: Column(
+                children: [
+                  for (var i = 0; i < facts.length; i++)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppSpacing.s12,
+                      ),
+                      decoration: BoxDecoration(
+                        border: i == facts.length - 1
+                            ? null
+                            : Border(bottom: BorderSide(color: tokens.divider)),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            facts[i].$1,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: tokens.textSecondary,
+                            ),
+                          ),
+                          AppSpacing.hGap16,
+                          Expanded(
+                            child: Text(
+                              facts[i].$2 ?? '—',
+                              textAlign: TextAlign.end,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          AppSpacing.gap12,
+          PartyBalanceCard(type: PartyType.customer, partyId: item.id),
+          AppSpacing.gap12,
+          PartyCreditCard(type: PartyType.customer, partyId: item.id),
+          if (item.notes != null) ...[
+            AppSpacing.gap12,
+            AppCard(
+              child: Text(
+                item.notes!,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: tokens.textSecondary,
+                ),
+              ),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

@@ -7,13 +7,11 @@ import 'package:material_ui/material_ui.dart';
 /// disposed only after the dialog route has finished closing (disposing it
 /// right when `showDialog` completes would use it during the exit
 /// animation).
-Future<String?> askVoidReason(
-  BuildContext context, {
-  required String title,
-}) => showDialog<String>(
-  context: context,
-  builder: (_) => _VoidReasonDialog(title: title),
-);
+Future<String?> askVoidReason(BuildContext context, {required String title}) =>
+    showDialog<String>(
+      context: context,
+      builder: (_) => _VoidReasonDialog(title: title),
+    );
 
 class _VoidReasonDialog extends StatefulWidget {
   const _VoidReasonDialog({required this.title});
@@ -41,9 +39,7 @@ class _VoidReasonDialogState extends State<_VoidReasonDialog> {
       controller: _controller,
       autofocus: true,
       maxLines: 2,
-      decoration: const InputDecoration(
-        labelText: 'Reason *',
-      ),
+      decoration: const InputDecoration(labelText: 'Reason *'),
     ),
     actions: [
       TextButton(

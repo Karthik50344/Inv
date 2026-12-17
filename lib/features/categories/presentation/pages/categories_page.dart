@@ -71,21 +71,23 @@ class CategoriesPage extends StatelessWidget {
             icon: const Icon(Icons.add),
             label: const Text('Category'),
           ),
-          body: Column(
-            children: [
-              AppSearchField(
-                hintText: 'Search categories',
-                onChanged: context.read<CategoryCubit>().search,
-              ),
-              SwitchListTile(
-                title: const Text('Show archived'),
-                value: state.includeArchived,
-                onChanged: (value) => context
-                    .read<CategoryCubit>()
-                    .setIncludeArchived(value: value),
-              ),
-              Expanded(child: _body(context, state)),
-            ],
+          body: AppContentWidth(
+            child: Column(
+              children: [
+                AppSearchField(
+                  hintText: 'Search categories',
+                  onChanged: context.read<CategoryCubit>().search,
+                ),
+                SwitchListTile(
+                  title: const Text('Show archived'),
+                  value: state.includeArchived,
+                  onChanged: (value) => context
+                      .read<CategoryCubit>()
+                      .setIncludeArchived(value: value),
+                ),
+                Expanded(child: _body(context, state)),
+              ],
+            ),
           ),
         );
       },

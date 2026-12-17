@@ -21,9 +21,8 @@ class LoadingIndicator extends StatelessWidget {
             AppSpacing.gap16,
             Text(
               message!,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: context.appColors.textSecondary,
-              ),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: context.appColors.textSecondary),
             ),
           ],
         ],

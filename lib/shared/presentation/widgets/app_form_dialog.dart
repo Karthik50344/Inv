@@ -55,7 +55,8 @@ class AppFormDialog extends StatelessWidget {
     return AlertDialog(
       title: Text(title),
       content: SizedBox(
-        width: double.maxFinite,
+        // Clamped by the dialog on narrow screens.
+        width: 480,
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,

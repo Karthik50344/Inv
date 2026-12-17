@@ -64,19 +64,21 @@ class _StockOperationPageState extends State<StockOperationPage> {
         final cubit = context.read<StockOperationCubit>();
         return Scaffold(
           appBar: AppAppBar(title: widget.operation.title),
-          body: switch (state.loadStatus) {
-            FormLoadStatus.loading => const LoadingIndicator(),
-            FormLoadStatus.notFound => const EmptyState(
-              icon: Icons.search_off,
-              title: 'Product not found',
-              message: 'It may have been removed or the link is invalid.',
-            ),
-            FormLoadStatus.failure => ErrorState(
-              message: state.message ?? 'Could not load the form.',
-              onRetry: () => cubit.load(widget.productId, widget.operation),
-            ),
-            FormLoadStatus.ready => _form(context, cubit, state),
-          },
+          body: AppContentWidth(
+            child: switch (state.loadStatus) {
+              FormLoadStatus.loading => const LoadingIndicator(),
+              FormLoadStatus.notFound => const EmptyState(
+                icon: Icons.search_off,
+                title: 'Product not found',
+                message: 'It may have been removed or the link is invalid.',
+              ),
+              FormLoadStatus.failure => ErrorState(
+                message: state.message ?? 'Could not load the form.',
+                onRetry: () => cubit.load(widget.productId, widget.operation),
+              ),
+              FormLoadStatus.ready => _form(context, cubit, state),
+            },
+          ),
         );
       },
     );

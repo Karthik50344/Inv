@@ -3,6 +3,7 @@ import 'package:inventrix/features/data_exchange/domain/entities/dataset_spec.da
 import 'package:inventrix/features/data_exchange/domain/entities/export_models.dart';
 import 'package:inventrix/features/data_exchange/domain/services/dataset_registry.dart';
 import 'package:inventrix/features/data_exchange/presentation/bloc/data_export_cubit.dart';
+import 'package:inventrix/shared/presentation/widgets/app_content_width.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The guided export: datasets, records, columns, format, review.
@@ -27,9 +28,8 @@ class DataExportPage extends StatelessWidget {
       listenWhen: (a, b) =>
           (b.error != null && a.error != b.error) ||
           (b.message != null && a.message != b.message),
-      listener: (context, state) => ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(state.error ?? state.message!))),
+      listener: (context, state) => ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(state.error ?? state.message!))),
       builder: (context, state) {
         final cubit = context.read<DataExportCubit>();
         final last = state.step == ExportStep.review;
@@ -40,40 +40,42 @@ class DataExportPage extends StatelessWidget {
               '${_titles[state.step]}',
             ),
           ),
-          body: Column(
-            children: [
-              if (state.busy) const LinearProgressIndicator(),
-              Expanded(child: _body(context, state, cubit)),
-              SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Row(
-                    children: [
-                      if (state.step != ExportStep.datasets)
-                        OutlinedButton(
-                          key: const Key('export_back'),
-                          onPressed: state.busy ? null : cubit.back,
-                          child: const Text('Back'),
-                        ),
-                      const Spacer(),
-                      if (!last)
-                        FilledButton(
-                          key: const Key('export_next'),
-                          onPressed: state.busy ? null : cubit.next,
-                          child: const Text('Next'),
-                        )
-                      else if (state.result == null)
-                        FilledButton.icon(
-                          key: const Key('export_run'),
-                          onPressed: state.busy ? null : cubit.export,
-                          icon: const Icon(Icons.upload_file_outlined),
-                          label: const Text('Export'),
-                        ),
-                    ],
+          body: AppContentWidth(
+            child: Column(
+              children: [
+                if (state.busy) const LinearProgressIndicator(),
+                Expanded(child: _body(context, state, cubit)),
+                SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        if (state.step != ExportStep.datasets)
+                          OutlinedButton(
+                            key: const Key('export_back'),
+                            onPressed: state.busy ? null : cubit.back,
+                            child: const Text('Back'),
+                          ),
+                        const Spacer(),
+                        if (!last)
+                          FilledButton(
+                            key: const Key('export_next'),
+                            onPressed: state.busy ? null : cubit.next,
+                            child: const Text('Next'),
+                          )
+                        else if (state.result == null)
+                          FilledButton.icon(
+                            key: const Key('export_run'),
+                            onPressed: state.busy ? null : cubit.export,
+                            icon: const Icon(Icons.upload_file_outlined),
+                            label: const Text('Export'),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },
@@ -164,7 +166,11 @@ class DataExportPage extends StatelessWidget {
                 ),
               ),
             Text(
-              'Format: ${state.format == ExportFormat.xlsx ? 'Excel (.xlsx)' : state.selected.length > 1 ? 'CSV files in a ZIP' : 'CSV'}',
+              'Format: ${state.format == ExportFormat.xlsx
+                  ? 'Excel (.xlsx)'
+                  : state.selected.length > 1
+                  ? 'CSV files in a ZIP'
+                  : 'CSV'}',
             ),
             if (file != null) ...[
               const Divider(height: 32),

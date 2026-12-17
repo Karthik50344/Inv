@@ -67,12 +67,13 @@ class AppDataTable extends StatelessWidget {
       padding: EdgeInsets.zero,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final needed = columns.fold<double>(
-            0,
-            (sum, c) => sum + c.minWidth,
-          );
+          final needed = columns.fold<double>(0, (sum, c) => sum + c.minWidth);
           final scrolls = constraints.maxWidth < needed;
-          Widget line(List<Widget> cells, {VoidCallback? onTap, bool head = false}) {
+          Widget line(
+            List<Widget> cells, {
+            VoidCallback? onTap,
+            bool head = false,
+          }) {
             final row = Padding(
               padding: EdgeInsets.symmetric(
                 horizontal: AppSpacing.s16,
@@ -116,9 +117,8 @@ class AppDataTable extends StatelessWidget {
                     child: Center(
                       child: Text(
                         emptyMessage,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: colors.textSecondary,
-                        ),
+                        style: Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(color: colors.textSecondary),
                       ),
                     ),
                   ),

@@ -1,5 +1,6 @@
 import 'package:inventrix/app/theme/app_dimensions.dart';
 import 'package:inventrix/shared/domain/services/party_validation.dart';
+import 'package:inventrix/shared/presentation/widgets/app_form_grid.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Text controllers for a customer/supplier form.
@@ -163,8 +164,9 @@ class PartyFormFields extends StatelessWidget {
       ),
     );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    // Name, address and notes take a whole row.
+    return AppFormGrid(
+      fullWidth: const {0, 3, 9},
       children: [
         field('name', controllers.name, 'Name', required: true),
         field(

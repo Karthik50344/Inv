@@ -32,50 +32,50 @@ class PurchaseDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<PurchaseDetailCubit, PurchaseDetailState>(
-        listenWhen: (previous, current) =>
-            current.message != null &&
-            current.status == DetailStatus.loaded &&
-            current.message != previous.message,
-        listener: (context, state) => showAppMessage(context, state.message!),
-        builder: (context, state) {
-          final cubit = context.read<PurchaseDetailCubit>();
-          final invoice = state.invoice;
-          return Scaffold(
-            appBar: AppAppBar(
-              title: invoice?.displayNumber ?? 'Purchase',
-              actions: [
-                if (invoice != null && invoice.isEditable)
-                  AppIconButton(
-                    key: const Key('edit_purchase'),
-                    tooltip: 'Edit',
-                    icon: Icons.edit_outlined,
-                    onPressed: state.busy
-                        ? null
-                        : () async {
-                            await context.pushNamed(
-                              RouteNames.purchaseEdit,
-                              pathParameters: {'id': invoice.id},
-                            );
-                            await cubit.load(invoice.id);
-                          },
-                  ),
-              ],
+      listenWhen: (previous, current) =>
+          current.message != null &&
+          current.status == DetailStatus.loaded &&
+          current.message != previous.message,
+      listener: (context, state) => showAppMessage(context, state.message!),
+      builder: (context, state) {
+        final cubit = context.read<PurchaseDetailCubit>();
+        final invoice = state.invoice;
+        return Scaffold(
+          appBar: AppAppBar(
+            title: invoice?.displayNumber ?? 'Purchase',
+            actions: [
+              if (invoice != null && invoice.isEditable)
+                AppIconButton(
+                  key: const Key('edit_purchase'),
+                  tooltip: 'Edit',
+                  icon: Icons.edit_outlined,
+                  onPressed: state.busy
+                      ? null
+                      : () async {
+                          await context.pushNamed(
+                            RouteNames.purchaseEdit,
+                            pathParameters: {'id': invoice.id},
+                          );
+                          await cubit.load(invoice.id);
+                        },
+                ),
+            ],
+          ),
+          body: switch (state.status) {
+            DetailStatus.loading => const LoadingIndicator(),
+            DetailStatus.notFound => const EmptyState(
+              icon: Icons.search_off,
+              title: 'Purchase not found',
+              message: 'It may have been removed or the link is invalid.',
             ),
-            body: switch (state.status) {
-              DetailStatus.loading => const LoadingIndicator(),
-              DetailStatus.notFound => const EmptyState(
-                icon: Icons.search_off,
-                title: 'Purchase not found',
-                message: 'It may have been removed or the link is invalid.',
-              ),
-              DetailStatus.failure => ErrorState(
-                message: state.message ?? 'Could not load the purchase.',
-                onRetry: () => cubit.load(purchaseId),
-              ),
-              DetailStatus.loaded => _Details(state: state),
-            },
-          );
-        },
+            DetailStatus.failure => ErrorState(
+              message: state.message ?? 'Could not load the purchase.',
+              onRetry: () => cubit.load(purchaseId),
+            ),
+            DetailStatus.loaded => _Details(state: state),
+          },
+        );
+      },
     );
   }
 }
@@ -114,132 +114,136 @@ class _Details extends StatelessWidget {
         constraints: const BoxConstraints(
           maxWidth: AppDimensions.maxContentWidth,
         ),
-        child: ListView(
-          padding: AppSpacing.page,
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: PurchaseStatusChip(status: invoice.status),
-            ),
-            AppSpacing.gap12,
-            AppCard(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.s16,
-                vertical: AppSpacing.s4,
+        child: AppContentWidth(
+          child: ListView(
+            padding: AppSpacing.page,
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: PurchaseStatusChip(status: invoice.status),
               ),
-              child: Column(
-                children: [
-                  for (var i = 0; i < facts.length; i++)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: AppSpacing.s12,
-                      ),
-                      decoration: BoxDecoration(
-                        border: i == facts.length - 1
-                            ? null
-                            : Border(bottom: BorderSide(color: tokens.divider)),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            facts[i].$1,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: tokens.textSecondary,
-                            ),
-                          ),
-                          AppSpacing.hGap16,
-                          Expanded(
-                            child: Text(
-                              facts[i].$2 ?? '—',
-                              key: facts[i].$3,
-                              textAlign: TextAlign.end,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            if (invoice.notes != null) ...[
               AppSpacing.gap12,
               AppCard(
-                child: Text(
-                  invoice.notes!,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: tokens.textSecondary,
-                  ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.s16,
+                  vertical: AppSpacing.s4,
                 ),
-              ),
-            ],
-            const AppSectionHeader(
-              title: 'Items',
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.s4,
-                AppSpacing.s24,
-                AppSpacing.s4,
-                AppSpacing.s8,
-              ),
-            ),
-            for (final line in invoice.lines)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.s8),
-                child: AppCard(
-                  key: Key('detail_line_${line.lineNo}'),
-                  padding: const EdgeInsets.all(AppSpacing.s12),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
+                child: Column(
+                  children: [
+                    for (var i = 0; i < facts.length; i++)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppSpacing.s12,
+                        ),
+                        decoration: BoxDecoration(
+                          border: i == facts.length - 1
+                              ? null
+                              : Border(
+                                  bottom: BorderSide(color: tokens.divider),
+                                ),
+                        ),
+                        child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '${line.productName} (${line.sku})',
-                              style: theme.textTheme.titleSmall,
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              [
-                                '${line.quantity.toDecimalString()} ${line.unitSymbol} '
-                                    '× ${formatter.format(line.unitPrice)}'
-                                    '${line.priceIncludesTax ? ' (incl. tax)' : ''}',
-                                if (line.discountAmount.isPositive)
-                                  'discount ${formatter.format(line.discountAmount)}',
-                                if (line.taxRateBp > 0)
-                                  '${line.taxName ?? 'Tax'} ${formatter.format(line.tax)}',
-                              ].join(' · '),
-                              style: theme.textTheme.bodySmall?.copyWith(
+                              facts[i].$1,
+                              style: theme.textTheme.bodyMedium?.copyWith(
                                 color: tokens.textSecondary,
+                              ),
+                            ),
+                            AppSpacing.hGap16,
+                            Expanded(
+                              child: Text(
+                                facts[i].$2 ?? '—',
+                                key: facts[i].$3,
+                                textAlign: TextAlign.end,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                           ],
                         ),
                       ),
-                      AppSpacing.hGap8,
-                      AppCurrencyText(line.total),
-                    ],
-                  ),
+                  ],
                 ),
               ),
-            AppSpacing.gap8,
-            PurchaseTotalsCard(totals: invoice.totals),
-            if (invoice.status == DocumentStatus.posted)
-              InvoiceSettlementCard(
-                kind: InvoiceKind.purchase,
-                invoiceId: invoice.id,
+              if (invoice.notes != null) ...[
+                AppSpacing.gap12,
+                AppCard(
+                  child: Text(
+                    invoice.notes!,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: tokens.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+              const AppSectionHeader(
+                title: 'Items',
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.s4,
+                  AppSpacing.s24,
+                  AppSpacing.s4,
+                  AppSpacing.s8,
+                ),
               ),
-            if (invoice.status == DocumentStatus.posted)
-              InvoiceReturnsCard(
-                kind: InvoiceKind.purchase,
-                invoiceId: invoice.id,
-              ),
-            AppSpacing.gap16,
-            ..._actions(context, invoice),
-          ],
+              for (final line in invoice.lines)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+                  child: AppCard(
+                    key: Key('detail_line_${line.lineNo}'),
+                    padding: const EdgeInsets.all(AppSpacing.s12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${line.productName} (${line.sku})',
+                                style: theme.textTheme.titleSmall,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                [
+                                  '${line.quantity.toDecimalString()} ${line.unitSymbol} '
+                                      '× ${formatter.format(line.unitPrice)}'
+                                      '${line.priceIncludesTax ? ' (incl. tax)' : ''}',
+                                  if (line.discountAmount.isPositive)
+                                    'discount ${formatter.format(line.discountAmount)}',
+                                  if (line.taxRateBp > 0)
+                                    '${line.taxName ?? 'Tax'} ${formatter.format(line.tax)}',
+                                ].join(' · '),
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: tokens.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        AppSpacing.hGap8,
+                        AppCurrencyText(line.total),
+                      ],
+                    ),
+                  ),
+                ),
+              AppSpacing.gap8,
+              PurchaseTotalsCard(totals: invoice.totals),
+              if (invoice.status == DocumentStatus.posted)
+                InvoiceSettlementCard(
+                  kind: InvoiceKind.purchase,
+                  invoiceId: invoice.id,
+                ),
+              if (invoice.status == DocumentStatus.posted)
+                InvoiceReturnsCard(
+                  kind: InvoiceKind.purchase,
+                  invoiceId: invoice.id,
+                ),
+              AppSpacing.gap16,
+              ..._actions(context, invoice),
+            ],
+          ),
         ),
       ),
     );

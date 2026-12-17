@@ -138,164 +138,168 @@ class _PurchaseFormPageState extends State<PurchaseFormPage> {
         constraints: const BoxConstraints(
           maxWidth: AppDimensions.maxContentWidth,
         ),
-        child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.s16),
-          children: [
-            if (blocked != null)
+        child: AppContentWidth(
+          maxWidth: 900,
+          child: ListView(
+            padding: const EdgeInsets.all(AppSpacing.s16),
+            children: [
+              if (blocked != null)
+                gap(
+                  AppCard(
+                    tone: AppTone.danger,
+                    child: Text(
+                      blocked,
+                      key: const Key('purchase_blocked'),
+                      style: TextStyle(
+                        color: context.appColors.danger.onContainer,
+                      ),
+                    ),
+                  ),
+                ),
+              const AppSectionHeader(
+                title: 'Supplier and dates',
+                padding: EdgeInsets.only(bottom: AppSpacing.s12),
+              ),
               gap(
-                AppCard(
-                  tone: AppTone.danger,
-                  child: Text(
-                    blocked,
-                    key: const Key('purchase_blocked'),
-                    style: TextStyle(
-                      color: context.appColors.danger.onContainer,
-                    ),
+                DropdownButtonFormField<String>(
+                  key: const Key('purchase_supplier'),
+                  initialValue: state.supplierId,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: 'Supplier *',
+                    errorText: errors['supplierId'],
                   ),
+                  items: [
+                    for (final s in state.suppliers)
+                      DropdownMenuItem(value: s.id, child: Text(s.name)),
+                  ],
+                  onChanged: blocked == null ? cubit.setSupplier : null,
                 ),
               ),
-            const AppSectionHeader(
-              title: 'Supplier and dates',
-              padding: EdgeInsets.only(bottom: AppSpacing.s12),
-            ),
-            gap(
-              DropdownButtonFormField<String>(
-                key: const Key('purchase_supplier'),
-                initialValue: state.supplierId,
-                isExpanded: true,
-                decoration: InputDecoration(
-                  labelText: 'Supplier *',
-                  errorText: errors['supplierId'],
-                ),
-                items: [
-                  for (final s in state.suppliers)
-                    DropdownMenuItem(value: s.id, child: Text(s.name)),
-                ],
-                onChanged: blocked == null ? cubit.setSupplier : null,
-              ),
-            ),
-            gap(
-              Row(
-                children: [
-                  Expanded(
-                    child: _DateField(
-                      fieldKey: const Key('purchase_date'),
-                      label: 'Invoice date *',
-                      value: state.invoiceDate,
-                      error: errors['invoiceDate'],
-                      onTap: blocked != null
-                          ? null
-                          : () => _pickDate(
-                              context,
-                              current: state.invoiceDate,
-                              onPicked: cubit.setInvoiceDate,
-                            ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.s16),
-                  Expanded(
-                    child: _DateField(
-                      fieldKey: const Key('purchase_due_date'),
-                      label: 'Due date',
-                      value: state.dueDate,
-                      error: errors['dueDate'],
-                      onClear: state.dueDate == null || blocked != null
-                          ? null
-                          : () => cubit.setDueDate(null),
-                      onTap: blocked != null
-                          ? null
-                          : () => _pickDate(
-                              context,
-                              current: state.dueDate ?? state.invoiceDate,
-                              onPicked: cubit.setDueDate,
-                            ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            gap(
-              TextField(
-                key: const Key('purchase_reference'),
-                controller: _reference,
-                enabled: blocked == null,
-                decoration: InputDecoration(
-                  labelText: 'Supplier invoice no.',
-                  errorText: errors['supplierReference'],
-                ),
-              ),
-            ),
-            gap(
-              TextField(
-                key: const Key('purchase_notes'),
-                controller: _notes,
-                enabled: blocked == null,
-                maxLines: 2,
-                decoration: InputDecoration(
-                  labelText: 'Notes',
-                  errorText: errors['notes'],
-                ),
-              ),
-            ),
-            AppSectionHeader(
-              title: 'Items',
-              padding: const EdgeInsets.only(
-                top: AppSpacing.s8,
-                bottom: AppSpacing.s8,
-              ),
-              trailing: AppButton(
-                key: const Key('add_line'),
-                label: 'Add item',
-                icon: Icons.add,
-                variant: AppButtonVariant.secondary,
-                size: AppButtonSize.small,
-                onPressed: blocked == null
-                    ? () => _editLine(context, cubit, state)
-                    : null,
-              ),
-            ),
-            if (errors['lines'] != null)
               gap(
-                Text(
-                  errors['lines']!,
-                  key: const Key('lines_error'),
-                  style: TextStyle(color: context.appColors.danger.solid),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _DateField(
+                        fieldKey: const Key('purchase_date'),
+                        label: 'Invoice date *',
+                        value: state.invoiceDate,
+                        error: errors['invoiceDate'],
+                        onTap: blocked != null
+                            ? null
+                            : () => _pickDate(
+                                context,
+                                current: state.invoiceDate,
+                                onPicked: cubit.setInvoiceDate,
+                              ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.s16),
+                    Expanded(
+                      child: _DateField(
+                        fieldKey: const Key('purchase_due_date'),
+                        label: 'Due date',
+                        value: state.dueDate,
+                        error: errors['dueDate'],
+                        onClear: state.dueDate == null || blocked != null
+                            ? null
+                            : () => cubit.setDueDate(null),
+                        onTap: blocked != null
+                            ? null
+                            : () => _pickDate(
+                                context,
+                                current: state.dueDate ?? state.invoiceDate,
+                                onPicked: cubit.setDueDate,
+                              ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            if (state.lines.isEmpty && errors['lines'] == null)
               gap(
-                Text(
-                  'No items yet. Tap "Add item" to choose a product.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: context.appColors.textSecondary,
+                TextField(
+                  key: const Key('purchase_reference'),
+                  controller: _reference,
+                  enabled: blocked == null,
+                  decoration: InputDecoration(
+                    labelText: 'Supplier invoice no.',
+                    errorText: errors['supplierReference'],
                   ),
                 ),
               ),
-            for (var i = 0; i < state.lines.length; i++)
-              _lineCard(context, cubit, state, i, formatter, blocked == null),
-            const SizedBox(height: AppSpacing.s8),
-            if (state.totals != null) PurchaseTotalsCard(totals: state.totals!),
-            const SizedBox(height: AppSpacing.s16),
-            AppButton(
-              key: const Key('save_purchase'),
-              label: 'Save draft',
-              icon: Icons.check,
-              expand: true,
-              loading: saving,
-              onPressed: blocked != null
-                  ? null
-                  : () => cubit.submit(
-                      supplierReference: _reference.text,
-                      notes: _notes.text,
+              gap(
+                TextField(
+                  key: const Key('purchase_notes'),
+                  controller: _notes,
+                  enabled: blocked == null,
+                  maxLines: 2,
+                  decoration: InputDecoration(
+                    labelText: 'Notes',
+                    errorText: errors['notes'],
+                  ),
+                ),
+              ),
+              AppSectionHeader(
+                title: 'Items',
+                padding: const EdgeInsets.only(
+                  top: AppSpacing.s8,
+                  bottom: AppSpacing.s8,
+                ),
+                trailing: AppButton(
+                  key: const Key('add_line'),
+                  label: 'Add item',
+                  icon: Icons.add,
+                  variant: AppButtonVariant.secondary,
+                  size: AppButtonSize.small,
+                  onPressed: blocked == null
+                      ? () => _editLine(context, cubit, state)
+                      : null,
+                ),
+              ),
+              if (errors['lines'] != null)
+                gap(
+                  Text(
+                    errors['lines']!,
+                    key: const Key('lines_error'),
+                    style: TextStyle(color: context.appColors.danger.solid),
+                  ),
+                ),
+              if (state.lines.isEmpty && errors['lines'] == null)
+                gap(
+                  Text(
+                    'No items yet. Tap "Add item" to choose a product.',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: context.appColors.textSecondary,
                     ),
-            ),
-            const SizedBox(height: AppSpacing.s8),
-            Text(
-              'A draft does not change your stock. Post it from the purchase '
-              'screen when the goods are received.',
-              style: theme.textTheme.bodySmall,
-            ),
-          ],
+                  ),
+                ),
+              for (var i = 0; i < state.lines.length; i++)
+                _lineCard(context, cubit, state, i, formatter, blocked == null),
+              const SizedBox(height: AppSpacing.s8),
+              if (state.totals != null)
+                PurchaseTotalsCard(totals: state.totals!),
+              const SizedBox(height: AppSpacing.s16),
+              AppButton(
+                key: const Key('save_purchase'),
+                label: 'Save draft',
+                icon: Icons.check,
+                expand: true,
+                loading: saving,
+                onPressed: blocked != null
+                    ? null
+                    : () => cubit.submit(
+                        supplierReference: _reference.text,
+                        notes: _notes.text,
+                      ),
+              ),
+              const SizedBox(height: AppSpacing.s8),
+              Text(
+                'A draft does not change your stock. Post it from the purchase '
+                'screen when the goods are received.',
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
+          ),
         ),
       ),
     );

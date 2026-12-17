@@ -76,12 +76,14 @@ class AppConfirmationDialog extends StatelessWidget {
       ),
       iconPadding: const EdgeInsets.only(top: 24),
       title: Text(title, textAlign: TextAlign.center),
-      content: Text(
-        message,
-        textAlign: TextAlign.center,
-        style: Theme.of(
-          context,
-        ).textTheme.bodyMedium?.copyWith(color: context.appColors.textSecondary),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 400),
+        child: Text(
+          message,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(color: context.appColors.textSecondary),
+        ),
       ),
       actionsAlignment: MainAxisAlignment.center,
       actionsOverflowButtonSpacing: 8,

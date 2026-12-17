@@ -48,79 +48,80 @@ class ExpenseReportPage extends StatelessWidget {
         final cubit = context.read<ExpenseReportCubit>();
         return Scaffold(
           appBar: const AppAppBar(title: 'Expense report'),
-          body: AppContentWidth(child: Column(
-            children: [
-              SizedBox(
-                height: 52,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.s16,
-                    vertical: AppSpacing.s8,
-                  ),
-                  children: [
-                    for (final period in ExpensePeriod.values)
-                      Padding(
-                        padding: const EdgeInsets.only(right: AppSpacing.s8),
-                        child: AppChip(
-                          key: Key('period_${period.name}'),
-                          label: period.label,
-                          selected: state.period == period,
-                          onSelected: (_) => period == ExpensePeriod.custom
-                              ? _pickRange(context, state)
-                              : cubit.setPeriod(period),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.s16,
-                  AppSpacing.s4,
-                  AppSpacing.s16,
-                  AppSpacing.s8,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      state.from == null || state.to == null
-                          ? ''
-                          : '${formatExpenseDate(state.from!)} – '
-                                '${formatExpenseDate(state.to!)}',
-                      key: const Key('report_range'),
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: context.appColors.textSecondary,
-                      ),
+          body: AppContentWidth(
+            child: Column(
+              children: [
+                SizedBox(
+                  height: 52,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.s16,
+                      vertical: AppSpacing.s8,
                     ),
-                    AppSpacing.gap8,
-                    AppDropdown<String?>(
-                      key: const Key('report_category'),
-                      value: state.categoryId,
-                      hint: 'All categories',
-                      prefixIcon: Icons.category_outlined,
-                      items: [
-                        const AppDropdownItem<String?>(
-                          value: null,
-                          label: 'All categories',
-                        ),
-                        for (final c in state.categories)
-                          AppDropdownItem<String?>(
-                            value: c.id,
-                            label: c.isArchived
-                                ? '${c.name} (archived)'
-                                : c.name,
+                    children: [
+                      for (final period in ExpensePeriod.values)
+                        Padding(
+                          padding: const EdgeInsets.only(right: AppSpacing.s8),
+                          child: AppChip(
+                            key: Key('period_${period.name}'),
+                            label: period.label,
+                            selected: state.period == period,
+                            onSelected: (_) => period == ExpensePeriod.custom
+                                ? _pickRange(context, state)
+                                : cubit.setPeriod(period),
                           ),
-                      ],
-                      onChanged: cubit.setCategory,
-                    ),
-                  ],
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              Expanded(child: _body(context, state)),
-            ],
-          )),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.s16,
+                    AppSpacing.s4,
+                    AppSpacing.s16,
+                    AppSpacing.s8,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        state.from == null || state.to == null
+                            ? ''
+                            : '${formatExpenseDate(state.from!)} – '
+                                  '${formatExpenseDate(state.to!)}',
+                        key: const Key('report_range'),
+                        style: Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(color: context.appColors.textSecondary),
+                      ),
+                      AppSpacing.gap8,
+                      AppDropdown<String?>(
+                        key: const Key('report_category'),
+                        value: state.categoryId,
+                        hint: 'All categories',
+                        prefixIcon: Icons.category_outlined,
+                        items: [
+                          const AppDropdownItem<String?>(
+                            value: null,
+                            label: 'All categories',
+                          ),
+                          for (final c in state.categories)
+                            AppDropdownItem<String?>(
+                              value: c.id,
+                              label: c.isArchived
+                                  ? '${c.name} (archived)'
+                                  : c.name,
+                            ),
+                        ],
+                        onChanged: cubit.setCategory,
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(child: _body(context, state)),
+              ],
+            ),
+          ),
         );
       },
     );
@@ -267,12 +268,7 @@ class _Report extends StatelessWidget {
     );
   }
 
-  Widget _line(
-    BuildContext context,
-    String label,
-    String value, {
-    Key? key,
-  }) {
+  Widget _line(BuildContext context, String label, String value, {Key? key}) {
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),

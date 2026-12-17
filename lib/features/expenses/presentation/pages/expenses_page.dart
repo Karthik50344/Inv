@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/route_names.dart';
@@ -11,6 +12,8 @@ import 'package:inventrix/features/expenses/presentation/widgets/expense_formatt
 import 'package:inventrix/shared/domain/enums/document_status.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:inventrix/shared/presentation/widgets/app_adaptive_table.dart';
+import 'package:inventrix/shared/presentation/widgets/app_shortcut.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Expense history with search and status, category and date filters.
@@ -63,77 +66,84 @@ class ExpensesPage extends StatelessWidget {
       listener: (context, state) => showAppMessage(context, state.message!),
       builder: (context, state) {
         final bloc = context.read<ExpensesBloc>();
-        return Scaffold(
-          appBar: AppAppBar(
-            title: 'Expenses',
-            actions: [
-              AppIconButton(
-                key: const Key('open_expense_report'),
-                tooltip: 'Report',
-                icon: Icons.bar_chart_outlined,
-                onPressed: () => _open(context, RouteNames.expenseReport),
-              ),
-              AppIconButton(
-                key: const Key('open_expense_categories'),
-                tooltip: 'Categories',
-                icon: Icons.category_outlined,
-                onPressed: () => _open(context, RouteNames.expenseCategories),
-              ),
-            ],
-          ),
-          floatingActionButton: FloatingActionButton.extended(
-            key: const Key('add_expense'),
-            onPressed: () => _open(context, RouteNames.expenseNew),
-            icon: const Icon(Icons.add),
-            label: const Text('New expense'),
-          ),
-          body: AppContentWidth(child: Column(
-            children: [
-              AppSearchField(
-                hintText: 'Search description, payee or category',
-                onChanged: (query) => bloc.add(ExpensesSearchChanged(query)),
-              ),
-              _StatusFilters(selected: state.filter.status),
-              _OtherFilters(
-                state: state,
-                onPickRange: () => _pickRange(context, state),
-              ),
-              if (state.postedTotal != null &&
-                  state.status == ViewStatus.loaded)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.s16,
-                    AppSpacing.s4,
-                    AppSpacing.s16,
-                    AppSpacing.s8,
-                  ),
-                  child: AppCard(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.s16,
-                      vertical: AppSpacing.s12,
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Posted total of this list',
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(
-                                color: context.appColors.textSecondary,
-                              ),
-                        ),
-                        Text(
-                          const MoneyFormatter().format(state.postedTotal!),
-                          key: const Key('expenses_posted_total'),
-                          style: context.appText.financialMedium,
-                        ),
-                      ],
-                    ),
-                  ),
+        return AppShortcut(
+          letter: LogicalKeyboardKey.keyN,
+          onInvoke: () => _open(context, RouteNames.expenseNew),
+          child: Scaffold(
+            appBar: AppAppBar(
+              title: 'Expenses',
+              actions: [
+                AppIconButton(
+                  key: const Key('open_expense_report'),
+                  tooltip: 'Report',
+                  icon: Icons.bar_chart_outlined,
+                  onPressed: () => _open(context, RouteNames.expenseReport),
                 ),
-              Expanded(child: _body(context, state)),
-            ],
-          )),
+                AppIconButton(
+                  key: const Key('open_expense_categories'),
+                  tooltip: 'Categories',
+                  icon: Icons.category_outlined,
+                  onPressed: () => _open(context, RouteNames.expenseCategories),
+                ),
+              ],
+            ),
+            floatingActionButton: FloatingActionButton.extended(
+              key: const Key('add_expense'),
+              onPressed: () => _open(context, RouteNames.expenseNew),
+              icon: const Icon(Icons.add),
+              label: const Text('New expense'),
+            ),
+            body: AppContentWidth(
+              child: Column(
+                children: [
+                  AppSearchField(
+                    hintText: 'Search description, payee or category',
+                    onChanged: (query) =>
+                        bloc.add(ExpensesSearchChanged(query)),
+                  ),
+                  _StatusFilters(selected: state.filter.status),
+                  _OtherFilters(
+                    state: state,
+                    onPickRange: () => _pickRange(context, state),
+                  ),
+                  if (state.postedTotal != null &&
+                      state.status == ViewStatus.loaded)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.s16,
+                        AppSpacing.s4,
+                        AppSpacing.s16,
+                        AppSpacing.s8,
+                      ),
+                      child: AppCard(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.s16,
+                          vertical: AppSpacing.s12,
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Posted total of this list',
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(
+                                    color: context.appColors.textSecondary,
+                                  ),
+                            ),
+                            Text(
+                              const MoneyFormatter().format(state.postedTotal!),
+                              key: const Key('expenses_posted_total'),
+                              style: context.appText.financialMedium,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  Expanded(child: _body(context, state)),
+                ],
+              ),
+            ),
+          ),
         );
       },
     );
@@ -173,89 +183,139 @@ class ExpensesPage extends StatelessWidget {
         final tokens = context.appColors;
         final theme = Theme.of(context);
         final brand = AppTone.brand.colors(context);
-        return AppRefreshIndicator(
-          onRefresh: () async => bloc.add(const ExpensesRefreshed()),
-          child: ListView.separated(
-            physics: AppRefreshIndicator.physics,
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.s16,
-              AppSpacing.s4,
-              AppSpacing.s16,
-              96,
-            ),
-            itemCount: state.items.length,
-            separatorBuilder: (_, _) => AppSpacing.gap8,
-            itemBuilder: (context, index) {
-              final item = state.items[index];
-              return AppCard(
-                key: Key('expense_${item.id}'),
-                padding: const EdgeInsets.all(AppSpacing.s12),
-                onTap: () => _open(
-                  context,
-                  RouteNames.expenseDetail,
-                  params: {'id': item.id},
-                ),
-                child: Row(
-                  children: [
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: brand.container,
-                        borderRadius: BorderRadius.circular(AppRadius.small),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(8),
-                        child: Icon(
-                          Icons.receipt_long_outlined,
-                          size: 20,
-                          color: brand.onContainer,
+        return AppAdaptiveTable(
+          columns: const [
+            'Description',
+            'Category',
+            'Payee',
+            'Date',
+            'Number',
+            'Amount',
+            'Status',
+          ],
+          numeric: const {5},
+          count: state.items.length,
+          rowKey: (i) => Key('expense_${state.items[i].id}'),
+          onTap: (i) => _open(
+            context,
+            RouteNames.expenseDetail,
+            params: {'id': state.items[i].id},
+          ),
+          cells: (i) {
+            final x = state.items[i];
+            return [
+              Text(x.description, maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(
+                x.categoryName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                x.payee ?? '—',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                formatExpenseDate(x.expenseDate),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                x.displayNumber,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                formatter.format(x.total),
+                style: context.appText.financialSmall,
+              ),
+              DocumentStatusChip(status: x.status),
+            ];
+          },
+          cards: AppRefreshIndicator(
+            onRefresh: () async => bloc.add(const ExpensesRefreshed()),
+            child: ListView.separated(
+              physics: AppRefreshIndicator.physics,
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s16,
+                AppSpacing.s4,
+                AppSpacing.s16,
+                96,
+              ),
+              itemCount: state.items.length,
+              separatorBuilder: (_, _) => AppSpacing.gap8,
+              itemBuilder: (context, index) {
+                final item = state.items[index];
+                return AppCard(
+                  key: Key('expense_${item.id}'),
+                  padding: const EdgeInsets.all(AppSpacing.s12),
+                  onTap: () => _open(
+                    context,
+                    RouteNames.expenseDetail,
+                    params: {'id': item.id},
+                  ),
+                  child: Row(
+                    children: [
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: brand.container,
+                          borderRadius: BorderRadius.circular(AppRadius.small),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: Icon(
+                            Icons.receipt_long_outlined,
+                            size: 20,
+                            color: brand.onContainer,
+                          ),
                         ),
                       ),
-                    ),
-                    AppSpacing.hGap12,
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      AppSpacing.hGap12,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item.description,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleSmall,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              [
+                                formatExpenseDate(item.expenseDate),
+                                item.categoryName,
+                                if (item.payee != null) item.payee!,
+                                item.displayNumber,
+                              ].join(' · '),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: tokens.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      AppSpacing.hGap8,
+                      Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Text(
-                            item.description,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleSmall,
+                            formatter.format(item.total),
+                            style: context.appText.financialSmall,
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            [
-                              formatExpenseDate(item.expenseDate),
-                              item.categoryName,
-                              if (item.payee != null) item.payee!,
-                              item.displayNumber,
-                            ].join(' · '),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: tokens.textSecondary,
-                            ),
-                          ),
+                          AppSpacing.gap4,
+                          DocumentStatusChip(status: item.status),
                         ],
                       ),
-                    ),
-                    AppSpacing.hGap8,
-                    Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          formatter.format(item.total),
-                          style: context.appText.financialSmall,
-                        ),
-                        AppSpacing.gap4,
-                        DocumentStatusChip(status: item.status),
-                      ],
-                    ),
-                  ],
-                ),
-              );
-            },
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
         );
     }

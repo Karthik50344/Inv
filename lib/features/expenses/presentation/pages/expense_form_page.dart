@@ -154,217 +154,223 @@ class _ExpenseFormPageState extends State<ExpenseFormPage> {
         constraints: const BoxConstraints(
           maxWidth: AppDimensions.maxContentWidth,
         ),
-        child: ListView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: AppSpacing.page,
-          children: [
-            if (blocked != null)
-              gap(
-                AppCard(
-                  tone: AppTone.danger,
-                  child: Text(
-                    blocked,
-                    key: const Key('expense_blocked'),
-                    style: theme.textTheme.bodyMedium,
+        child: AppContentWidth(
+          maxWidth: 900,
+          child: ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: AppSpacing.page,
+            children: [
+              if (blocked != null)
+                gap(
+                  AppCard(
+                    tone: AppTone.danger,
+                    child: Text(
+                      blocked,
+                      key: const Key('expense_blocked'),
+                      style: theme.textTheme.bodyMedium,
+                    ),
                   ),
                 ),
-              ),
-            const AppSectionHeader(
-              title: 'Expense',
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.s4,
-                0,
-                AppSpacing.s4,
-                AppSpacing.s8,
-              ),
-            ),
-            gap(
-              AppTextField(
-                key: const Key('expense_description'),
-                controller: _description,
-                enabled: enabled,
-                label: 'What was it for? *',
-                errorText: errors['description'],
-                textCapitalization: TextCapitalization.sentences,
-              ),
-            ),
-            gap(
-              AppDropdown<String>(
-                key: const Key('expense_category'),
-                label: 'Category *',
-                value: state.categoryId,
-                errorText: errors['categoryId'],
-                items: [
-                  for (final c in state.categories)
-                    AppDropdownItem(value: c.id, label: c.name),
-                ],
-                onChanged: enabled ? cubit.setCategory : null,
-              ),
-            ),
-            gap(
-              AppDatePickerField(
-                key: const Key('expense_date'),
-                label: 'Date *',
-                value: state.expenseDate,
-                first: DateTime(2000),
-                last: DateTime(now.year + 1, 12, 31),
-                errorText: errors['expenseDate'],
-                enabled: enabled,
-                onChanged: cubit.setDate,
-              ),
-            ),
-            const AppSectionHeader(
-              title: 'Amount',
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.s4,
-                AppSpacing.s8,
-                AppSpacing.s4,
-                AppSpacing.s8,
-              ),
-            ),
-            gap(
-              AppTextField(
-                key: const Key('expense_amount'),
-                controller: _amount,
-                enabled: enabled,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                onChanged: cubit.setAmount,
-                label: 'Amount *',
-                prefixText: '${state.currency?.currencyCode ?? ''} ',
-                errorText: errors['amount'],
-              ),
-            ),
-            gap(
-              AppDropdown<String?>(
-                key: const Key('expense_tax'),
-                label: 'Tax',
-                value: state.taxRateId,
-                errorText: errors['taxRateId'],
-                items: [
-                  const AppDropdownItem<String?>(value: null, label: 'No tax'),
-                  for (final t in state.taxRates)
-                    AppDropdownItem<String?>(value: t.id, label: t.name),
-                ],
-                onChanged: enabled ? cubit.setTaxRate : null,
-              ),
-            ),
-            if (taxApplies)
-              gap(
-                SwitchListTile(
-                  key: const Key('expense_includes_tax'),
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Amount includes tax'),
-                  value: state.amountIncludesTax,
-                  onChanged: enabled
-                      ? (value) => cubit.setIncludesTax(value: value)
-                      : null,
+              const AppSectionHeader(
+                title: 'Expense',
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.s4,
+                  0,
+                  AppSpacing.s4,
+                  AppSpacing.s8,
                 ),
               ),
-            if (preview != null)
               gap(
-                AppCard(
-                  child: Column(
-                    children: [
-                      totalRow('Net', formatter.format(preview.net)),
-                      totalRow('Tax', formatter.format(preview.tax)),
-                      AppSpacing.gap8,
-                      Divider(height: 1, color: tokens.divider),
-                      AppSpacing.gap8,
-                      totalRow(
-                        'Total',
-                        formatter.format(preview.total),
-                        strong: true,
-                        key: const Key('expense_total'),
-                      ),
-                    ],
+                AppTextField(
+                  key: const Key('expense_description'),
+                  controller: _description,
+                  enabled: enabled,
+                  label: 'What was it for? *',
+                  errorText: errors['description'],
+                  textCapitalization: TextCapitalization.sentences,
+                ),
+              ),
+              gap(
+                AppDropdown<String>(
+                  key: const Key('expense_category'),
+                  label: 'Category *',
+                  value: state.categoryId,
+                  errorText: errors['categoryId'],
+                  items: [
+                    for (final c in state.categories)
+                      AppDropdownItem(value: c.id, label: c.name),
+                  ],
+                  onChanged: enabled ? cubit.setCategory : null,
+                ),
+              ),
+              gap(
+                AppDatePickerField(
+                  key: const Key('expense_date'),
+                  label: 'Date *',
+                  value: state.expenseDate,
+                  first: DateTime(2000),
+                  last: DateTime(now.year + 1, 12, 31),
+                  errorText: errors['expenseDate'],
+                  enabled: enabled,
+                  onChanged: cubit.setDate,
+                ),
+              ),
+              const AppSectionHeader(
+                title: 'Amount',
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.s4,
+                  AppSpacing.s8,
+                  AppSpacing.s4,
+                  AppSpacing.s8,
+                ),
+              ),
+              gap(
+                AppTextField(
+                  key: const Key('expense_amount'),
+                  controller: _amount,
+                  enabled: enabled,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  onChanged: cubit.setAmount,
+                  label: 'Amount *',
+                  prefixText: '${state.currency?.currencyCode ?? ''} ',
+                  errorText: errors['amount'],
+                ),
+              ),
+              gap(
+                AppDropdown<String?>(
+                  key: const Key('expense_tax'),
+                  label: 'Tax',
+                  value: state.taxRateId,
+                  errorText: errors['taxRateId'],
+                  items: [
+                    const AppDropdownItem<String?>(
+                      value: null,
+                      label: 'No tax',
+                    ),
+                    for (final t in state.taxRates)
+                      AppDropdownItem<String?>(value: t.id, label: t.name),
+                  ],
+                  onChanged: enabled ? cubit.setTaxRate : null,
+                ),
+              ),
+              if (taxApplies)
+                gap(
+                  SwitchListTile(
+                    key: const Key('expense_includes_tax'),
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Amount includes tax'),
+                    value: state.amountIncludesTax,
+                    onChanged: enabled
+                        ? (value) => cubit.setIncludesTax(value: value)
+                        : null,
                   ),
                 ),
+              if (preview != null)
+                gap(
+                  AppCard(
+                    child: Column(
+                      children: [
+                        totalRow('Net', formatter.format(preview.net)),
+                        totalRow('Tax', formatter.format(preview.tax)),
+                        AppSpacing.gap8,
+                        Divider(height: 1, color: tokens.divider),
+                        AppSpacing.gap8,
+                        totalRow(
+                          'Total',
+                          formatter.format(preview.total),
+                          strong: true,
+                          key: const Key('expense_total'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              const AppSectionHeader(
+                title: 'Payment',
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.s4,
+                  AppSpacing.s8,
+                  AppSpacing.s4,
+                  AppSpacing.s8,
+                ),
               ),
-            const AppSectionHeader(
-              title: 'Payment',
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.s4,
-                AppSpacing.s8,
-                AppSpacing.s4,
-                AppSpacing.s8,
+              gap(
+                AppDropdown<String>(
+                  key: const Key('expense_method'),
+                  label: 'Paid with *',
+                  value: state.methodId,
+                  errorText: errors['methodId'],
+                  items: [
+                    for (final m in state.methods)
+                      AppDropdownItem(value: m.id, label: m.name),
+                  ],
+                  onChanged: enabled ? cubit.setMethod : null,
+                ),
               ),
-            ),
-            gap(
-              AppDropdown<String>(
-                key: const Key('expense_method'),
-                label: 'Paid with *',
-                value: state.methodId,
-                errorText: errors['methodId'],
-                items: [
-                  for (final m in state.methods)
-                    AppDropdownItem(value: m.id, label: m.name),
-                ],
-                onChanged: enabled ? cubit.setMethod : null,
+              gap(
+                AppTextField(
+                  key: const Key('expense_payee'),
+                  controller: _payee,
+                  enabled: enabled,
+                  label: 'Paid to',
+                  errorText: errors['payee'],
+                  textCapitalization: TextCapitalization.words,
+                ),
               ),
-            ),
-            gap(
-              AppTextField(
-                key: const Key('expense_payee'),
-                controller: _payee,
-                enabled: enabled,
-                label: 'Paid to',
-                errorText: errors['payee'],
-                textCapitalization: TextCapitalization.words,
+              gap(
+                AppTextField(
+                  key: const Key('expense_reference'),
+                  controller: _reference,
+                  enabled: enabled,
+                  label: 'Receipt or reference no.',
+                  errorText: errors['reference'],
+                ),
               ),
-            ),
-            gap(
-              AppTextField(
-                key: const Key('expense_reference'),
-                controller: _reference,
-                enabled: enabled,
-                label: 'Receipt or reference no.',
-                errorText: errors['reference'],
+              gap(
+                AppTextField(
+                  key: const Key('expense_notes'),
+                  controller: _notes,
+                  enabled: enabled,
+                  minLines: 2,
+                  maxLines: 4,
+                  label: 'Notes',
+                  errorText: errors['notes'],
+                  textCapitalization: TextCapitalization.sentences,
+                ),
               ),
-            ),
-            gap(
-              AppTextField(
-                key: const Key('expense_notes'),
-                controller: _notes,
-                enabled: enabled,
-                minLines: 2,
-                maxLines: 4,
-                label: 'Notes',
-                errorText: errors['notes'],
-                textCapitalization: TextCapitalization.sentences,
+              AppButton(
+                key: const Key('save_and_post_expense'),
+                label: 'Save and post',
+                icon: Icons.check,
+                expand: true,
+                loading: saving,
+                onPressed: (saving || blocked != null)
+                    ? null
+                    : () => _submit(cubit, post: true),
               ),
-            ),
-            AppButton(
-              key: const Key('save_and_post_expense'),
-              label: 'Save and post',
-              icon: Icons.check,
-              expand: true,
-              loading: saving,
-              onPressed: (saving || blocked != null)
-                  ? null
-                  : () => _submit(cubit, post: true),
-            ),
-            AppSpacing.gap8,
-            AppButton(
-              key: const Key('save_expense_draft'),
-              label: 'Save as draft',
-              variant: AppButtonVariant.outlined,
-              expand: true,
-              onPressed: (saving || blocked != null)
-                  ? null
-                  : () => _submit(cubit, post: false),
-            ),
-            AppSpacing.gap12,
-            Text(
-              'Only posted expenses count in reports. A posted expense '
-              'cannot be edited; it can be voided with a reason. You can '
-              'attach receipts after saving.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: tokens.textSecondary,
+              AppSpacing.gap8,
+              AppButton(
+                key: const Key('save_expense_draft'),
+                label: 'Save as draft',
+                variant: AppButtonVariant.outlined,
+                expand: true,
+                onPressed: (saving || blocked != null)
+                    ? null
+                    : () => _submit(cubit, post: false),
               ),
-            ),
-          ],
+              AppSpacing.gap12,
+              Text(
+                'Only posted expenses count in reports. A posted expense '
+                'cannot be edited; it can be voided with a reason. You can '
+                'attach receipts after saving.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: tokens.textSecondary,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -72,23 +72,25 @@ class ExpenseCategoriesPage extends StatelessWidget {
             icon: const Icon(Icons.add),
             label: const Text('Category'),
           ),
-          body: AppContentWidth(child: Column(
-            children: [
-              AppSearchField(
-                hintText: 'Search categories',
-                onChanged: cubit.search,
-              ),
-              SwitchListTile(
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.s20,
+          body: AppContentWidth(
+            child: Column(
+              children: [
+                AppSearchField(
+                  hintText: 'Search categories',
+                  onChanged: cubit.search,
                 ),
-                title: const Text('Show archived'),
-                value: state.includeArchived,
-                onChanged: (value) => cubit.setIncludeArchived(value: value),
-              ),
-              Expanded(child: _body(context, state)),
-            ],
-          )),
+                SwitchListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.s20,
+                  ),
+                  title: const Text('Show archived'),
+                  value: state.includeArchived,
+                  onChanged: (value) => cubit.setIncludeArchived(value: value),
+                ),
+                Expanded(child: _body(context, state)),
+              ],
+            ),
+          ),
         );
       },
     );
@@ -190,8 +192,7 @@ class ExpenseCategoriesPage extends StatelessWidget {
                         ],
                       ),
                     ),
-                    if (category.isArchived)
-                      const AppBadge(label: 'Archived'),
+                    if (category.isArchived) const AppBadge(label: 'Archived'),
                     PopupMenuButton<_Action>(
                       onSelected: (action) =>
                           _onAction(context, action, category),

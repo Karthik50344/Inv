@@ -11,6 +11,7 @@ import 'package:inventrix/features/payments/presentation/bloc/payments_bloc.dart
 import 'package:inventrix/features/purchases/presentation/widgets/date_text.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:inventrix/shared/presentation/widgets/app_adaptive_table.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Payment history: receipts, supplier payments and refunds.
@@ -25,7 +26,11 @@ class PaymentsPage extends StatelessWidget {
     Map<String, String> query = const {},
   }) async {
     final bloc = context.read<PaymentsBloc>();
-    await context.pushNamed(name, pathParameters: params, queryParameters: query);
+    await context.pushNamed(
+      name,
+      pathParameters: params,
+      queryParameters: query,
+    );
     bloc.add(const PaymentsRefreshed());
   }
 
@@ -156,85 +161,139 @@ class PaymentsPage extends StatelessWidget {
       case ViewStatus.loaded:
         final tokens = context.appColors;
         final theme = Theme.of(context);
-        return AppRefreshIndicator(
-          onRefresh: () async => bloc.add(const PaymentsRefreshed()),
-          child: ListView.separated(
-            physics: AppRefreshIndicator.physics,
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.s16,
-              AppSpacing.s4,
-              AppSpacing.s16,
-              96,
-            ),
-            itemCount: state.items.length,
-            separatorBuilder: (_, _) => AppSpacing.gap8,
-            itemBuilder: (context, index) {
-              final item = state.items[index];
-              final sign = item.isMoneyIn ? '+' : '-';
-              final colors = (item.isMoneyIn ? AppTone.success : AppTone.warning)
-                  .colors(context);
-              return AppCard(
-                key: Key('payment_${item.id}'),
-                padding: const EdgeInsets.all(AppSpacing.s12),
-                onTap: () => _open(
-                  context,
-                  RouteNames.paymentDetail,
-                  params: {'id': item.id},
-                ),
-                child: Row(
-                  children: [
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: colors.container,
-                        borderRadius: BorderRadius.circular(AppRadius.small),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(8),
-                        child: Icon(
-                          item.isMoneyIn ? Icons.south_west : Icons.north_east,
-                          size: 20,
-                          color: colors.onContainer,
+        return AppAdaptiveTable(
+          columns: const [
+            'Party',
+            'Number',
+            'Date',
+            'Method',
+            'Reference',
+            'Status',
+            'Amount',
+          ],
+          numeric: const {6},
+          count: state.items.length,
+          rowKey: (i) => Key('payment_${state.items[i].id}'),
+          onTap: (i) => _open(
+            context,
+            RouteNames.paymentDetail,
+            params: {'id': state.items[i].id},
+          ),
+          cells: (i) {
+            final x = state.items[i];
+            return [
+              Text(x.partyName, maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(x.number, maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(
+                formatDocumentDate(x.paymentDate),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(x.methodName, maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(
+                x.reference ?? '—',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                x.isReversed
+                    ? 'Reversed'
+                    : x.isMoneyIn
+                    ? 'Received'
+                    : 'Paid',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                '${x.isMoneyIn ? '+' : '-'} ${const MoneyFormatter().format(x.amount)}',
+                style: context.appText.financialSmall,
+              ),
+            ];
+          },
+          cards: AppRefreshIndicator(
+            onRefresh: () async => bloc.add(const PaymentsRefreshed()),
+            child: ListView.separated(
+              physics: AppRefreshIndicator.physics,
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s16,
+                AppSpacing.s4,
+                AppSpacing.s16,
+                96,
+              ),
+              itemCount: state.items.length,
+              separatorBuilder: (_, _) => AppSpacing.gap8,
+              itemBuilder: (context, index) {
+                final item = state.items[index];
+                final sign = item.isMoneyIn ? '+' : '-';
+                final colors =
+                    (item.isMoneyIn ? AppTone.success : AppTone.warning).colors(
+                      context,
+                    );
+                return AppCard(
+                  key: Key('payment_${item.id}'),
+                  padding: const EdgeInsets.all(AppSpacing.s12),
+                  onTap: () => _open(
+                    context,
+                    RouteNames.paymentDetail,
+                    params: {'id': item.id},
+                  ),
+                  child: Row(
+                    children: [
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: colors.container,
+                          borderRadius: BorderRadius.circular(AppRadius.small),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: Icon(
+                            item.isMoneyIn
+                                ? Icons.south_west
+                                : Icons.north_east,
+                            size: 20,
+                            color: colors.onContainer,
+                          ),
                         ),
                       ),
-                    ),
-                    AppSpacing.hGap12,
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '${item.number} · ${item.partyName}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              decoration: item.isReversed
-                                  ? TextDecoration.lineThrough
-                                  : null,
+                      AppSpacing.hGap12,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${item.number} · ${item.partyName}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                decoration: item.isReversed
+                                    ? TextDecoration.lineThrough
+                                    : null,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${formatDocumentDate(item.paymentDate)} · ${item.methodName}'
-                            '${item.reference == null ? '' : ' · ${item.reference}'}'
-                            '${item.isReversed ? ' · Reversed' : ''}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: tokens.textSecondary,
+                            const SizedBox(height: 2),
+                            Text(
+                              '${formatDocumentDate(item.paymentDate)} · ${item.methodName}'
+                              '${item.reference == null ? '' : ' · ${item.reference}'}'
+                              '${item.isReversed ? ' · Reversed' : ''}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: tokens.textSecondary,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    AppSpacing.hGap8,
-                    Text(
-                      '$sign ${const MoneyFormatter().format(item.amount)}',
-                      style: context.appText.financialSmall,
-                    ),
-                  ],
-                ),
-              );
-            },
+                      AppSpacing.hGap8,
+                      Text(
+                        '$sign ${const MoneyFormatter().format(item.amount)}',
+                        style: context.appText.financialSmall,
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
         );
     }

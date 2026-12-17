@@ -28,9 +28,8 @@ class LocalDataWarningBanner extends StatelessWidget {
             Expanded(
               child: Text(
                 AppConstants.localDataWarning,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyMedium?.copyWith(color: colors.onContainer),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: colors.onContainer),
               ),
             ),
           ],

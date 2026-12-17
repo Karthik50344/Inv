@@ -19,13 +19,17 @@ class ProductTaxPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<ProductTaxCubit, ProductTaxState>(
-      listenWhen: (a, b) => a.messageSerial != b.messageSerial && b.message != null,
+      listenWhen: (a, b) =>
+          a.messageSerial != b.messageSerial && b.message != null,
       listener: (context, state) => showAppMessage(context, state.message!),
       builder: (context, state) {
         return Scaffold(
-          appBar: AppAppBar(title: state.product?.name ?? 'Tax and classification'),
+          appBar: AppAppBar(
+            title: state.product?.name ?? 'Tax and classification',
+          ),
           body: switch (state.status) {
-            ViewStatus.initial || ViewStatus.loading => const LoadingIndicator(),
+            ViewStatus.initial ||
+            ViewStatus.loading => const LoadingIndicator(),
             ViewStatus.failure || ViewStatus.empty => ErrorState(
               message: state.error ?? 'Could not load the product.',
             ),
@@ -57,11 +61,15 @@ class _Content extends StatelessWidget {
             label: 'Category',
             value: product.taxCategoryId,
             items: [
-              const AppDropdownItem<String?>(value: null, label: 'Use the tax profile default'),
+              const AppDropdownItem<String?>(
+                value: null,
+                label: 'Use the tax profile default',
+              ),
               for (final c in state.categories)
                 AppDropdownItem<String?>(
                   value: c.id,
-                  label: '${c.name} (${c.defaultTaxTreatment.label})${c.isActive ? '' : ' - switched off'}',
+                  label:
+                      '${c.name} (${c.defaultTaxTreatment.label})${c.isActive ? '' : ' - switched off'}',
                 ),
             ],
             onChanged: state.busy ? null : cubit.setCategory,
@@ -73,7 +81,10 @@ class _Content extends StatelessWidget {
             items: [
               const AppDropdownItem<String?>(value: null, label: 'None'),
               for (final o in state.overrides)
-                AppDropdownItem<String?>(value: o.id, label: '${o.name}${o.isActive ? '' : ' - switched off'}'),
+                AppDropdownItem<String?>(
+                  value: o.id,
+                  label: '${o.name}${o.isActive ? '' : ' - switched off'}',
+                ),
             ],
             onChanged: state.busy ? null : cubit.setOverride,
           ),
@@ -116,7 +127,10 @@ class _Content extends StatelessWidget {
     );
   }
 
-  Future<void> _openForm(BuildContext context, ProductClassification? existing) {
+  Future<void> _openForm(
+    BuildContext context,
+    ProductClassification? existing,
+  ) {
     final cubit = context.read<ProductTaxCubit>();
     return showModalBottomSheet<void>(
       context: context,
@@ -124,7 +138,10 @@ class _Content extends StatelessWidget {
       showDragHandle: true,
       builder: (_) => BlocProvider.value(
         value: cubit,
-        child: _ClassificationSheet(existing: existing, hasOthers: state.classifications.isNotEmpty),
+        child: _ClassificationSheet(
+          existing: existing,
+          hasOthers: state.classifications.isNotEmpty,
+        ),
       ),
     );
   }
@@ -187,7 +204,8 @@ class _Effective extends StatelessWidget {
               AppBadge(label: treatment.label, tone: tone),
             ],
           ),
-          if (treatment == TaxTreatment.exempt || treatment == TaxTreatment.zeroRated) ...[
+          if (treatment == TaxTreatment.exempt ||
+              treatment == TaxTreatment.zeroRated) ...[
             AppSpacing.gap8,
             Text(
               treatment == TaxTreatment.exempt
@@ -203,7 +221,10 @@ class _Effective extends StatelessWidget {
 }
 
 class _ClassificationTile extends StatelessWidget {
-  const _ClassificationTile({required this.classification, required this.onEdit});
+  const _ClassificationTile({
+    required this.classification,
+    required this.onEdit,
+  });
 
   final ProductClassification classification;
   final VoidCallback onEdit;
@@ -223,9 +244,13 @@ class _ClassificationTile extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Text('${c.system.displayName} ${c.code}', style: theme.textTheme.titleSmall),
+                    Text(
+                      '${c.system.displayName} ${c.code}',
+                      style: theme.textTheme.titleSmall,
+                    ),
                     const SizedBox(width: AppSpacing.s8),
-                    if (c.isPrimary) const AppBadge(label: 'Primary', tone: AppTone.success),
+                    if (c.isPrimary)
+                      const AppBadge(label: 'Primary', tone: AppTone.success),
                   ],
                 ),
                 if (c.description != null) ...[
@@ -250,7 +275,8 @@ class _ClassificationTile extends StatelessWidget {
                   final ok = await showConfirmationDialog(
                     context,
                     title: 'Remove this code?',
-                    message: 'Invoices already posted keep the code they were '
+                    message:
+                        'Invoices already posted keep the code they were '
                         'printed with. Only this product changes.',
                     confirmLabel: 'Remove',
                     destructive: true,
@@ -261,7 +287,11 @@ class _ClassificationTile extends StatelessWidget {
               }
             },
             itemBuilder: (_) => [
-              if (!c.isPrimary) const PopupMenuItem(value: 'primary', child: Text('Make primary')),
+              if (!c.isPrimary)
+                const PopupMenuItem(
+                  value: 'primary',
+                  child: Text('Make primary'),
+                ),
               const PopupMenuItem(value: 'remove', child: Text('Remove')),
             ],
           ),
@@ -283,14 +313,23 @@ class _ClassificationSheet extends StatefulWidget {
 
 class _ClassificationSheetState extends State<_ClassificationSheet> {
   late String _system = widget.existing?.system.code ?? 'hsn';
-  late ClassificationType _type = widget.existing?.type ?? ClassificationType.goods;
+  late ClassificationType _type =
+      widget.existing?.type ?? ClassificationType.goods;
   late bool _primary = widget.existing?.isPrimary ?? !widget.hasOthers;
   late final TextEditingController _custom = TextEditingController(
-    text: widget.existing != null && !widget.existing!.system.isBuiltIn ? widget.existing!.system.code : '',
+    text: widget.existing != null && !widget.existing!.system.isBuiltIn
+        ? widget.existing!.system.code
+        : '',
   );
-  late final TextEditingController _code = TextEditingController(text: widget.existing?.code ?? '');
-  late final TextEditingController _description = TextEditingController(text: widget.existing?.description ?? '');
-  late final TextEditingController _country = TextEditingController(text: widget.existing?.countryCode ?? '');
+  late final TextEditingController _code = TextEditingController(
+    text: widget.existing?.code ?? '',
+  );
+  late final TextEditingController _description = TextEditingController(
+    text: widget.existing?.description ?? '',
+  );
+  late final TextEditingController _country = TextEditingController(
+    text: widget.existing?.countryCode ?? '',
+  );
   Map<String, String> _errors = const {};
   bool _saving = false;
 
@@ -352,7 +391,9 @@ class _ClassificationSheetState extends State<_ClassificationSheet> {
     }
     setState(() {
       _saving = false;
-      _errors = failure is ValidationFailure ? failure.fieldErrors : {'code': failure.message};
+      _errors = failure is ValidationFailure
+          ? failure.fieldErrors
+          : {'code': failure.message};
     });
   }
 
@@ -363,11 +404,21 @@ class _ClassificationSheetState extends State<_ClassificationSheet> {
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.s16, 0, AppSpacing.s16, AppSpacing.s16),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.s16,
+          0,
+          AppSpacing.s16,
+          AppSpacing.s16,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(widget.existing == null ? 'Add classification' : 'Edit classification', style: theme.textTheme.titleMedium),
+            Text(
+              widget.existing == null
+                  ? 'Add classification'
+                  : 'Edit classification',
+              style: theme.textTheme.titleMedium,
+            ),
             AppSpacing.gap12,
             SegmentedButton<String>(
               showSelectedIcon: false,
@@ -382,19 +433,31 @@ class _ClassificationSheetState extends State<_ClassificationSheet> {
             ),
             if (_isCustom) ...[
               AppSpacing.gap12,
-              AppTextField(label: 'System name', hint: 'For example TARIC', controller: _custom, errorText: _errors['system']),
+              AppTextField(
+                label: 'System name',
+                hint: 'For example TARIC',
+                controller: _custom,
+                errorText: _errors['system'],
+              ),
             ],
             AppSpacing.gap12,
             AppTextField(
               label: 'Code',
-              hint: _system == 'sac' ? '6 digits' : _system == 'hsn' ? '2, 4, 6 or 8 digits' : null,
+              hint: _system == 'sac'
+                  ? '6 digits'
+                  : _system == 'hsn'
+                  ? '2, 4, 6 or 8 digits'
+                  : null,
               controller: _code,
               errorText: _errors['code'],
               onChanged: context.read<ProductTaxCubit>().searchSuggestions,
             ),
             if (suggestions.isNotEmpty) ...[
               AppSpacing.gap8,
-              Text('Already used on your products', style: theme.textTheme.labelSmall),
+              Text(
+                'Already used on your products',
+                style: theme.textTheme.labelSmall,
+              ),
               Wrap(
                 spacing: AppSpacing.s8,
                 children: [
@@ -408,7 +471,8 @@ class _ClassificationSheetState extends State<_ClassificationSheet> {
                         }
                         _type = s.type;
                         _code.text = s.code;
-                        if (_description.text.isEmpty && s.description != null) {
+                        if (_description.text.isEmpty &&
+                            s.description != null) {
                           _description.text = s.description!;
                         }
                       }),
@@ -417,18 +481,35 @@ class _ClassificationSheetState extends State<_ClassificationSheet> {
               ),
             ],
             AppSpacing.gap12,
-            AppTextField(label: 'Description (optional)', controller: _description, errorText: _errors['description']),
+            AppTextField(
+              label: 'Description (optional)',
+              controller: _description,
+              errorText: _errors['description'],
+            ),
             AppSpacing.gap12,
             AppDropdown<ClassificationType>(
               label: 'Goods or services',
               value: _type,
-              items: [for (final t in ClassificationType.values) AppDropdownItem(value: t, label: t.label)],
+              items: [
+                for (final t in ClassificationType.values)
+                  AppDropdownItem(value: t, label: t.label),
+              ],
               onChanged: (t) => setState(() => _type = t ?? _type),
             ),
             if (_errors['type'] != null)
-              Text(_errors['type']!, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error)),
+              Text(
+                _errors['type']!,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
+              ),
             AppSpacing.gap12,
-            AppTextField(label: 'Country (optional)', hint: 'IN', controller: _country, errorText: _errors['country']),
+            AppTextField(
+              label: 'Country (optional)',
+              hint: 'IN',
+              controller: _country,
+              errorText: _errors['country'],
+            ),
             if (widget.existing == null && widget.hasOthers)
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -443,7 +524,12 @@ class _ClassificationSheetState extends State<_ClassificationSheet> {
               style: theme.textTheme.bodySmall,
             ),
             AppSpacing.gap12,
-            AppButton(label: 'Save', loading: _saving, expand: true, onPressed: _saving ? null : _save),
+            AppButton(
+              label: 'Save',
+              loading: _saving,
+              expand: true,
+              onPressed: _saving ? null : _save,
+            ),
           ],
         ),
       ),

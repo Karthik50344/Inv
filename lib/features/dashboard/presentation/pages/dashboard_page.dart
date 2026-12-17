@@ -100,8 +100,7 @@ class DashboardPage extends StatelessWidget {
                   key: const Key('dashboard_first_product'),
                   label: 'Add your first product',
                   icon: Icons.add,
-                  onPressed: () =>
-                      _push(context, bloc, RouteNames.productNew),
+                  onPressed: () => _push(context, bloc, RouteNames.productNew),
                 ),
               ),
             ],
@@ -171,429 +170,437 @@ class _Content extends StatelessWidget {
     final outOfStock = s.inventory.outOfStockCount;
     return AppRefreshIndicator(
       onRefresh: () async => bloc.add(const DashboardRefreshed()),
-      child: ListView(
-        physics: AppRefreshIndicator.physics,
-        padding: const EdgeInsets.only(bottom: AppSpacing.s32),
-        children: [
-          if (state.status == ViewStatus.loading)
-            const LinearProgressIndicator(minHeight: 2),
-          if (error != null)
+      child: LayoutBuilder(
+        builder: (context, box) => ListView(
+          physics: AppRefreshIndicator.physics,
+          padding: EdgeInsets.fromLTRB(
+            box.maxWidth > 1280 ? (box.maxWidth - 1280) / 2 : 0,
+            0,
+            box.maxWidth > 1280 ? (box.maxWidth - 1280) / 2 : 0,
+            AppSpacing.s32,
+          ),
+          children: [
+            if (state.status == ViewStatus.loading)
+              const LinearProgressIndicator(minHeight: 2),
+            if (error != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.s16,
+                  AppSpacing.s8,
+                  AppSpacing.s16,
+                  0,
+                ),
+                child: AppCard(
+                  tone: AppTone.danger,
+                  padding: const EdgeInsets.all(AppSpacing.s12),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.error_outline,
+                        color: tokens.danger.onContainer,
+                      ),
+                      AppSpacing.hGap12,
+                      Expanded(
+                        child: Text(
+                          error!,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: tokens.danger.onContainer,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => bloc.add(const DashboardRefreshed()),
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            PeriodChips(
+              selected: state.period,
+              current: s.range,
+              periods: const [
+                ReportPeriod.today,
+                ReportPeriod.thisMonth,
+                ReportPeriod.lastMonth,
+                ReportPeriod.last30Days,
+                ReportPeriod.thisYear,
+                ReportPeriod.custom,
+              ],
+              onChanged: (period, picked) =>
+                  bloc.add(DashboardPeriodChanged(period, range: picked)),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+              child: Text(
+                ReportFormatters.range(s.range.from, s.range.to),
+                key: const Key('dashboard_range'),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: tokens.textSecondary,
+                ),
+              ),
+            ),
+            _QuickActions(bloc: bloc),
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.s16,
-                AppSpacing.s8,
+                AppSpacing.s16,
                 AppSpacing.s16,
                 0,
               ),
-              child: AppCard(
-                tone: AppTone.danger,
-                padding: const EdgeInsets.all(AppSpacing.s12),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.error_outline,
-                      color: tokens.danger.onContainer,
-                    ),
-                    AppSpacing.hGap12,
-                    Expanded(
-                      child: Text(
-                        error!,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: tokens.danger.onContainer,
+              child: _HeroCard(snapshot: s),
+            ),
+            _Section(
+              title: 'This period',
+              children: [
+                AppStatCard(
+                  label: 'Net purchases',
+                  value: _money.format(s.purchases.netAfterReturns),
+                  subtitle: '${s.purchases.count} invoice(s), excl. tax',
+                  icon: Icons.shopping_cart_checkout_outlined,
+                  tone: AppTone.info,
+                ),
+                AppStatCard(
+                  label: 'Expenses',
+                  value: _money.format(s.profit.expenses),
+                  subtitle: '${s.expenses.count} posted, excl. tax',
+                  icon: Icons.receipt_long_outlined,
+                  tone: AppTone.warning,
+                ),
+                AppStatCard(
+                  label: 'Gross profit',
+                  value: _money.format(s.profit.grossProfit),
+                  subtitle: 'Estimate',
+                  icon: Icons.trending_up,
+                  tone: s.profit.grossProfit.isNegative
+                      ? AppTone.danger
+                      : AppTone.success,
+                  valueTone: s.profit.grossProfit.isNegative
+                      ? AppTone.danger
+                      : null,
+                ),
+                AppStatCard(
+                  label: 'Operating result',
+                  value: _money.format(s.profit.operatingResult),
+                  subtitle: 'Estimate',
+                  icon: Icons.account_balance_outlined,
+                  tone: s.profit.operatingResult.isNegative
+                      ? AppTone.danger
+                      : AppTone.success,
+                  valueTone: s.profit.operatingResult.isNegative
+                      ? AppTone.danger
+                      : null,
+                ),
+                AppStatCard(
+                  label: 'Net cash',
+                  value: _money.format(s.cash.net),
+                  subtitle:
+                      'In ${_money.format(s.cash.cashIn)} · '
+                      'out ${_money.format(s.cash.cashOut)}',
+                  icon: Icons.payments_outlined,
+                  tone: s.cash.net.isNegative ? AppTone.danger : AppTone.brand,
+                  valueTone: s.cash.net.isNegative ? AppTone.danger : null,
+                ),
+                AppStatCard(
+                  label: 'Collected from customers',
+                  value: _money.format(s.cash.customerPayments),
+                  subtitle: 'Payments received this period',
+                  icon: Icons.south_west,
+                  tone: AppTone.success,
+                ),
+                AppStatCard(
+                  label: 'Paid to suppliers',
+                  value: _money.format(s.cash.supplierPayments),
+                  subtitle: 'Payments made this period',
+                  icon: Icons.north_east,
+                  tone: AppTone.warning,
+                ),
+                AppStatCard(
+                  label: 'Gross margin',
+                  value: s.profit.grossMarginBasisPoints == null
+                      ? '–'
+                      : ReportFormatters.percent(
+                          s.profit.grossMarginBasisPoints!,
                         ),
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () => bloc.add(const DashboardRefreshed()),
-                      child: const Text('Retry'),
-                    ),
-                  ],
+                  subtitle: 'Of net sales',
+                  icon: Icons.percent,
+                  tone: (s.profit.grossMarginBasisPoints ?? 0) < 0
+                      ? AppTone.danger
+                      : AppTone.brand,
+                  valueTone: (s.profit.grossMarginBasisPoints ?? 0) < 0
+                      ? AppTone.danger
+                      : null,
                 ),
-              ),
-            ),
-          PeriodChips(
-            selected: state.period,
-            current: s.range,
-            periods: const [
-              ReportPeriod.today,
-              ReportPeriod.thisMonth,
-              ReportPeriod.lastMonth,
-              ReportPeriod.last30Days,
-              ReportPeriod.thisYear,
-              ReportPeriod.custom,
-            ],
-            onChanged: (period, picked) =>
-                bloc.add(DashboardPeriodChanged(period, range: picked)),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
-            child: Text(
-              ReportFormatters.range(s.range.from, s.range.to),
-              key: const Key('dashboard_range'),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: tokens.textSecondary,
-              ),
-            ),
-          ),
-          _QuickActions(bloc: bloc),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.s16,
-              AppSpacing.s16,
-              AppSpacing.s16,
-              0,
-            ),
-            child: _HeroCard(snapshot: s),
-          ),
-          _Section(
-            title: 'This period',
-            children: [
-              AppStatCard(
-                label: 'Net purchases',
-                value: _money.format(s.purchases.netAfterReturns),
-                subtitle: '${s.purchases.count} invoice(s), excl. tax',
-                icon: Icons.shopping_cart_checkout_outlined,
-                tone: AppTone.info,
-              ),
-              AppStatCard(
-                label: 'Expenses',
-                value: _money.format(s.profit.expenses),
-                subtitle: '${s.expenses.count} posted, excl. tax',
-                icon: Icons.receipt_long_outlined,
-                tone: AppTone.warning,
-              ),
-              AppStatCard(
-                label: 'Gross profit',
-                value: _money.format(s.profit.grossProfit),
-                subtitle: 'Estimate',
-                icon: Icons.trending_up,
-                tone: s.profit.grossProfit.isNegative
-                    ? AppTone.danger
-                    : AppTone.success,
-                valueTone: s.profit.grossProfit.isNegative
-                    ? AppTone.danger
-                    : null,
-              ),
-              AppStatCard(
-                label: 'Operating result',
-                value: _money.format(s.profit.operatingResult),
-                subtitle: 'Estimate',
-                icon: Icons.account_balance_outlined,
-                tone: s.profit.operatingResult.isNegative
-                    ? AppTone.danger
-                    : AppTone.success,
-                valueTone: s.profit.operatingResult.isNegative
-                    ? AppTone.danger
-                    : null,
-              ),
-              AppStatCard(
-                label: 'Net cash',
-                value: _money.format(s.cash.net),
-                subtitle:
-                    'In ${_money.format(s.cash.cashIn)} · '
-                    'out ${_money.format(s.cash.cashOut)}',
-                icon: Icons.payments_outlined,
-                tone: s.cash.net.isNegative ? AppTone.danger : AppTone.brand,
-                valueTone: s.cash.net.isNegative ? AppTone.danger : null,
-              ),
-              AppStatCard(
-                label: 'Collected from customers',
-                value: _money.format(s.cash.customerPayments),
-                subtitle: 'Payments received this period',
-                icon: Icons.south_west,
-                tone: AppTone.success,
-              ),
-              AppStatCard(
-                label: 'Paid to suppliers',
-                value: _money.format(s.cash.supplierPayments),
-                subtitle: 'Payments made this period',
-                icon: Icons.north_east,
-                tone: AppTone.warning,
-              ),
-              AppStatCard(
-                label: 'Gross margin',
-                value: s.profit.grossMarginBasisPoints == null
-                    ? '–'
-                    : ReportFormatters.percent(
-                        s.profit.grossMarginBasisPoints!,
-                      ),
-                subtitle: 'Of net sales',
-                icon: Icons.percent,
-                tone: (s.profit.grossMarginBasisPoints ?? 0) < 0
-                    ? AppTone.danger
-                    : AppTone.brand,
-                valueTone: (s.profit.grossMarginBasisPoints ?? 0) < 0
-                    ? AppTone.danger
-                    : null,
-              ),
-              AppStatCard(
-                label: 'Average sale',
-                value: s.averageSale == null ? '–' : _money.format(s.averageSale!),
-                subtitle: 'Per invoice, excl. tax',
-                icon: Icons.receipt_outlined,
-                tone: AppTone.neutral,
-              ),
-              AppStatCard(
-                label: 'Sales returns',
-                value: _money.format(s.sales.returnsNet),
-                subtitle: '${s.sales.returnsCount} return(s), excl. tax',
-                icon: Icons.assignment_return_outlined,
-                tone: AppTone.neutral,
-              ),
-              AppStatCard(
-                label: 'Tax collected',
-                value: _money.format(s.taxCollected),
-                subtitle: 'On sales, after returns',
-                icon: Icons.account_balance_wallet_outlined,
-                tone: AppTone.neutral,
-              ),
-            ],
-          ),
-          _Section(
-            title: 'Right now',
-            children: [
-              AppStatCard(
-                label: 'Inventory value',
-                value: _money.format(s.inventory.totalValue),
-                icon: Icons.inventory_2_outlined,
-                onTap: () => _openReport(context, 'inventory'),
-              ),
-              AppStatCard(
-                label: 'Low stock',
-                value: '$lowStock',
-                subtitle: 'products',
-                icon: Icons.warning_amber_rounded,
-                tone: lowStock > 0 ? AppTone.warning : AppTone.success,
-                valueTone: lowStock > 0 ? AppTone.warning : null,
-                onTap: () => _openReport(context, 'low-stock'),
-              ),
-              AppStatCard(
-                label: 'Out of stock',
-                value: '$outOfStock',
-                subtitle: 'products',
-                icon: Icons.remove_shopping_cart_outlined,
-                tone: outOfStock > 0 ? AppTone.danger : AppTone.success,
-                valueTone: outOfStock > 0 ? AppTone.danger : null,
-                onTap: () => _openReport(context, 'low-stock'),
-              ),
-              AppStatCard(
-                label: 'Customers owe',
-                value: _money.format(s.receivable),
-                subtitle: _duesSubtitle(s.customerDues),
-                icon: Icons.south_west,
-                tone: AppTone.success,
-                onTap: () => _openReport(context, 'customer-outstanding'),
-              ),
-              AppStatCard(
-                label: 'Overdue from customers',
-                value: _money.format(s.customerDues.overdue),
-                subtitle: '${s.customerDues.overdueInvoiceCount} invoice(s)',
-                icon: Icons.schedule,
-                tone: s.customerDues.overdue.isPositive
-                    ? AppTone.danger
-                    : AppTone.neutral,
-                valueTone: s.customerDues.overdue.isPositive
-                    ? AppTone.danger
-                    : null,
-                onTap: () => _openReport(context, 'customer-outstanding'),
-              ),
-              AppStatCard(
-                label: 'You owe suppliers',
-                value: _money.format(s.payable),
-                subtitle: _duesSubtitle(s.supplierDues),
-                icon: Icons.north_east,
-                tone: AppTone.warning,
-                onTap: () => _openReport(context, 'supplier-outstanding'),
-              ),
-              AppStatCard(
-                label: 'Overdue to suppliers',
-                value: _money.format(s.supplierDues.overdue),
-                subtitle: '${s.supplierDues.overdueInvoiceCount} invoice(s)',
-                icon: Icons.schedule,
-                tone: s.supplierDues.overdue.isPositive
-                    ? AppTone.danger
-                    : AppTone.neutral,
-                valueTone: s.supplierDues.overdue.isPositive
-                    ? AppTone.danger
-                    : null,
-                onTap: () => _openReport(context, 'supplier-outstanding'),
-              ),
-              AppStatCard(
-                key: const Key('dashboard_pending'),
-                label: 'Pending documents',
-                value: '${s.pending.total}',
-                subtitle:
-                    '${s.pending.sales} sale(s) · '
-                    '${s.pending.purchases} purchase(s) not posted',
-                icon: Icons.pending_actions_outlined,
-                tone: s.pending.isEmpty ? AppTone.success : AppTone.info,
-              ),
-            ],
-          ),
-          const DashboardCreditSection(),
-          const AppSectionHeader(title: 'Insights'),
-          ChartCard(
-            title: s.chart.title,
-            child: s.chart.isFlat
-                ? const NoChartData()
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: AppSpacing.s16,
-                        runSpacing: AppSpacing.s4,
-                        children: TrendBarChart.legend(context, s.chart),
-                      ),
-                      AppSpacing.gap12,
-                      TrendBarChart(chart: s.chart),
-                    ],
-                  ),
-          ),
-          ChartCard(
-            title: 'Sales trend',
-            subtitle: 'Running total of net sales',
-            child: s.trendChart.isFlat
-                ? const NoChartData()
-                : TrendLineChart(chart: s.trendChart),
-          ),
-          ChartCard(
-            title: 'Where the money went',
-            subtitle: 'Estimate, excluding tax',
-            child: RankedBars(
-              bars: [
-                RankedBar(
-                  'Net sales',
-                  s.profit.netSales.minorUnits,
-                  _money.format(s.profit.netSales),
+                AppStatCard(
+                  label: 'Average sale',
+                  value: s.averageSale == null
+                      ? '–'
+                      : _money.format(s.averageSale!),
+                  subtitle: 'Per invoice, excl. tax',
+                  icon: Icons.receipt_outlined,
+                  tone: AppTone.neutral,
                 ),
-                RankedBar(
-                  'Cost of goods sold',
-                  s.profit.costOfGoodsSold.minorUnits,
-                  _money.format(s.profit.costOfGoodsSold),
+                AppStatCard(
+                  label: 'Sales returns',
+                  value: _money.format(s.sales.returnsNet),
+                  subtitle: '${s.sales.returnsCount} return(s), excl. tax',
+                  icon: Icons.assignment_return_outlined,
+                  tone: AppTone.neutral,
                 ),
-                RankedBar(
-                  'Operating expenses',
-                  s.profit.expenses.minorUnits,
-                  _money.format(s.profit.expenses),
-                ),
-                RankedBar(
-                  'Operating result',
-                  s.profit.operatingResult.minorUnits,
-                  _money.format(s.profit.operatingResult),
+                AppStatCard(
+                  label: 'Tax collected',
+                  value: _money.format(s.taxCollected),
+                  subtitle: 'On sales, after returns',
+                  icon: Icons.account_balance_wallet_outlined,
+                  tone: AppTone.neutral,
                 ),
               ],
             ),
-          ),
-          ChartCard(
-            title: 'Expenses by category',
-            subtitle: 'Posted expenses, excluding tax',
-            child: DonutChart(
-              centerText: _money.format(s.expenses.net),
-              centerLabel: 'total',
-              slices: [
-                for (final c in s.expenses.byCategory)
-                  DonutSlice(
-                    c.categoryName,
-                    c.net.minorUnits,
-                    _money.format(c.net),
-                  ),
+            _Section(
+              title: 'Right now',
+              children: [
+                AppStatCard(
+                  label: 'Inventory value',
+                  value: _money.format(s.inventory.totalValue),
+                  icon: Icons.inventory_2_outlined,
+                  onTap: () => _openReport(context, 'inventory'),
+                ),
+                AppStatCard(
+                  label: 'Low stock',
+                  value: '$lowStock',
+                  subtitle: 'products',
+                  icon: Icons.warning_amber_rounded,
+                  tone: lowStock > 0 ? AppTone.warning : AppTone.success,
+                  valueTone: lowStock > 0 ? AppTone.warning : null,
+                  onTap: () => _openReport(context, 'low-stock'),
+                ),
+                AppStatCard(
+                  label: 'Out of stock',
+                  value: '$outOfStock',
+                  subtitle: 'products',
+                  icon: Icons.remove_shopping_cart_outlined,
+                  tone: outOfStock > 0 ? AppTone.danger : AppTone.success,
+                  valueTone: outOfStock > 0 ? AppTone.danger : null,
+                  onTap: () => _openReport(context, 'low-stock'),
+                ),
+                AppStatCard(
+                  label: 'Customers owe',
+                  value: _money.format(s.receivable),
+                  subtitle: _duesSubtitle(s.customerDues),
+                  icon: Icons.south_west,
+                  tone: AppTone.success,
+                  onTap: () => _openReport(context, 'customer-outstanding'),
+                ),
+                AppStatCard(
+                  label: 'Overdue from customers',
+                  value: _money.format(s.customerDues.overdue),
+                  subtitle: '${s.customerDues.overdueInvoiceCount} invoice(s)',
+                  icon: Icons.schedule,
+                  tone: s.customerDues.overdue.isPositive
+                      ? AppTone.danger
+                      : AppTone.neutral,
+                  valueTone: s.customerDues.overdue.isPositive
+                      ? AppTone.danger
+                      : null,
+                  onTap: () => _openReport(context, 'customer-outstanding'),
+                ),
+                AppStatCard(
+                  label: 'You owe suppliers',
+                  value: _money.format(s.payable),
+                  subtitle: _duesSubtitle(s.supplierDues),
+                  icon: Icons.north_east,
+                  tone: AppTone.warning,
+                  onTap: () => _openReport(context, 'supplier-outstanding'),
+                ),
+                AppStatCard(
+                  label: 'Overdue to suppliers',
+                  value: _money.format(s.supplierDues.overdue),
+                  subtitle: '${s.supplierDues.overdueInvoiceCount} invoice(s)',
+                  icon: Icons.schedule,
+                  tone: s.supplierDues.overdue.isPositive
+                      ? AppTone.danger
+                      : AppTone.neutral,
+                  valueTone: s.supplierDues.overdue.isPositive
+                      ? AppTone.danger
+                      : null,
+                  onTap: () => _openReport(context, 'supplier-outstanding'),
+                ),
+                AppStatCard(
+                  key: const Key('dashboard_pending'),
+                  label: 'Pending documents',
+                  value: '${s.pending.total}',
+                  subtitle:
+                      '${s.pending.sales} sale(s) · '
+                      '${s.pending.purchases} purchase(s) not posted',
+                  icon: Icons.pending_actions_outlined,
+                  tone: s.pending.isEmpty ? AppTone.success : AppTone.info,
+                ),
               ],
             ),
-          ),
-          ChartCard(
-            title: 'Top products',
-            subtitle: 'By net revenue, excluding tax',
-            child: RankedBars(
-              bars: [
-                for (final p in s.topProducts)
+            const DashboardCreditSection(),
+            const AppSectionHeader(title: 'Insights'),
+            ChartCard(
+              title: s.chart.title,
+              child: s.chart.isFlat
+                  ? const NoChartData()
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          spacing: AppSpacing.s16,
+                          runSpacing: AppSpacing.s4,
+                          children: TrendBarChart.legend(context, s.chart),
+                        ),
+                        AppSpacing.gap12,
+                        TrendBarChart(chart: s.chart),
+                      ],
+                    ),
+            ),
+            ChartCard(
+              title: 'Sales trend',
+              subtitle: 'Running total of net sales',
+              child: s.trendChart.isFlat
+                  ? const NoChartData()
+                  : TrendLineChart(chart: s.trendChart),
+            ),
+            ChartCard(
+              title: 'Where the money went',
+              subtitle: 'Estimate, excluding tax',
+              child: RankedBars(
+                bars: [
                   RankedBar(
-                    p.name,
-                    p.netRevenue.minorUnits,
-                    _money.format(p.netRevenue),
+                    'Net sales',
+                    s.profit.netSales.minorUnits,
+                    _money.format(s.profit.netSales),
                   ),
-              ],
+                  RankedBar(
+                    'Cost of goods sold',
+                    s.profit.costOfGoodsSold.minorUnits,
+                    _money.format(s.profit.costOfGoodsSold),
+                  ),
+                  RankedBar(
+                    'Operating expenses',
+                    s.profit.expenses.minorUnits,
+                    _money.format(s.profit.expenses),
+                  ),
+                  RankedBar(
+                    'Operating result',
+                    s.profit.operatingResult.minorUnits,
+                    _money.format(s.profit.operatingResult),
+                  ),
+                ],
+              ),
             ),
-          ),
-          ChartCard(
-            title: 'Stock health',
-            subtitle: 'Products as of now',
-            child: DonutChart(
-              centerText:
-                  '${s.healthyStockCount + lowStock + outOfStock}',
-              centerLabel: 'products',
-              colors: [
-                tokens.success.solid,
-                tokens.warning.solid,
-                tokens.danger.solid,
-              ],
-              slices: [
-                DonutSlice(
-                  'Healthy',
-                  s.healthyStockCount,
-                  '${s.healthyStockCount}',
-                ),
-                DonutSlice('Low', lowStock, '$lowStock'),
-                DonutSlice('Out of stock', outOfStock, '$outOfStock'),
-              ],
+            ChartCard(
+              title: 'Expenses by category',
+              subtitle: 'Posted expenses, excluding tax',
+              child: DonutChart(
+                centerText: _money.format(s.expenses.net),
+                centerLabel: 'total',
+                slices: [
+                  for (final c in s.expenses.byCategory)
+                    DonutSlice(
+                      c.categoryName,
+                      c.net.minorUnits,
+                      _money.format(c.net),
+                    ),
+                ],
+              ),
             ),
-          ),
-          ChartCard(
-            title: 'Cash and balances',
-            subtitle: 'Cash moved this period, balances as of now',
-            child: RankedBars(
-              bars: [
-                RankedBar(
-                  'Cash received',
-                  s.cash.cashIn.minorUnits,
-                  _money.format(s.cash.cashIn),
-                ),
-                RankedBar(
-                  'Cash paid out',
-                  s.cash.cashOut.minorUnits,
-                  _money.format(s.cash.cashOut),
-                ),
-                RankedBar(
-                  'Customers owe',
-                  s.receivable.minorUnits,
-                  _money.format(s.receivable),
-                ),
-                RankedBar(
-                  'You owe suppliers',
-                  s.payable.minorUnits,
-                  _money.format(s.payable),
-                ),
-              ],
+            ChartCard(
+              title: 'Top products',
+              subtitle: 'By net revenue, excluding tax',
+              child: RankedBars(
+                bars: [
+                  for (final p in s.topProducts)
+                    RankedBar(
+                      p.name,
+                      p.netRevenue.minorUnits,
+                      _money.format(p.netRevenue),
+                    ),
+                ],
+              ),
             ),
-          ),
-          _Recent(
-            title: 'Recent sales',
-            icon: Icons.point_of_sale_outlined,
-            rows: s.recentSales,
-            onViewAll: () => context.goNamed(RouteNames.sales),
-          ),
-          _Recent(
-            title: 'Recent purchases',
-            icon: Icons.shopping_bag_outlined,
-            rows: s.recentPurchases,
-            onViewAll: () => context.pushNamed(RouteNames.purchases),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.s16,
-              AppSpacing.s24,
-              AppSpacing.s16,
-              0,
+            ChartCard(
+              title: 'Stock health',
+              subtitle: 'Products as of now',
+              child: DonutChart(
+                centerText: '${s.healthyStockCount + lowStock + outOfStock}',
+                centerLabel: 'products',
+                colors: [
+                  tokens.success.solid,
+                  tokens.warning.solid,
+                  tokens.danger.solid,
+                ],
+                slices: [
+                  DonutSlice(
+                    'Healthy',
+                    s.healthyStockCount,
+                    '${s.healthyStockCount}',
+                  ),
+                  DonutSlice('Low', lowStock, '$lowStock'),
+                  DonutSlice('Out of stock', outOfStock, '$outOfStock'),
+                ],
+              ),
             ),
-            child: AppButton(
-              key: const Key('dashboard_reports'),
-              label: 'All reports',
-              icon: Icons.bar_chart_outlined,
-              variant: AppButtonVariant.outlined,
-              expand: true,
-              onPressed: () => context.pushNamed(RouteNames.reports),
+            ChartCard(
+              title: 'Cash and balances',
+              subtitle: 'Cash moved this period, balances as of now',
+              child: RankedBars(
+                bars: [
+                  RankedBar(
+                    'Cash received',
+                    s.cash.cashIn.minorUnits,
+                    _money.format(s.cash.cashIn),
+                  ),
+                  RankedBar(
+                    'Cash paid out',
+                    s.cash.cashOut.minorUnits,
+                    _money.format(s.cash.cashOut),
+                  ),
+                  RankedBar(
+                    'Customers owe',
+                    s.receivable.minorUnits,
+                    _money.format(s.receivable),
+                  ),
+                  RankedBar(
+                    'You owe suppliers',
+                    s.payable.minorUnits,
+                    _money.format(s.payable),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+            _Recent(
+              title: 'Recent sales',
+              icon: Icons.point_of_sale_outlined,
+              rows: s.recentSales,
+              onViewAll: () => context.goNamed(RouteNames.sales),
+            ),
+            _Recent(
+              title: 'Recent purchases',
+              icon: Icons.shopping_bag_outlined,
+              rows: s.recentPurchases,
+              onViewAll: () => context.pushNamed(RouteNames.purchases),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s16,
+                AppSpacing.s24,
+                AppSpacing.s16,
+                0,
+              ),
+              child: AppButton(
+                key: const Key('dashboard_reports'),
+                label: 'All reports',
+                icon: Icons.bar_chart_outlined,
+                variant: AppButtonVariant.outlined,
+                expand: true,
+                onPressed: () => context.pushNamed(RouteNames.reports),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -785,7 +792,11 @@ class _Section extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final columns = constraints.maxWidth >= 600 ? 3 : 2;
+              final columns = constraints.maxWidth >= 1100
+                  ? 4
+                  : constraints.maxWidth >= 600
+                  ? 3
+                  : 2;
               const gap = AppSpacing.s12;
               final width =
                   (constraints.maxWidth - gap * (columns - 1)) / columns;
@@ -873,8 +884,7 @@ class _Recent extends StatelessWidget {
                               AppSpacing.hGap12,
                               Expanded(
                                 child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
                                       '${rows[i].number} · ${rows[i].partyName}',

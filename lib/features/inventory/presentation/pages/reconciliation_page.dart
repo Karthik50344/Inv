@@ -26,31 +26,33 @@ class ReconciliationPage extends StatelessWidget {
         final report = state.report;
         return Scaffold(
           appBar: const AppAppBar(title: 'Reconcile stock'),
-          body: ListView(
-            padding: const EdgeInsets.all(AppSpacing.s16),
-            children: [
-              const AppCard(
-                tone: AppTone.info,
-                child: Text(
-                  'The stock ledger is the source of truth. This check '
-                  'compares every product balance with the sum of its '
-                  'ledger entries.',
+          body: AppContentWidth(
+            child: ListView(
+              padding: const EdgeInsets.all(AppSpacing.s16),
+              children: [
+                const AppCard(
+                  tone: AppTone.info,
+                  child: Text(
+                    'The stock ledger is the source of truth. This check '
+                    'compares every product balance with the sum of its '
+                    'ledger entries.',
+                  ),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.s16),
-              AppButton(
-                key: const Key('run_reconciliation'),
-                label: 'Check balances',
-                icon: Icons.fact_check_outlined,
-                expand: true,
-                loading: busy,
-                onPressed: cubit.run,
-              ),
-              const SizedBox(height: AppSpacing.s16),
-              if (busy) const SizedBox(height: 80, child: LoadingIndicator()),
-              if (!busy && report != null)
-                ..._result(context, cubit, state, report),
-            ],
+                const SizedBox(height: AppSpacing.s16),
+                AppButton(
+                  key: const Key('run_reconciliation'),
+                  label: 'Check balances',
+                  icon: Icons.fact_check_outlined,
+                  expand: true,
+                  loading: busy,
+                  onPressed: cubit.run,
+                ),
+                const SizedBox(height: AppSpacing.s16),
+                if (busy) const SizedBox(height: 80, child: LoadingIndicator()),
+                if (!busy && report != null)
+                  ..._result(context, cubit, state, report),
+              ],
+            ),
           ),
         );
       },
@@ -143,9 +145,8 @@ class ReconciliationPage extends StatelessWidget {
                     'Ledger ${m.expectedQuantity.toDecimalString()} / '
                     '${formatter.format(m.expectedValue)}'
                     '${m.balanceMissing ? ' (balance missing)' : ''}',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: context.appColors.textSecondary,
-                    ),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: context.appColors.textSecondary),
                   ),
                 ],
               ),

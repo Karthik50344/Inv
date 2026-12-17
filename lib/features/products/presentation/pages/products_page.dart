@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/route_names.dart';
@@ -9,6 +10,8 @@ import 'package:inventrix/features/products/presentation/bloc/product_state.dart
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
 import 'package:inventrix/shared/presentation/widgets/stored_image.dart';
+import 'package:inventrix/features/products/presentation/widgets/product_table.dart';
+import 'package:inventrix/shared/presentation/widgets/app_shortcut.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Product list with search, category filter and archive toggle.
@@ -34,39 +37,43 @@ class ProductsPage extends StatelessWidget {
       listener: (context, state) => showAppMessage(context, state.message!),
       builder: (context, state) {
         final bloc = context.read<ProductBloc>();
-        return Scaffold(
-          appBar: AppAppBar(
-            title: 'Products',
-            actions: [
-              AppIconButton(
-                key: const Key('open_categories'),
-                tooltip: 'Categories',
-                icon: Icons.category_outlined,
-                onPressed: () => _push(context, RouteNames.categories),
-              ),
-              AppIconButton(
-                key: const Key('open_units'),
-                tooltip: 'Units',
-                icon: Icons.straighten,
-                onPressed: () => _push(context, RouteNames.units),
-              ),
-            ],
-          ),
-          floatingActionButton: FloatingActionButton.extended(
-            key: const Key('add_product'),
-            onPressed: () => _push(context, RouteNames.productNew),
-            icon: const Icon(Icons.add),
-            label: const Text('Product'),
-          ),
-          body: Column(
-            children: [
-              AppSearchField(
-                hintText: 'Search name, SKU or barcode',
-                onChanged: (query) => bloc.add(ProductsSearchChanged(query)),
-              ),
-              _FilterBar(state: state),
-              Expanded(child: _body(context, state)),
-            ],
+        return AppShortcut(
+          letter: LogicalKeyboardKey.keyN,
+          onInvoke: () => _push(context, RouteNames.productNew),
+          child: Scaffold(
+            appBar: AppAppBar(
+              title: 'Products',
+              actions: [
+                AppIconButton(
+                  key: const Key('open_categories'),
+                  tooltip: 'Categories',
+                  icon: Icons.category_outlined,
+                  onPressed: () => _push(context, RouteNames.categories),
+                ),
+                AppIconButton(
+                  key: const Key('open_units'),
+                  tooltip: 'Units',
+                  icon: Icons.straighten,
+                  onPressed: () => _push(context, RouteNames.units),
+                ),
+              ],
+            ),
+            floatingActionButton: FloatingActionButton.extended(
+              key: const Key('add_product'),
+              onPressed: () => _push(context, RouteNames.productNew),
+              icon: const Icon(Icons.add),
+              label: const Text('Product'),
+            ),
+            body: Column(
+              children: [
+                AppSearchField(
+                  hintText: 'Search name, SKU or barcode',
+                  onChanged: (query) => bloc.add(ProductsSearchChanged(query)),
+                ),
+                _FilterBar(state: state),
+                Expanded(child: _body(context, state)),
+              ],
+            ),
           ),
         );
       },
@@ -101,80 +108,100 @@ class ProductsPage extends StatelessWidget {
                 ),
         );
       case ViewStatus.loaded:
-        return AppRefreshIndicator(
-          onRefresh: () async => bloc.add(const ProductsRefreshed()),
-          child: ListView.separated(
-            physics: AppRefreshIndicator.physics,
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.s16,
-              AppSpacing.s4,
-              AppSpacing.s16,
-              96, // clears the floating action button
-            ),
-            itemCount: state.products.length,
-            separatorBuilder: (_, _) => AppSpacing.gap8,
-            itemBuilder: (context, index) {
-              final product = state.products[index];
-              final unit = state.units[product.unitId];
-              final tokens = context.appColors;
-              final theme = Theme.of(context);
-              return AppCard(
-                key: Key('product_${product.id}'),
-                padding: const EdgeInsets.all(AppSpacing.s12),
-                onTap: () => _push(
-                  context,
-                  RouteNames.productDetail,
-                  params: {'id': product.id},
-                ),
-                child: Row(
-                  children: [
-                    StoredImage(
-                      relativePath: product.imagePath,
-                      resolvePath: bloc.resolveImagePath,
-                      size: 52,
-                    ),
-                    AppSpacing.hGap12,
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            product.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleSmall,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${product.sku}'
-                            '${unit == null ? '' : ' · ${unit.symbol}'}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: tokens.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    AppSpacing.hGap8,
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        AppCurrencyText(product.sellingPrice),
-                        if (product.isArchived) ...[
-                          AppSpacing.gap4,
-                          const AppBadge(label: 'Archived'),
-                        ],
-                      ],
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
+        return LayoutBuilder(
+          builder: (context, box) => box.maxWidth >= 900
+              ? ProductTable(
+                  products: state.products,
+                  categoryNames: {
+                    for (final c in state.categories) c.id: c.name,
+                  },
+                  resolveImagePath: bloc.resolveImagePath,
+                  onOpen: (id) => _push(
+                    context,
+                    RouteNames.productDetail,
+                    params: {'id': id},
+                  ),
+                )
+              : _cards(context, state),
         );
     }
+  }
+
+  Widget _cards(BuildContext context, ProductState state) {
+    final bloc = context.read<ProductBloc>();
+    return AppRefreshIndicator(
+      onRefresh: () async => bloc.add(const ProductsRefreshed()),
+      child: ListView.separated(
+        physics: AppRefreshIndicator.physics,
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.s16,
+          AppSpacing.s4,
+          AppSpacing.s16,
+          96, // clears the floating action button
+        ),
+        itemCount: state.products.length,
+        separatorBuilder: (_, _) => AppSpacing.gap8,
+        itemBuilder: (context, index) {
+          final product = state.products[index];
+          final unit = state.units[product.unitId];
+          final tokens = context.appColors;
+          final theme = Theme.of(context);
+          return AppCard(
+            key: Key('product_${product.id}'),
+            padding: const EdgeInsets.all(AppSpacing.s12),
+            onTap: () => _push(
+              context,
+              RouteNames.productDetail,
+              params: {'id': product.id},
+            ),
+            child: Row(
+              children: [
+                StoredImage(
+                  relativePath: product.imagePath,
+                  resolvePath: bloc.resolveImagePath,
+                  size: 52,
+                ),
+                AppSpacing.hGap12,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        product.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${product.sku}'
+                        '${unit == null ? '' : ' · ${unit.symbol}'}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: tokens.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                AppSpacing.hGap8,
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    AppCurrencyText(product.sellingPrice),
+                    if (product.isArchived) ...[
+                      AppSpacing.gap4,
+                      const AppBadge(label: 'Archived'),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
   }
 }
 

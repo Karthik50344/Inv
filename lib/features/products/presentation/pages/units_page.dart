@@ -74,20 +74,23 @@ class UnitsPage extends StatelessWidget {
             icon: const Icon(Icons.add),
             label: const Text('Unit'),
           ),
-          body: Column(
-            children: [
-              AppSearchField(
-                hintText: 'Search units',
-                onChanged: context.read<UnitCubit>().search,
-              ),
-              SwitchListTile(
-                title: const Text('Show archived'),
-                value: state.includeArchived,
-                onChanged: (value) =>
-                    context.read<UnitCubit>().setIncludeArchived(value: value),
-              ),
-              Expanded(child: _body(context, state)),
-            ],
+          body: AppContentWidth(
+            child: Column(
+              children: [
+                AppSearchField(
+                  hintText: 'Search units',
+                  onChanged: context.read<UnitCubit>().search,
+                ),
+                SwitchListTile(
+                  title: const Text('Show archived'),
+                  value: state.includeArchived,
+                  onChanged: (value) => context
+                      .read<UnitCubit>()
+                      .setIncludeArchived(value: value),
+                ),
+                Expanded(child: _body(context, state)),
+              ],
+            ),
           ),
         );
       },
@@ -173,8 +176,7 @@ class UnitsPage extends StatelessWidget {
                     ),
                     PopupMenuButton<_UnitAction>(
                       tooltip: 'Unit actions',
-                      onSelected: (action) =>
-                          _onAction(context, action, unit),
+                      onSelected: (action) => _onAction(context, action, unit),
                       itemBuilder: (_) => [
                         const PopupMenuItem(
                           value: _UnitAction.edit,

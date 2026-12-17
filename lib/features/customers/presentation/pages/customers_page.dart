@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/route_names.dart';
@@ -9,6 +10,8 @@ import 'package:inventrix/features/customers/presentation/bloc/customer_event.da
 import 'package:inventrix/features/customers/presentation/bloc/customer_state.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:inventrix/shared/presentation/widgets/app_adaptive_table.dart';
+import 'package:inventrix/shared/presentation/widgets/app_shortcut.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Customer list with search and archive toggle.
@@ -34,30 +37,34 @@ class CustomersPage extends StatelessWidget {
       listener: (context, state) => showAppMessage(context, state.message!),
       builder: (context, state) {
         final bloc = context.read<CustomerBloc>();
-        return Scaffold(
-          appBar: const AppAppBar(title: 'Customers'),
-          floatingActionButton: FloatingActionButton.extended(
-            key: const Key('add_customer'),
-            onPressed: () => _push(context, RouteNames.customerNew),
-            icon: const Icon(Icons.add),
-            label: const Text('Customer'),
-          ),
-          body: Column(
-            children: [
-              AppSearchField(
-                hintText: 'Search name, phone or email',
-                onChanged: (query) => bloc.add(CustomersSearchChanged(query)),
-              ),
-              SwitchListTile(
-                dense: true,
-                title: const Text('Show archived'),
-                value: state.includeArchived,
-                onChanged: (value) => bloc.add(
-                  CustomersArchivedFilterChanged(includeArchived: value),
+        return AppShortcut(
+          letter: LogicalKeyboardKey.keyN,
+          onInvoke: () => _push(context, RouteNames.customerNew),
+          child: Scaffold(
+            appBar: const AppAppBar(title: 'Customers'),
+            floatingActionButton: FloatingActionButton.extended(
+              key: const Key('add_customer'),
+              onPressed: () => _push(context, RouteNames.customerNew),
+              icon: const Icon(Icons.add),
+              label: const Text('Customer'),
+            ),
+            body: Column(
+              children: [
+                AppSearchField(
+                  hintText: 'Search name, phone or email',
+                  onChanged: (query) => bloc.add(CustomersSearchChanged(query)),
                 ),
-              ),
-              Expanded(child: _body(context, state)),
-            ],
+                SwitchListTile(
+                  dense: true,
+                  title: const Text('Show archived'),
+                  value: state.includeArchived,
+                  onChanged: (value) => bloc.add(
+                    CustomersArchivedFilterChanged(includeArchived: value),
+                  ),
+                ),
+                Expanded(child: _body(context, state)),
+              ],
+            ),
           ),
         );
       },
@@ -95,88 +102,115 @@ class CustomersPage extends StatelessWidget {
       case ViewStatus.loaded:
         final tokens = context.appColors;
         final theme = Theme.of(context);
-        return AppRefreshIndicator(
-          onRefresh: () async => bloc.add(const CustomersRefreshed()),
-          child: ListView.separated(
-            physics: AppRefreshIndicator.physics,
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.s16,
-              AppSpacing.s4,
-              AppSpacing.s16,
-              96,
-            ),
-            itemCount: state.customers.length,
-            separatorBuilder: (_, _) => AppSpacing.gap8,
-            itemBuilder: (context, index) {
-              final item = state.customers[index];
-              final contact = [
-                item.phone,
-                item.email,
-              ].whereType<String>().join(' · ');
-              return AppCard(
-                key: Key('customer_${item.id}'),
-                padding: const EdgeInsets.all(AppSpacing.s12),
-                onTap: () => _push(
-                  context,
-                  RouteNames.customerDetail,
-                  params: {'id': item.id},
-                ),
-                child: Row(
-                  children: [
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: tokens.brand.container,
-                        borderRadius: BorderRadius.circular(AppRadius.small),
-                      ),
-                      child: SizedBox(
-                        width: 40,
-                        height: 40,
-                        child: Center(
-                          child: Text(
-                            item.name.characters.first.toUpperCase(),
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              color: tokens.brand.onContainer,
+        return AppAdaptiveTable(
+          columns: const ['Name', 'Phone', 'Email'],
+
+          count: state.customers.length,
+          rowKey: (i) => Key('customer_${state.customers[i].id}'),
+          onTap: (i) => _push(
+            context,
+            RouteNames.customerDetail,
+            params: {'id': state.customers[i].id},
+          ),
+          cells: (i) {
+            final x = state.customers[i];
+            return [
+              Text(x.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(
+                x.phone ?? '—',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                x.email ?? '—',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ];
+          },
+          cards: AppRefreshIndicator(
+            onRefresh: () async => bloc.add(const CustomersRefreshed()),
+            child: ListView.separated(
+              physics: AppRefreshIndicator.physics,
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s16,
+                AppSpacing.s4,
+                AppSpacing.s16,
+                96,
+              ),
+              itemCount: state.customers.length,
+              separatorBuilder: (_, _) => AppSpacing.gap8,
+              itemBuilder: (context, index) {
+                final item = state.customers[index];
+                final contact = [
+                  item.phone,
+                  item.email,
+                ].whereType<String>().join(' · ');
+                return AppCard(
+                  key: Key('customer_${item.id}'),
+                  padding: const EdgeInsets.all(AppSpacing.s12),
+                  onTap: () => _push(
+                    context,
+                    RouteNames.customerDetail,
+                    params: {'id': item.id},
+                  ),
+                  child: Row(
+                    children: [
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: tokens.brand.container,
+                          borderRadius: BorderRadius.circular(AppRadius.small),
+                        ),
+                        child: SizedBox(
+                          width: 40,
+                          height: 40,
+                          child: Center(
+                            child: Text(
+                              item.name.characters.first.toUpperCase(),
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                color: tokens.brand.onContainer,
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    AppSpacing.hGap12,
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleSmall,
-                          ),
-                          if (contact.isNotEmpty)
+                      AppSpacing.hGap12,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                             Text(
-                              contact,
+                              item.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: tokens.textSecondary,
-                              ),
+                              style: theme.textTheme.titleSmall,
                             ),
-                        ],
+                            if (contact.isNotEmpty)
+                              Text(
+                                contact,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: tokens.textSecondary,
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                    AppSpacing.hGap8,
-                    if (item.isWalkIn)
-                      const AppBadge(label: 'Built-in')
-                    else if (item.isArchived)
-                      const AppBadge(label: 'Archived')
-                    else if (item.openingBalance.isZero)
-                      Icon(Icons.chevron_right, color: tokens.textDisabled)
-                    else
-                      AppCurrencyText(item.openingBalance),
-                  ],
-                ),
-              );
-            },
+                      AppSpacing.hGap8,
+                      if (item.isWalkIn)
+                        const AppBadge(label: 'Built-in')
+                      else if (item.isArchived)
+                        const AppBadge(label: 'Archived')
+                      else if (item.openingBalance.isZero)
+                        Icon(Icons.chevron_right, color: tokens.textDisabled)
+                      else
+                        AppCurrencyText(item.openingBalance),
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
         );
     }

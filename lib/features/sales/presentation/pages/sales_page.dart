@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/route_names.dart';
@@ -11,6 +12,8 @@ import 'package:inventrix/features/sales/presentation/widgets/sales_status_chip.
 import 'package:inventrix/shared/domain/enums/document_status.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:inventrix/shared/presentation/widgets/app_adaptive_table.dart';
+import 'package:inventrix/shared/presentation/widgets/app_shortcut.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Sales invoices with search, status filter and the approval switch.
@@ -36,57 +39,61 @@ class SalesPage extends StatelessWidget {
       listener: (context, state) => showAppMessage(context, state.message!),
       builder: (context, state) {
         final bloc = context.read<SalesBloc>();
-        return Scaffold(
-          appBar: AppAppBar(
-            title: 'Sales',
-            actions: [
-              PopupMenuButton<bool>(
-                key: const Key('sales_menu'),
-                tooltip: 'More',
-                onSelected: (value) async {
-                  final confirmed = await showConfirmationDialog(
-                    context,
-                    title: value
-                        ? 'Require approval?'
-                        : 'Stop requiring approval?',
-                    message: value
-                        ? 'New sales must be submitted and approved '
-                              'before they can be posted.'
-                        : 'Sales can be posted directly. Sales '
-                              'already waiting for approval stay as they are.',
-                    confirmLabel: 'Apply',
-                  );
-                  if (confirmed) {
-                    bloc.add(SalesApprovalToggled(required: value));
-                  }
-                },
-                itemBuilder: (_) => [
-                  PopupMenuItem(
-                    key: const Key('toggle_approval'),
-                    value: !state.approvalRequired,
-                    child: Text(
-                      state.approvalRequired
-                          ? 'Stop requiring approval'
-                          : 'Require approval before posting',
+        return AppShortcut(
+          letter: LogicalKeyboardKey.keyN,
+          onInvoke: () => _open(context, RouteNames.saleNew),
+          child: Scaffold(
+            appBar: AppAppBar(
+              title: 'Sales',
+              actions: [
+                PopupMenuButton<bool>(
+                  key: const Key('sales_menu'),
+                  tooltip: 'More',
+                  onSelected: (value) async {
+                    final confirmed = await showConfirmationDialog(
+                      context,
+                      title: value
+                          ? 'Require approval?'
+                          : 'Stop requiring approval?',
+                      message: value
+                          ? 'New sales must be submitted and approved '
+                                'before they can be posted.'
+                          : 'Sales can be posted directly. Sales '
+                                'already waiting for approval stay as they are.',
+                      confirmLabel: 'Apply',
+                    );
+                    if (confirmed) {
+                      bloc.add(SalesApprovalToggled(required: value));
+                    }
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      key: const Key('toggle_approval'),
+                      value: !state.approvalRequired,
+                      child: Text(
+                        state.approvalRequired
+                            ? 'Stop requiring approval'
+                            : 'Require approval before posting',
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          floatingActionButton: BillingEntryFabs(
-            onNewSale: () => _open(context, RouteNames.saleNew),
-            onPos: () => _open(context, RouteNames.posBilling),
-          ),
-          body: Column(
-            children: [
-              AppSearchField(
-                hintText: 'Search number, customer or reference',
-                onChanged: (query) => bloc.add(SalesSearchChanged(query)),
-              ),
-              _StatusFilters(selected: state.filter.status),
-              Expanded(child: _body(context, state)),
-            ],
+                  ],
+                ),
+              ],
+            ),
+            floatingActionButton: BillingEntryFabs(
+              onNewSale: () => _open(context, RouteNames.saleNew),
+              onPos: () => _open(context, RouteNames.posBilling),
+            ),
+            body: Column(
+              children: [
+                AppSearchField(
+                  hintText: 'Search number, customer or reference',
+                  onChanged: (query) => bloc.add(SalesSearchChanged(query)),
+                ),
+                _StatusFilters(selected: state.filter.status),
+                Expanded(child: _body(context, state)),
+              ],
+            ),
           ),
         );
       },
@@ -126,67 +133,114 @@ class SalesPage extends StatelessWidget {
       case ViewStatus.loaded:
         final tokens = context.appColors;
         final theme = Theme.of(context);
-        return AppRefreshIndicator(
-          onRefresh: () async => bloc.add(const SalesRefreshed()),
-          child: ListView.separated(
-            physics: AppRefreshIndicator.physics,
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.s16,
-              AppSpacing.s4,
-              AppSpacing.s16,
-              96,
-            ),
-            itemCount: state.items.length,
-            separatorBuilder: (_, _) => AppSpacing.gap8,
-            itemBuilder: (context, index) {
-              final item = state.items[index];
-              return AppCard(
-                key: Key('sales_${item.id}'),
-                padding: const EdgeInsets.all(AppSpacing.s12),
-                onTap: () => _open(
-                  context,
-                  RouteNames.saleDetail,
-                  params: {'id': item.id},
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '${item.displayNumber} · ${item.customerName}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleSmall,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${formatDocumentDate(item.invoiceDate)} · '
-                            '${item.lineCount} item${item.lineCount == 1 ? '' : 's'}'
-                            '${item.customerReference == null ? '' : ' · ${item.customerReference}'}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: tokens.textSecondary,
+        return AppAdaptiveTable(
+          columns: const [
+            'Number',
+            'Customer',
+            'Date',
+            'Reference',
+            'Items',
+            'Total',
+            'Status',
+          ],
+          numeric: const {4, 5},
+          count: state.items.length,
+          rowKey: (i) => Key('sales_${state.items[i].id}'),
+          onTap: (i) => _open(
+            context,
+            RouteNames.saleDetail,
+            params: {'id': state.items[i].id},
+          ),
+          cells: (i) {
+            final x = state.items[i];
+            return [
+              Text(
+                x.displayNumber,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                x.customerName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                formatDocumentDate(x.invoiceDate),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                x.customerReference ?? '—',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text('${x.lineCount}'),
+              AppCurrencyText(x.total),
+              SalesStatusChip(status: x.status),
+            ];
+          },
+          cards: AppRefreshIndicator(
+            onRefresh: () async => bloc.add(const SalesRefreshed()),
+            child: ListView.separated(
+              physics: AppRefreshIndicator.physics,
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s16,
+                AppSpacing.s4,
+                AppSpacing.s16,
+                96,
+              ),
+              itemCount: state.items.length,
+              separatorBuilder: (_, _) => AppSpacing.gap8,
+              itemBuilder: (context, index) {
+                final item = state.items[index];
+                return AppCard(
+                  key: Key('sales_${item.id}'),
+                  padding: const EdgeInsets.all(AppSpacing.s12),
+                  onTap: () => _open(
+                    context,
+                    RouteNames.saleDetail,
+                    params: {'id': item.id},
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${item.displayNumber} · ${item.customerName}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleSmall,
                             ),
-                          ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${formatDocumentDate(item.invoiceDate)} · '
+                              '${item.lineCount} item${item.lineCount == 1 ? '' : 's'}'
+                              '${item.customerReference == null ? '' : ' · ${item.customerReference}'}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: tokens.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      AppSpacing.hGap8,
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          AppCurrencyText(item.total),
+                          AppSpacing.gap4,
+                          SalesStatusChip(status: item.status),
                         ],
                       ),
-                    ),
-                    AppSpacing.hGap8,
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        AppCurrencyText(item.total),
-                        AppSpacing.gap4,
-                        SalesStatusChip(status: item.status),
-                      ],
-                    ),
-                  ],
-                ),
-              );
-            },
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
         );
     }

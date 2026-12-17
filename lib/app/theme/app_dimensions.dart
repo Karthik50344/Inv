@@ -17,5 +17,8 @@ abstract final class AppDimensions {
   static const double wideLayoutBreakpoint = 720;
 
   /// Maximum width of centered content on large screens.
+  static const double expandedSidebarBreakpoint = 1200;
+  static const double sidebarWidth = 240;
+  static const double sidebarCollapsedWidth = 72;
   static const double maxContentWidth = 840;
 }

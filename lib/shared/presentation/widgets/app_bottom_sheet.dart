@@ -18,8 +18,11 @@ Future<T?> showAppBottomSheet<T>({
     isScrollControlled: true,
     useSafeArea: true,
     constraints: const BoxConstraints(maxWidth: 640),
-    builder: (sheetContext) =>
-        AppBottomSheet(title: title, subtitle: subtitle, child: builder(sheetContext)),
+    builder: (sheetContext) => AppBottomSheet(
+      title: title,
+      subtitle: subtitle,
+      child: builder(sheetContext),
+    ),
   );
 }
 

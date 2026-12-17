@@ -91,7 +91,9 @@ final class ProductTaxState extends Equatable {
     categories: categories ?? this.categories,
     overrides: overrides ?? this.overrides,
     effective: clearEffective ? null : effective ?? this.effective,
-    effectiveCategory: clearEffective ? null : effectiveCategory ?? this.effectiveCategory,
+    effectiveCategory: clearEffective
+        ? null
+        : effectiveCategory ?? this.effectiveCategory,
     hasProfile: hasProfile ?? this.hasProfile,
     classifications: classifications ?? this.classifications,
     suggestions: suggestions ?? this.suggestions,
@@ -172,7 +174,9 @@ class ProductTaxCubit extends Cubit<ProductTaxState> {
       taxOverrideId: product.taxOverrideId,
     );
     await _refresh(
-      message: result.isFailure ? _messageOf(result.failureOrNull!) : 'Tax category saved.',
+      message: result.isFailure
+          ? _messageOf(result.failureOrNull!)
+          : 'Tax category saved.',
     );
   }
 
@@ -189,7 +193,9 @@ class ProductTaxCubit extends Cubit<ProductTaxState> {
       taxOverrideId: overrideId,
     );
     await _refresh(
-      message: result.isFailure ? _messageOf(result.failureOrNull!) : 'Tax override saved.',
+      message: result.isFailure
+          ? _messageOf(result.failureOrNull!)
+          : 'Tax override saved.',
     );
   }
 
@@ -251,7 +257,9 @@ class ProductTaxCubit extends Cubit<ProductTaxState> {
   Future<void> makePrimary(ProductClassification c) async {
     final result = await _setPrimary(c.productId, c.id);
     await _refresh(
-      message: result.isFailure ? result.failureOrNull!.message : '${c.system.displayName} ${c.code} is now primary.',
+      message: result.isFailure
+          ? result.failureOrNull!.message
+          : '${c.system.displayName} ${c.code} is now primary.',
     );
   }
 
@@ -259,7 +267,9 @@ class ProductTaxCubit extends Cubit<ProductTaxState> {
   Future<void> removeClassification(ProductClassification c) async {
     final result = await _remove(c.id);
     await _refresh(
-      message: result.isFailure ? result.failureOrNull!.message : 'Classification removed.',
+      message: result.isFailure
+          ? result.failureOrNull!.message
+          : 'Classification removed.',
     );
   }
 
@@ -289,14 +299,17 @@ class ProductTaxCubit extends Cubit<ProductTaxState> {
       emit(
         ProductTaxState(
           status: ViewStatus.failure,
-          error: loaded.failureOrNull?.message ?? 'This product no longer exists.',
+          error:
+              loaded.failureOrNull?.message ?? 'This product no longer exists.',
         ),
       );
       return;
     }
     final config = (await _tax.loadConfiguration()).valueOrNull;
     final context = (await _tax.loadContext()).valueOrNull;
-    final classes = (await _classifications.listForProduct(id)).valueOrNull ?? const <ProductClassification>[];
+    final classes =
+        (await _classifications.listForProduct(id)).valueOrNull ??
+        const <ProductClassification>[];
     EffectiveTaxCategory? effective;
     TaxCategory? category;
     if (config != null && context != null) {
@@ -306,7 +319,9 @@ class ProductTaxCubit extends Cubit<ProductTaxState> {
         productTaxCategoryId: product.taxCategoryId,
         productTaxOverrideId: product.taxOverrideId,
       ).valueOrNull;
-      category = effective == null ? null : config.category(effective.categoryId);
+      category = effective == null
+          ? null
+          : config.category(effective.categoryId);
     }
     emit(
       ProductTaxState(
@@ -314,11 +329,13 @@ class ProductTaxCubit extends Cubit<ProductTaxState> {
         product: product,
         // The product's current choice stays listed even if it was switched
         // off since, so the screen can show and replace it.
-        categories: config?.categories
+        categories:
+            config?.categories
                 .where((c) => c.isActive || c.id == product.taxCategoryId)
                 .toList() ??
             const [],
-        overrides: config?.overrides
+        overrides:
+            config?.overrides
                 .where((o) => o.isActive || o.id == product.taxOverrideId)
                 .toList() ??
             const [],

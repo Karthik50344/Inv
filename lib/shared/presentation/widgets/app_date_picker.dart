@@ -97,9 +97,7 @@ class AppDatePickerField extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: enabled,
-      label: shown == null
-          ? label
-          : '$label, ${DateFormatter.date(shown)}',
+      label: shown == null ? label : '$label, ${DateFormatter.date(shown)}',
       child: ExcludeSemantics(
         child: InkWell(
           borderRadius: AppRadius.controlRadius,

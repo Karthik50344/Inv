@@ -5,6 +5,7 @@ import 'package:inventrix/features/data_exchange/domain/entities/dataset_spec.da
 import 'package:inventrix/features/data_exchange/domain/entities/export_models.dart';
 import 'package:inventrix/features/data_exchange/domain/entities/history_entry.dart';
 import 'package:inventrix/features/data_exchange/presentation/bloc/data_center_cubit.dart';
+import 'package:inventrix/shared/presentation/widgets/app_content_width.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// "5 Dec 2026, 14:30" without any locale package.

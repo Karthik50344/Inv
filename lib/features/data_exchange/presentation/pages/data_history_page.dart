@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:inventrix/features/data_exchange/domain/entities/history_entry.dart';
 import 'package:inventrix/features/data_exchange/presentation/bloc/data_center_cubit.dart';
 import 'package:inventrix/features/data_exchange/presentation/pages/data_center_page.dart';
+import 'package:inventrix/shared/presentation/widgets/app_content_width.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Import history and export history in two tabs; a tap opens the details

@@ -187,6 +187,24 @@ Win32Window::MessageHandler(HWND hwnd,
       }
       return 0;
 
+    case WM_GETMINMAXINFO: {
+      // Minimum window size in logical pixels, never larger than the screen.
+      HMONITOR monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+      double scale = FlutterDesktopGetDpiForMonitor(monitor) / 96.0;
+      LONG width = static_cast<LONG>(800 * scale);
+      LONG height = static_cast<LONG>(560 * scale);
+      MONITORINFO screen = {sizeof(MONITORINFO)};
+      if (GetMonitorInfo(monitor, &screen)) {
+        LONG work_width = screen.rcWork.right - screen.rcWork.left;
+        LONG work_height = screen.rcWork.bottom - screen.rcWork.top;
+        if (width > work_width) width = work_width;
+        if (height > work_height) height = work_height;
+      }
+      auto info = reinterpret_cast<MINMAXINFO*>(lparam);
+      info->ptMinTrackSize = {width, height};
+      return 0;
+    }
+
     case WM_DPICHANGED: {
       auto newRectSize = reinterpret_cast<RECT*>(lparam);
       LONG newWidth = newRectSize->right - newRectSize->left;

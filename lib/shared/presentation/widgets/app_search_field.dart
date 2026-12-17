@@ -1,4 +1,6 @@
+import 'package:flutter/services.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
+import 'package:inventrix/shared/presentation/widgets/app_shortcut.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Search box with a clear button and an optional trailing slot (for
@@ -48,6 +50,7 @@ class AppSearchField extends StatefulWidget {
 
 class _AppSearchFieldState extends State<AppSearchField> {
   TextEditingController? _own;
+  final FocusNode _focus = FocusNode();
 
   TextEditingController get _controller =>
       widget.controller ?? (_own ??= TextEditingController());
@@ -71,6 +74,7 @@ class _AppSearchFieldState extends State<AppSearchField> {
   void dispose() {
     _controller.removeListener(_refresh);
     _own?.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
@@ -85,6 +89,7 @@ class _AppSearchFieldState extends State<AppSearchField> {
   Widget build(BuildContext context) {
     final field = TextField(
       controller: _controller,
+      focusNode: _focus,
       autofocus: widget.autofocus,
       onChanged: widget.onChanged,
       onSubmitted: widget.onSubmitted,
@@ -101,17 +106,21 @@ class _AppSearchFieldState extends State<AppSearchField> {
               ),
       ),
     );
-    return Padding(
-      padding: widget.padding,
-      child: widget.trailing == null
-          ? field
-          : Row(
-              children: [
-                Expanded(child: field),
-                AppSpacing.hGap8,
-                widget.trailing!,
-              ],
-            ),
+    return AppShortcut(
+      letter: LogicalKeyboardKey.keyF,
+      onInvoke: _focus.requestFocus,
+      child: Padding(
+        padding: widget.padding,
+        child: widget.trailing == null
+            ? field
+            : Row(
+                children: [
+                  Expanded(child: field),
+                  AppSpacing.hGap8,
+                  widget.trailing!,
+                ],
+              ),
+      ),
     );
   }
 }

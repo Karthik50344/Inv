@@ -56,83 +56,79 @@ class AppStatCard extends StatelessWidget {
     final toneColors = tone.colors(context);
     return MergeSemantics(
       child: AppCard(
-          onTap: onTap,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.textSecondary,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+                if (icon != null) ...[
+                  AppSpacing.hGap8,
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: toneColors.container,
+                      borderRadius: BorderRadius.circular(AppRadius.small),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(6),
+                      child: Icon(
+                        icon,
+                        size: 18,
+                        color: toneColors.onContainer,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            AppSpacing.gap8,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                value,
+                maxLines: 1,
+                style: context.appText.financialMedium.copyWith(
+                  color: valueTone?.textColor(context),
+                ),
+              ),
+            ),
+            if (subtitle != null) ...[
+              AppSpacing.gap4,
               Row(
                 children: [
+                  if (subtitleIcon != null) ...[
+                    Icon(subtitleIcon, size: 14, color: colors.textSecondary),
+                    AppSpacing.hGap4,
+                  ],
                   Expanded(
                     child: Text(
-                      label,
+                      subtitle!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: colors.textSecondary,
-                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
-                  if (icon != null) ...[
-                    AppSpacing.hGap8,
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: toneColors.container,
-                        borderRadius: BorderRadius.circular(AppRadius.small),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(6),
-                        child: Icon(
-                          icon,
-                          size: 18,
-                          color: toneColors.onContainer,
-                        ),
-                      ),
-                    ),
-                  ],
                 ],
               ),
-              AppSpacing.gap8,
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerStart,
-                child: Text(
-                  value,
-                  maxLines: 1,
-                  style: context.appText.financialMedium.copyWith(
-                    color: valueTone?.textColor(context),
-                  ),
-                ),
-              ),
-              if (subtitle != null) ...[
-                AppSpacing.gap4,
-                Row(
-                  children: [
-                    if (subtitleIcon != null) ...[
-                      Icon(
-                        subtitleIcon,
-                        size: 14,
-                        color: colors.textSecondary,
-                      ),
-                      AppSpacing.hGap4,
-                    ],
-                    Expanded(
-                      child: Text(
-                        subtitle!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
             ],
-          ),
+          ],
         ),
+      ),
     );
   }
 }

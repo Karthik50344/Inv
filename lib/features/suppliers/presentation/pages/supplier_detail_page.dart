@@ -119,73 +119,77 @@ class _Details extends StatelessWidget {
       ('Tax ID', item.taxId),
       ('Opening balance', formatter.format(item.openingBalance)),
     ];
-    return ListView(
-      padding: AppSpacing.page,
-      children: [
-        if (item.isArchived)
-          const Align(
-            alignment: Alignment.centerLeft,
-            child: Padding(
-              padding: EdgeInsets.only(bottom: AppSpacing.s12),
-              child: AppBadge(label: 'Archived'),
-            ),
-          ),
-        AppCard(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.s16,
-            vertical: AppSpacing.s4,
-          ),
-          child: Column(
-            children: [
-              for (var i = 0; i < facts.length; i++)
-                Container(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
-                  decoration: BoxDecoration(
-                    border: i == facts.length - 1
-                        ? null
-                        : Border(bottom: BorderSide(color: tokens.divider)),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        facts[i].$1,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: tokens.textSecondary,
-                        ),
-                      ),
-                      AppSpacing.hGap16,
-                      Expanded(
-                        child: Text(
-                          facts[i].$2 ?? '—',
-                          textAlign: TextAlign.end,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ),
-        AppSpacing.gap12,
-        PartyBalanceCard(type: PartyType.supplier, partyId: item.id),
-        AppSpacing.gap12,
-        PartyCreditCard(type: PartyType.supplier, partyId: item.id),
-        if (item.notes != null) ...[
-          AppSpacing.gap12,
-          AppCard(
-            child: Text(
-              item.notes!,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: tokens.textSecondary,
+    return AppContentWidth(
+      child: ListView(
+        padding: AppSpacing.page,
+        children: [
+          if (item.isArchived)
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: EdgeInsets.only(bottom: AppSpacing.s12),
+                child: AppBadge(label: 'Archived'),
               ),
             ),
+          AppCard(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.s16,
+              vertical: AppSpacing.s4,
+            ),
+            child: Column(
+              children: [
+                for (var i = 0; i < facts.length; i++)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.s12,
+                    ),
+                    decoration: BoxDecoration(
+                      border: i == facts.length - 1
+                          ? null
+                          : Border(bottom: BorderSide(color: tokens.divider)),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          facts[i].$1,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: tokens.textSecondary,
+                          ),
+                        ),
+                        AppSpacing.hGap16,
+                        Expanded(
+                          child: Text(
+                            facts[i].$2 ?? '—',
+                            textAlign: TextAlign.end,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
           ),
+          AppSpacing.gap12,
+          PartyBalanceCard(type: PartyType.supplier, partyId: item.id),
+          AppSpacing.gap12,
+          PartyCreditCard(type: PartyType.supplier, partyId: item.id),
+          if (item.notes != null) ...[
+            AppSpacing.gap12,
+            AppCard(
+              child: Text(
+                item.notes!,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: tokens.textSecondary,
+                ),
+              ),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

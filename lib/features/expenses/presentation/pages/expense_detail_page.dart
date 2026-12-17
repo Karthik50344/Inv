@@ -107,116 +107,118 @@ class _Details extends StatelessWidget {
         constraints: const BoxConstraints(
           maxWidth: AppDimensions.maxContentWidth,
         ),
-        child: ListView(
-          padding: AppSpacing.page,
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: DocumentStatusChip(status: expense.status),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
-              child: Text(
-                expense.description,
-                key: const Key('expense_detail_description'),
-                style: theme.textTheme.titleLarge,
+        child: AppContentWidth(
+          child: ListView(
+            padding: AppSpacing.page,
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: DocumentStatusChip(status: expense.status),
               ),
-            ),
-            AppFactsCard(
-              facts: [
-                AppFact('Category', expense.categoryName),
-                AppFact('Date', formatExpenseDate(expense.expenseDate)),
-                AppFact('Paid with', expense.methodName),
-                if (expense.payee != null) AppFact('Paid to', expense.payee),
-                if (expense.reference != null)
-                  AppFact('Reference', expense.reference),
-                if (expense.status == DocumentStatus.voided) ...[
-                  AppFact(
-                    'Voided',
-                    expense.voidedAt == null
-                        ? null
-                        : formatExpenseDate(expense.voidedAt!),
-                  ),
-                  AppFact(
-                    'Reason',
-                    expense.voidReason,
-                    key: const Key('void_reason'),
-                  ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
+                child: Text(
+                  expense.description,
+                  key: const Key('expense_detail_description'),
+                  style: theme.textTheme.titleLarge,
+                ),
+              ),
+              AppFactsCard(
+                facts: [
+                  AppFact('Category', expense.categoryName),
+                  AppFact('Date', formatExpenseDate(expense.expenseDate)),
+                  AppFact('Paid with', expense.methodName),
+                  if (expense.payee != null) AppFact('Paid to', expense.payee),
+                  if (expense.reference != null)
+                    AppFact('Reference', expense.reference),
+                  if (expense.status == DocumentStatus.voided) ...[
+                    AppFact(
+                      'Voided',
+                      expense.voidedAt == null
+                          ? null
+                          : formatExpenseDate(expense.voidedAt!),
+                    ),
+                    AppFact(
+                      'Reason',
+                      expense.voidReason,
+                      key: const Key('void_reason'),
+                    ),
+                  ],
                 ],
+              ),
+              if (expense.notes != null) ...[
+                AppSpacing.gap12,
+                AppCard(
+                  child: Text(
+                    expense.notes!,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: tokens.textSecondary,
+                    ),
+                  ),
+                ),
               ],
-            ),
-            if (expense.notes != null) ...[
               AppSpacing.gap12,
               AppCard(
-                child: Text(
-                  expense.notes!,
+                child: Column(
+                  children: [
+                    _amountRow(
+                      context,
+                      'Net',
+                      formatter.format(expense.amounts.net),
+                    ),
+                    _amountRow(
+                      context,
+                      expense.taxName ?? 'Tax',
+                      formatter.format(expense.amounts.tax),
+                    ),
+                    AppSpacing.gap8,
+                    Divider(height: 1, color: tokens.divider),
+                    AppSpacing.gap8,
+                    _amountRow(
+                      context,
+                      'Total',
+                      formatter.format(expense.amounts.total),
+                      strong: true,
+                      key: const Key('expense_detail_total'),
+                    ),
+                  ],
+                ),
+              ),
+              AppSectionHeader(
+                title: 'Receipts',
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.s4,
+                  AppSpacing.s24,
+                  AppSpacing.s4,
+                  AppSpacing.s8,
+                ),
+                trailing: AppButton(
+                  key: const Key('add_attachment'),
+                  label: 'Attach',
+                  icon: Icons.attach_file,
+                  variant: AppButtonVariant.secondary,
+                  size: AppButtonSize.small,
+                  onPressed: canAttach && !state.busy
+                      ? () => _attach(context)
+                      : null,
+                ),
+              ),
+              if (expense.attachments.isEmpty)
+                Text(
+                  'No receipts attached.',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: tokens.textSecondary,
                   ),
                 ),
-              ),
-            ],
-            AppSpacing.gap12,
-            AppCard(
-              child: Column(
-                children: [
-                  _amountRow(
-                    context,
-                    'Net',
-                    formatter.format(expense.amounts.net),
-                  ),
-                  _amountRow(
-                    context,
-                    expense.taxName ?? 'Tax',
-                    formatter.format(expense.amounts.tax),
-                  ),
-                  AppSpacing.gap8,
-                  Divider(height: 1, color: tokens.divider),
-                  AppSpacing.gap8,
-                  _amountRow(
-                    context,
-                    'Total',
-                    formatter.format(expense.amounts.total),
-                    strong: true,
-                    key: const Key('expense_detail_total'),
-                  ),
-                ],
-              ),
-            ),
-            AppSectionHeader(
-              title: 'Receipts',
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.s4,
-                AppSpacing.s24,
-                AppSpacing.s4,
-                AppSpacing.s8,
-              ),
-              trailing: AppButton(
-                key: const Key('add_attachment'),
-                label: 'Attach',
-                icon: Icons.attach_file,
-                variant: AppButtonVariant.secondary,
-                size: AppButtonSize.small,
-                onPressed: canAttach && !state.busy
-                    ? () => _attach(context)
-                    : null,
-              ),
-            ),
-            if (expense.attachments.isEmpty)
-              Text(
-                'No receipts attached.',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: tokens.textSecondary,
+              for (final attachment in expense.attachments)
+                _AttachmentTile(
+                  attachment: attachment,
+                  canRemove: expense.isEditable && !state.busy,
                 ),
-              ),
-            for (final attachment in expense.attachments)
-              _AttachmentTile(
-                attachment: attachment,
-                canRemove: expense.isEditable && !state.busy,
-              ),
-            AppSpacing.gap16,
-            ..._actions(context, expense.status),
-          ],
+              AppSpacing.gap16,
+              ..._actions(context, expense.status),
+            ],
+          ),
         ),
       ),
     );

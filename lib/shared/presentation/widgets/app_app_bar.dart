@@ -61,8 +61,8 @@ class AppAppBar extends StatelessWidget implements PreferredSizeWidget {
     final theme = Theme.of(context);
     final showLogo =
         leading == null &&
-            !_hasAutomaticLeading(context) &&
-            MediaQuery.sizeOf(context).width < AppDimensions.wideLayoutBreakpoint;
+        !_hasAutomaticLeading(context) &&
+        MediaQuery.sizeOf(context).width < AppDimensions.wideLayoutBreakpoint;
     return AppBar(
       toolbarHeight: _toolbarHeight,
       centerTitle: true,
@@ -74,19 +74,19 @@ class AppAppBar extends StatelessWidget implements PreferredSizeWidget {
       title: subtitle == null
           ? Text(title, maxLines: 1, overflow: TextOverflow.ellipsis)
           : Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-          Text(
-            subtitle!,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: context.appColors.textSecondary,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(
+                  subtitle!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: context.appColors.textSecondary,
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
     );
   }
 }

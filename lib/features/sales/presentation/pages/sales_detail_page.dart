@@ -36,50 +36,50 @@ class SalesDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<SalesDetailCubit, SalesDetailState>(
-        listenWhen: (previous, current) =>
-            current.message != null &&
-            current.status == DetailStatus.loaded &&
-            current.message != previous.message,
-        listener: (context, state) => showAppMessage(context, state.message!),
-        builder: (context, state) {
-          final cubit = context.read<SalesDetailCubit>();
-          final invoice = state.invoice;
-          return Scaffold(
-            appBar: AppAppBar(
-              title: invoice?.displayNumber ?? 'Sales',
-              actions: [
-                if (invoice != null && invoice.isEditable)
-                  AppIconButton(
-                    key: const Key('edit_sale'),
-                    tooltip: 'Edit',
-                    icon: Icons.edit_outlined,
-                    onPressed: state.busy
-                        ? null
-                        : () async {
-                            await context.pushNamed(
-                              RouteNames.saleEdit,
-                              pathParameters: {'id': invoice.id},
-                            );
-                            await cubit.load(invoice.id);
-                          },
-                  ),
-              ],
+      listenWhen: (previous, current) =>
+          current.message != null &&
+          current.status == DetailStatus.loaded &&
+          current.message != previous.message,
+      listener: (context, state) => showAppMessage(context, state.message!),
+      builder: (context, state) {
+        final cubit = context.read<SalesDetailCubit>();
+        final invoice = state.invoice;
+        return Scaffold(
+          appBar: AppAppBar(
+            title: invoice?.displayNumber ?? 'Sales',
+            actions: [
+              if (invoice != null && invoice.isEditable)
+                AppIconButton(
+                  key: const Key('edit_sale'),
+                  tooltip: 'Edit',
+                  icon: Icons.edit_outlined,
+                  onPressed: state.busy
+                      ? null
+                      : () async {
+                          await context.pushNamed(
+                            RouteNames.saleEdit,
+                            pathParameters: {'id': invoice.id},
+                          );
+                          await cubit.load(invoice.id);
+                        },
+                ),
+            ],
+          ),
+          body: switch (state.status) {
+            DetailStatus.loading => const LoadingIndicator(),
+            DetailStatus.notFound => const EmptyState(
+              icon: Icons.search_off,
+              title: 'Sales not found',
+              message: 'It may have been removed or the link is invalid.',
             ),
-            body: switch (state.status) {
-              DetailStatus.loading => const LoadingIndicator(),
-              DetailStatus.notFound => const EmptyState(
-                icon: Icons.search_off,
-                title: 'Sales not found',
-                message: 'It may have been removed or the link is invalid.',
-              ),
-              DetailStatus.failure => ErrorState(
-                message: state.message ?? 'Could not load the sale.',
-                onRetry: () => cubit.load(saleId),
-              ),
-              DetailStatus.loaded => _Details(state: state),
-            },
-          );
-        },
+            DetailStatus.failure => ErrorState(
+              message: state.message ?? 'Could not load the sale.',
+              onRetry: () => cubit.load(saleId),
+            ),
+            DetailStatus.loaded => _Details(state: state),
+          },
+        );
+      },
     );
   }
 }
@@ -136,94 +136,98 @@ class _Details extends StatelessWidget {
         constraints: const BoxConstraints(
           maxWidth: AppDimensions.maxContentWidth,
         ),
-        child: ListView(
-          padding: AppSpacing.page,
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: SalesStatusChip(status: invoice.status),
-            ),
-            AppSpacing.gap12,
-            AppCard(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.s16,
-                vertical: AppSpacing.s4,
+        child: AppContentWidth(
+          child: ListView(
+            padding: AppSpacing.page,
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: SalesStatusChip(status: invoice.status),
               ),
-              child: Column(
-                children: [
-                  for (var i = 0; i < facts.length; i++)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: AppSpacing.s12,
-                      ),
-                      decoration: BoxDecoration(
-                        border: i == facts.length - 1
-                            ? null
-                            : Border(bottom: BorderSide(color: tokens.divider)),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            facts[i].$1,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: tokens.textSecondary,
-                            ),
-                          ),
-                          AppSpacing.hGap16,
-                          Expanded(
-                            child: Text(
-                              facts[i].$2 ?? '—',
-                              key: facts[i].$3,
-                              textAlign: TextAlign.end,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            if (invoice.notes != null) ...[
               AppSpacing.gap12,
               AppCard(
-                child: Text(
-                  invoice.notes!,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: tokens.textSecondary,
-                  ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.s16,
+                  vertical: AppSpacing.s4,
+                ),
+                child: Column(
+                  children: [
+                    for (var i = 0; i < facts.length; i++)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppSpacing.s12,
+                        ),
+                        decoration: BoxDecoration(
+                          border: i == facts.length - 1
+                              ? null
+                              : Border(
+                                  bottom: BorderSide(color: tokens.divider),
+                                ),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              facts[i].$1,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: tokens.textSecondary,
+                              ),
+                            ),
+                            AppSpacing.hGap16,
+                            Expanded(
+                              child: Text(
+                                facts[i].$2 ?? '—',
+                                key: facts[i].$3,
+                                textAlign: TextAlign.end,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
                 ),
               ),
+              if (invoice.notes != null) ...[
+                AppSpacing.gap12,
+                AppCard(
+                  child: Text(
+                    invoice.notes!,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: tokens.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+              const AppSectionHeader(
+                title: 'Items',
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.s4,
+                  AppSpacing.s24,
+                  AppSpacing.s4,
+                  AppSpacing.s8,
+                ),
+              ),
+              InvoiceLinesList(lines: invoice.lines),
+              AppSpacing.gap8,
+              SalesTotalsCard(totals: invoice.totals),
+              InvoiceTaxSummaryCard(invoice: invoice),
+              if (invoice.status == DocumentStatus.posted)
+                InvoiceSettlementCard(
+                  kind: InvoiceKind.sales,
+                  invoiceId: invoice.id,
+                ),
+              if (invoice.status == DocumentStatus.posted)
+                InvoiceReturnsCard(
+                  kind: InvoiceKind.sales,
+                  invoiceId: invoice.id,
+                ),
+              AppSpacing.gap16,
+              ..._actions(context, invoice),
             ],
-            const AppSectionHeader(
-              title: 'Items',
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.s4,
-                AppSpacing.s24,
-                AppSpacing.s4,
-                AppSpacing.s8,
-              ),
-            ),
-            InvoiceLinesList(lines: invoice.lines),
-            AppSpacing.gap8,
-            SalesTotalsCard(totals: invoice.totals),
-            InvoiceTaxSummaryCard(invoice: invoice),
-            if (invoice.status == DocumentStatus.posted)
-              InvoiceSettlementCard(
-                kind: InvoiceKind.sales,
-                invoiceId: invoice.id,
-              ),
-            if (invoice.status == DocumentStatus.posted)
-              InvoiceReturnsCard(
-                kind: InvoiceKind.sales,
-                invoiceId: invoice.id,
-              ),
-            AppSpacing.gap16,
-            ..._actions(context, invoice),
-          ],
+          ),
         ),
       ),
     );

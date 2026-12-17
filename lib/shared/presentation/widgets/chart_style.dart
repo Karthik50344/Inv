@@ -8,15 +8,16 @@ abstract final class ChartStyle {
       context.appColors.surfaceElevated;
 
   /// Tooltip text.
-  static TextStyle tooltipText(BuildContext context) =>
-      Theme.of(context).textTheme.labelMedium!.copyWith(
+  static TextStyle tooltipText(BuildContext context) => Theme.of(context)
+      .textTheme
+      .labelMedium!
+      .copyWith(
         color: Theme.of(context).colorScheme.onSurface,
         fontWeight: FontWeight.w600,
       );
 
   /// Axis label.
   static TextStyle? axisText(BuildContext context) =>
-      Theme.of(context).textTheme.labelSmall?.copyWith(
-        color: context.appColors.textSecondary,
-      );
+      Theme.of(context).textTheme.labelSmall
+          ?.copyWith(color: context.appColors.textSecondary);
 }

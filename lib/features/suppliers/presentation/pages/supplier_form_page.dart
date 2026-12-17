@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
@@ -6,6 +7,7 @@ import 'package:inventrix/features/suppliers/presentation/bloc/supplier_form_cub
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
 import 'package:inventrix/shared/presentation/widgets/party_form_fields.dart';
+import 'package:inventrix/shared/presentation/widgets/app_shortcut.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Create/edit supplier form. Pops with `true` after a successful save.
@@ -76,10 +78,15 @@ class _SupplierFormPageState extends State<SupplierFormPage> {
       builder: (context, state) {
         final cubit = context.read<SupplierFormCubit>();
         final editing = widget.supplierId != null;
+        void save() {
+          if (state.submitStatus == SubmitStatus.submitting) return;
+          if (_formKey.currentState?.validate() ?? false) {
+            cubit.submit(_controllers.toDraft());
+          }
+        }
+
         return Scaffold(
-          appBar: AppAppBar(
-            title: editing ? 'Edit supplier' : 'New supplier',
-          ),
+          appBar: AppAppBar(title: editing ? 'Edit supplier' : 'New supplier'),
           body: switch (state.loadStatus) {
             FormLoadStatus.loading => const LoadingIndicator(),
             FormLoadStatus.notFound => const EmptyState(
@@ -91,31 +98,33 @@ class _SupplierFormPageState extends State<SupplierFormPage> {
               message: state.message ?? 'Could not load the form.',
               onRetry: () => cubit.load(supplierId: widget.supplierId),
             ),
-            FormLoadStatus.ready => Form(
-              key: _formKey,
-              child: ListView(
-                padding: const EdgeInsets.all(AppSpacing.s16),
-                children: [
-                  PartyFormFields(
-                    controllers: _controllers,
-                    fieldErrors: state.fieldErrors,
-                    currencyCode: state.currency?.currencyCode ?? '',
-                    openingBalanceHint:
-                        'Positive: amount you owe the supplier. Negative: a credit.',
+            FormLoadStatus.ready => AppShortcut(
+              letter: LogicalKeyboardKey.keyS,
+              onInvoke: save,
+              child: Form(
+                key: _formKey,
+                child: AppContentWidth(
+                  maxWidth: 900,
+                  child: ListView(
+                    padding: const EdgeInsets.all(AppSpacing.s16),
+                    children: [
+                      PartyFormFields(
+                        controllers: _controllers,
+                        fieldErrors: state.fieldErrors,
+                        currencyCode: state.currency?.currencyCode ?? '',
+                        openingBalanceHint: 'Positive: amount you owe the supplier. Negative: a credit.',
+                      ),
+                      AppButton(
+                        key: const Key('save_supplier'),
+                        label: 'Save',
+                        icon: Icons.check,
+                        expand: true,
+                        loading: state.submitStatus == SubmitStatus.submitting,
+                        onPressed: save,
+                      ),
+                    ],
                   ),
-                  AppButton(
-                    key: const Key('save_supplier'),
-                    label: 'Save',
-                    icon: Icons.check,
-                    expand: true,
-                    loading: state.submitStatus == SubmitStatus.submitting,
-                    onPressed: () {
-                      if (_formKey.currentState?.validate() ?? false) {
-                        cubit.submit(_controllers.toDraft());
-                      }
-                    },
-                  ),
-                ],
+                ),
               ),
             ),
           },

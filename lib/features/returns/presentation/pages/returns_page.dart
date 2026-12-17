@@ -10,6 +10,7 @@ import 'package:inventrix/features/sales/presentation/widgets/date_text.dart';
 import 'package:inventrix/shared/domain/enums/invoice_kind.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:inventrix/shared/presentation/widgets/app_adaptive_table.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Sales and purchase returns with search and a kind filter.
@@ -80,49 +81,52 @@ class ReturnsPage extends StatelessWidget {
             icon: const Icon(Icons.add),
             label: const Text('New return'),
           ),
-          body: AppContentWidth(child: Column(
-            children: [
-              AppSearchField(
-                hintText: 'Search number, invoice or name',
-                onChanged: (query) => bloc.add(ReturnsSearchChanged(query)),
-              ),
-              SizedBox(
-                height: 48,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.s16,
-                    vertical: AppSpacing.s4,
-                  ),
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(right: AppSpacing.s8),
-                      child: AppChip(
-                        key: const Key('filter_all'),
-                        label: 'All',
-                        selected: state.filter.kind == null,
-                        onSelected: (_) =>
-                            bloc.add(const ReturnsKindChanged(null)),
-                      ),
+          body: AppContentWidth(
+            child: Column(
+              children: [
+                AppSearchField(
+                  hintText: 'Search number, invoice or name',
+                  onChanged: (query) => bloc.add(ReturnsSearchChanged(query)),
+                ),
+                SizedBox(
+                  height: 48,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.s16,
+                      vertical: AppSpacing.s4,
                     ),
-                    for (final kind in InvoiceKind.values)
+                    children: [
                       Padding(
                         padding: const EdgeInsets.only(right: AppSpacing.s8),
                         child: AppChip(
-                          key: Key('filter_${kind.name}'),
-                          label: kind == InvoiceKind.sales
-                              ? 'Sales'
-                              : 'Purchases',
-                          selected: state.filter.kind == kind,
-                          onSelected: (_) => bloc.add(ReturnsKindChanged(kind)),
+                          key: const Key('filter_all'),
+                          label: 'All',
+                          selected: state.filter.kind == null,
+                          onSelected: (_) =>
+                              bloc.add(const ReturnsKindChanged(null)),
                         ),
                       ),
-                  ],
+                      for (final kind in InvoiceKind.values)
+                        Padding(
+                          padding: const EdgeInsets.only(right: AppSpacing.s8),
+                          child: AppChip(
+                            key: Key('filter_${kind.name}'),
+                            label: kind == InvoiceKind.sales
+                                ? 'Sales'
+                                : 'Purchases',
+                            selected: state.filter.kind == kind,
+                            onSelected: (_) =>
+                                bloc.add(ReturnsKindChanged(kind)),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              Expanded(child: _body(context, state)),
-            ],
-          )),
+                Expanded(child: _body(context, state)),
+              ],
+            ),
+          ),
         );
       },
     );
@@ -155,96 +159,145 @@ class ReturnsPage extends StatelessWidget {
         const formatter = MoneyFormatter();
         final tokens = context.appColors;
         final theme = Theme.of(context);
-        return AppRefreshIndicator(
-          onRefresh: () async => bloc.add(const ReturnsRefreshed()),
-          child: ListView.separated(
-            physics: AppRefreshIndicator.physics,
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.s16,
-              AppSpacing.s4,
-              AppSpacing.s16,
-              96,
-            ),
-            itemCount: state.items.length,
-            separatorBuilder: (_, _) => AppSpacing.gap8,
-            itemBuilder: (context, index) {
-              final item = state.items[index];
-              final colors = (item.kind == InvoiceKind.sales
-                      ? AppTone.warning
-                      : AppTone.info)
-                  .colors(context);
-              return AppCard(
-                key: Key('return_${item.id}'),
-                padding: const EdgeInsets.all(AppSpacing.s12),
-                onTap: () => _open(
-                  context,
-                  RouteNames.returnDetail,
-                  params: {'kind': item.kind.name, 'id': item.id},
-                ),
-                child: Row(
-                  children: [
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: colors.container,
-                        borderRadius: BorderRadius.circular(AppRadius.small),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(8),
-                        child: Icon(
-                          Icons.assignment_return_outlined,
-                          size: 20,
-                          color: colors.onContainer,
+        return AppAdaptiveTable(
+          columns: const [
+            'Party',
+            'Number',
+            'Date',
+            'Invoice',
+            'Items',
+            'Refunded',
+            'Total',
+          ],
+          numeric: const {4, 5, 6},
+          count: state.items.length,
+          rowKey: (i) => Key('return_${state.items[i].id}'),
+          onTap: (i) => _open(
+            context,
+            RouteNames.returnDetail,
+            params: {'kind': state.items[i].kind.name, 'id': state.items[i].id},
+          ),
+          cells: (i) {
+            final x = state.items[i];
+            return [
+              Text(x.partyName, maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(x.number, maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(
+                formatDocumentDate(x.returnDate),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                x.invoiceNumber,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text('${x.lineCount}'),
+              Text(
+                x.refundAmount.isPositive
+                    ? formatter.format(x.refundAmount)
+                    : '—',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                formatter.format(x.total),
+                style: context.appText.financialSmall,
+              ),
+            ];
+          },
+          cards: AppRefreshIndicator(
+            onRefresh: () async => bloc.add(const ReturnsRefreshed()),
+            child: ListView.separated(
+              physics: AppRefreshIndicator.physics,
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s16,
+                AppSpacing.s4,
+                AppSpacing.s16,
+                96,
+              ),
+              itemCount: state.items.length,
+              separatorBuilder: (_, _) => AppSpacing.gap8,
+              itemBuilder: (context, index) {
+                final item = state.items[index];
+                final colors =
+                    (item.kind == InvoiceKind.sales
+                            ? AppTone.warning
+                            : AppTone.info)
+                        .colors(context);
+                return AppCard(
+                  key: Key('return_${item.id}'),
+                  padding: const EdgeInsets.all(AppSpacing.s12),
+                  onTap: () => _open(
+                    context,
+                    RouteNames.returnDetail,
+                    params: {'kind': item.kind.name, 'id': item.id},
+                  ),
+                  child: Row(
+                    children: [
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: colors.container,
+                          borderRadius: BorderRadius.circular(AppRadius.small),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: Icon(
+                            Icons.assignment_return_outlined,
+                            size: 20,
+                            color: colors.onContainer,
+                          ),
                         ),
                       ),
-                    ),
-                    AppSpacing.hGap12,
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      AppSpacing.hGap12,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${item.number} · ${item.partyName}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleSmall,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${formatDocumentDate(item.returnDate)} · '
+                              'against ${item.invoiceNumber} · '
+                              '${item.lineCount} item'
+                              '${item.lineCount == 1 ? '' : 's'}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: tokens.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      AppSpacing.hGap8,
+                      Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Text(
-                            '${item.number} · ${item.partyName}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleSmall,
+                            formatter.format(item.total),
+                            style: context.appText.financialSmall,
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${formatDocumentDate(item.returnDate)} · '
-                            'against ${item.invoiceNumber} · '
-                            '${item.lineCount} item'
-                            '${item.lineCount == 1 ? '' : 's'}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: tokens.textSecondary,
+                          if (item.refundAmount.isPositive)
+                            Text(
+                              'Refunded ${formatter.format(item.refundAmount)}',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: tokens.textSecondary,
+                              ),
                             ),
-                          ),
                         ],
                       ),
-                    ),
-                    AppSpacing.hGap8,
-                    Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          formatter.format(item.total),
-                          style: context.appText.financialSmall,
-                        ),
-                        if (item.refundAmount.isPositive)
-                          Text(
-                            'Refunded ${formatter.format(item.refundAmount)}',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: tokens.textSecondary,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              );
-            },
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
         );
     }

@@ -75,9 +75,7 @@ class AppButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final callback = onPressed == null
-        ? null
-        : (loading ? _ignore : onPressed);
+    final callback = onPressed == null ? null : (loading ? _ignore : onPressed);
     final leading = loading
         ? const _Spinner()
         : (icon == null ? null : Icon(icon, size: 20));

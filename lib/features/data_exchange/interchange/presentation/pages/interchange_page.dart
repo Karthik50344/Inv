@@ -5,6 +5,7 @@ import 'package:inventrix/features/data_exchange/domain/entities/export_models.d
 import 'package:inventrix/features/data_exchange/interchange/domain/package/package_models.dart';
 import 'package:inventrix/features/data_exchange/interchange/domain/schema/interchange_modules.dart';
 import 'package:inventrix/features/data_exchange/interchange/presentation/bloc/interchange_cubit.dart';
+import 'package:inventrix/shared/presentation/widgets/app_content_width.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Import & Export: choose an operation, then a module. No column choice and
@@ -50,15 +51,17 @@ class InterchangePage extends StatelessWidget {
                   ),
               ],
             ),
-            body: Stack(
-              children: [
-                switch (state.view) {
-                  InterchangeView.home => _Home(state: state),
-                  InterchangeView.importReview => _Review(state: state),
-                  InterchangeView.importDone => _Done(state: state),
-                },
-                if (state.busy) _BusyOverlay(state: state),
-              ],
+            body: AppContentWidth(
+              child: Stack(
+                children: [
+                  switch (state.view) {
+                    InterchangeView.home => _Home(state: state),
+                    InterchangeView.importReview => _Review(state: state),
+                    InterchangeView.importDone => _Done(state: state),
+                  },
+                  if (state.busy) _BusyOverlay(state: state),
+                ],
+              ),
             ),
           ),
         );

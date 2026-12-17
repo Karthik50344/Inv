@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/app.dart';
 import 'package:inventrix/app/router/route_paths.dart';
+import 'package:inventrix/app/shell/app_sidebar.dart';
 import 'package:inventrix/app/shell/coming_soon_page.dart';
 import 'package:inventrix/app/shell/not_found_page.dart';
 import 'package:inventrix/core/constants/app_constants.dart';
@@ -48,12 +49,12 @@ void main() {
   ) async {
     await pumpApp(tester);
     expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.byType(NavigationRail), findsNothing);
+    expect(find.byType(AppSidebar), findsNothing);
   });
 
-  testWidgets('shows a navigation rail on wide screens', (tester) async {
+  testWidgets('shows a sidebar on wide screens', (tester) async {
     await pumpApp(tester, size: const Size(1000, 800));
-    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(AppSidebar), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
   });
 

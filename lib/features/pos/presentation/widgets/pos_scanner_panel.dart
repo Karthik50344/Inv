@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/features/pos/domain/services/scan_code_resolver.dart';
@@ -140,6 +141,8 @@ class PosScannerPanelState extends State<PosScannerPanel>
   }
 
   Future<void> _start() async {
+    // mobile_scanner has no Windows implementation.
+    if (defaultTargetPlatform == TargetPlatform.windows) return;
     if (_starting || !mounted || _suspended) {
       return;
     }
@@ -232,68 +235,70 @@ class PosScannerPanelState extends State<PosScannerPanel>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: SizedBox(
-            height: widget.height,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                if (cameraOn && !_suspended)
-                  MobileScanner(
-                    controller: _controller,
-                    onDetect: _onDetect,
-                    fit: BoxFit.cover,
-                  )
-                else
-                  _Placeholder(
-                    problem: _problem,
-                    paused: widget.paused,
-                    suspended: _suspended,
-                    onStart: _toggleCamera,
-                  ),
-                if (cameraOn && !_suspended) ...[
-                  const _AimFrame(),
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: Row(
-                      children: [
-                        _TorchButton(controller: _controller),
-                        AppSpacing.hGap8,
-                        _RoundButton(
-                          key: const Key('pos_pause_scanner'),
-                          icon: Icons.pause,
-                          tooltip: 'Pause scanning',
-                          onPressed: () => widget.onPausedChanged(true),
-                        ),
-                        AppSpacing.hGap8,
-                        _RoundButton(
-                          key: const Key('pos_close_camera'),
-                          icon: Icons.videocam_off_outlined,
-                          tooltip: 'Turn the camera off',
-                          onPressed: _toggleCamera,
-                        ),
-                      ],
+        if (defaultTargetPlatform != TargetPlatform.windows) ...[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: SizedBox(
+              height: widget.height,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (cameraOn && !_suspended)
+                    MobileScanner(
+                      controller: _controller,
+                      onDetect: _onDetect,
+                      fit: BoxFit.cover,
+                    )
+                  else
+                    _Placeholder(
+                      problem: _problem,
+                      paused: widget.paused,
+                      suspended: _suspended,
+                      onStart: _toggleCamera,
                     ),
-                  ),
+                  if (cameraOn && !_suspended) ...[
+                    const _AimFrame(),
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: Row(
+                        children: [
+                          _TorchButton(controller: _controller),
+                          AppSpacing.hGap8,
+                          _RoundButton(
+                            key: const Key('pos_pause_scanner'),
+                            icon: Icons.pause,
+                            tooltip: 'Pause scanning',
+                            onPressed: () => widget.onPausedChanged(true),
+                          ),
+                          AppSpacing.hGap8,
+                          _RoundButton(
+                            key: const Key('pos_close_camera'),
+                            icon: Icons.videocam_off_outlined,
+                            tooltip: 'Turn the camera off',
+                            onPressed: _toggleCamera,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  if (widget.paused && _wanted)
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: _RoundButton(
+                        key: const Key('pos_resume_scanner'),
+                        icon: Icons.play_arrow,
+                        tooltip: 'Resume scanning',
+                        onPressed: () => widget.onPausedChanged(false),
+                      ),
+                    ),
                 ],
-                if (widget.paused && _wanted)
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: _RoundButton(
-                      key: const Key('pos_resume_scanner'),
-                      icon: Icons.play_arrow,
-                      tooltip: 'Resume scanning',
-                      onPressed: () => widget.onPausedChanged(false),
-                    ),
-                  ),
-              ],
+              ),
             ),
           ),
-        ),
-        AppSpacing.gap8,
+          AppSpacing.gap8,
+        ],
         AppTextField(
           key: const Key('pos_code_field'),
           controller: _manual,

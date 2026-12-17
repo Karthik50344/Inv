@@ -116,106 +116,59 @@ class _Details extends StatelessWidget {
     final theme = Theme.of(context);
     final tokens = context.appColors;
     final unitSymbol = state.unit?.symbol ?? '';
-    return ListView(
-      padding: AppSpacing.page,
-      children: [
-        AppCard(
-          padding: const EdgeInsets.all(AppSpacing.s20),
-          child: Column(
-            children: [
-              StoredImage(
-                relativePath: product.imagePath,
-                resolvePath: cubit.resolveImagePath,
-                size: 140,
-              ),
-              AppSpacing.gap16,
-              Text(
-                product.name,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleLarge,
-              ),
-              if (product.isArchived) ...[
-                AppSpacing.gap8,
-                const AppBadge(label: 'Archived'),
+    return AppContentWidth(
+      child: ListView(
+        padding: AppSpacing.page,
+        children: [
+          AppCard(
+            padding: const EdgeInsets.all(AppSpacing.s20),
+            child: Column(
+              children: [
+                StoredImage(
+                  relativePath: product.imagePath,
+                  resolvePath: cubit.resolveImagePath,
+                  size: 140,
+                ),
+                AppSpacing.gap16,
+                Text(
+                  product.name,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleLarge,
+                ),
+                if (product.isArchived) ...[
+                  AppSpacing.gap8,
+                  const AppBadge(label: 'Archived'),
+                ],
               ],
-            ],
-          ),
-        ),
-        AppSpacing.gap12,
-        Row(
-          children: [
-            Expanded(
-              child: _PriceCard(
-                label: 'Purchase price',
-                child: AppCurrencyText(
-                  product.purchasePrice,
-                  size: AppCurrencySize.medium,
-                ),
-              ),
             ),
-            AppSpacing.hGap12,
-            Expanded(
-              child: _PriceCard(
-                label: 'Selling price',
-                child: AppCurrencyText(
-                  product.sellingPrice,
-                  size: AppCurrencySize.medium,
-                  tone: AppTone.success,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const AppSectionHeader(
-          title: 'Details',
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.s4,
-            AppSpacing.s24,
-            AppSpacing.s4,
-            AppSpacing.s8,
           ),
-        ),
-        AppCard(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.s16,
-            vertical: AppSpacing.s4,
-          ),
-          child: Column(
+          AppSpacing.gap12,
+          Row(
             children: [
-              _InfoRow('SKU', product.sku),
-              _InfoRow('Barcode', product.barcode ?? '—'),
-              ProductBarcodeAction(
-                product: product,
-                onChanged: () => cubit.load(product.id),
+              Expanded(
+                child: _PriceCard(
+                  label: 'Purchase price',
+                  child: AppCurrencyText(
+                    product.purchasePrice,
+                    size: AppCurrencySize.medium,
+                  ),
+                ),
               ),
-              _InfoRow('Category', state.category?.name ?? '—'),
-              _InfoRow(
-                'Unit',
-                state.unit == null
-                    ? '—'
-                    : '${state.unit!.name} ($unitSymbol)',
-              ),
-              _InfoRow(
-                'Prices include tax',
-                product.priceIncludesTax ? 'Yes' : 'No',
-              ),
-              _InfoRow(
-                'Tax',
-                state.taxRate == null
-                    ? 'None'
-                    : '${state.taxRate!.name} (${state.taxRate!.percentLabel}%)',
-              ),
-              _InfoRow(
-                'Reorder level',
-                '${product.reorderLevel.toDecimalString()} $unitSymbol'.trim(),
-                last: true,
+              AppSpacing.hGap12,
+              Expanded(
+                child: _PriceCard(
+                  label: 'Selling price',
+                  child: AppCurrencyText(
+                    product.sellingPrice,
+                    size: AppCurrencySize.medium,
+                    tone: AppTone.success,
+                  ),
+                ),
               ),
             ],
           ),
-        ),
-        if (product.description != null) ...[
           const AppSectionHeader(
-            title: 'Description',
+            title: 'Details',
             padding: EdgeInsets.fromLTRB(
               AppSpacing.s4,
               AppSpacing.s24,
@@ -224,15 +177,65 @@ class _Details extends StatelessWidget {
             ),
           ),
           AppCard(
-            child: Text(
-              product.description!,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: tokens.textSecondary,
-              ),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.s16,
+              vertical: AppSpacing.s4,
+            ),
+            child: Column(
+              children: [
+                _InfoRow('SKU', product.sku),
+                _InfoRow('Barcode', product.barcode ?? '—'),
+                ProductBarcodeAction(
+                  product: product,
+                  onChanged: () => cubit.load(product.id),
+                ),
+                _InfoRow('Category', state.category?.name ?? '—'),
+                _InfoRow(
+                  'Unit',
+                  state.unit == null
+                      ? '—'
+                      : '${state.unit!.name} ($unitSymbol)',
+                ),
+                _InfoRow(
+                  'Prices include tax',
+                  product.priceIncludesTax ? 'Yes' : 'No',
+                ),
+                _InfoRow(
+                  'Tax',
+                  state.taxRate == null
+                      ? 'None'
+                      : '${state.taxRate!.name} (${state.taxRate!.percentLabel}%)',
+                ),
+                _InfoRow(
+                  'Reorder level',
+                  '${product.reorderLevel.toDecimalString()} $unitSymbol'
+                      .trim(),
+                  last: true,
+                ),
+              ],
             ),
           ),
+          if (product.description != null) ...[
+            const AppSectionHeader(
+              title: 'Description',
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.s4,
+                AppSpacing.s24,
+                AppSpacing.s4,
+                AppSpacing.s8,
+              ),
+            ),
+            AppCard(
+              child: Text(
+                product.description!,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: tokens.textSecondary,
+                ),
+              ),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
@@ -251,9 +254,8 @@ class _PriceCard extends StatelessWidget {
         children: [
           Text(
             label,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: context.appColors.textSecondary,
-            ),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: context.appColors.textSecondary),
           ),
           AppSpacing.gap8,
           child,
@@ -277,9 +279,7 @@ class _InfoRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
       decoration: BoxDecoration(
-        border: last
-            ? null
-            : Border(bottom: BorderSide(color: tokens.divider)),
+        border: last ? null : Border(bottom: BorderSide(color: tokens.divider)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

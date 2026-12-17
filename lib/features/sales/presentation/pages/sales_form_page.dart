@@ -102,19 +102,21 @@ class _SalesFormPageState extends State<SalesFormPage> {
           appBar: AppAppBar(
             title: widget.saleId == null ? 'New sale' : 'Edit sale',
           ),
-          body: switch (state.loadStatus) {
-            FormLoadStatus.loading => const LoadingIndicator(),
-            FormLoadStatus.notFound => const EmptyState(
-              icon: Icons.search_off,
-              title: 'Sale not found',
-              message: 'It may have been removed or the link is invalid.',
-            ),
-            FormLoadStatus.failure => ErrorState(
-              message: state.message ?? 'Could not load the form.',
-              onRetry: () => cubit.load(saleId: widget.saleId),
-            ),
-            FormLoadStatus.ready => _form(context, cubit, state),
-          },
+          body: AppContentWidth(
+            child: switch (state.loadStatus) {
+              FormLoadStatus.loading => const LoadingIndicator(),
+              FormLoadStatus.notFound => const EmptyState(
+                icon: Icons.search_off,
+                title: 'Sale not found',
+                message: 'It may have been removed or the link is invalid.',
+              ),
+              FormLoadStatus.failure => ErrorState(
+                message: state.message ?? 'Could not load the form.',
+                onRetry: () => cubit.load(saleId: widget.saleId),
+              ),
+              FormLoadStatus.ready => _form(context, cubit, state),
+            },
+          ),
         );
       },
     );
@@ -142,210 +144,209 @@ class _SalesFormPageState extends State<SalesFormPage> {
         child: Builder(
           builder: (context) {
             final head = <Widget>[
-            if (blocked != null)
-              gap(
-                AppCard(
-                  tone: AppTone.danger,
-                  child: Text(
-                    blocked,
-                    key: const Key('sales_blocked'),
-                    style: TextStyle(
-                      color: context.appColors.danger.onContainer,
+              if (blocked != null)
+                gap(
+                  AppCard(
+                    tone: AppTone.danger,
+                    child: Text(
+                      blocked,
+                      key: const Key('sales_blocked'),
+                      style: TextStyle(
+                        color: context.appColors.danger.onContainer,
+                      ),
                     ),
                   ),
                 ),
+              const AppSectionHeader(
+                title: 'Customer and dates',
+                padding: EdgeInsets.only(bottom: AppSpacing.s12),
               ),
-            const AppSectionHeader(
-              title: 'Customer and dates',
-              padding: EdgeInsets.only(bottom: AppSpacing.s12),
-            ),
-            gap(
-              SegmentedButton<bool>(
-                key: const Key('sales_customer_mode'),
-                segments: [
-                  const ButtonSegment(
-                    value: true,
-                    icon: Icon(Icons.storefront_outlined),
-                    label: Text('Walk-in'),
-                  ),
-                  ButtonSegment(
-                    value: false,
-                    icon: const Icon(Icons.person_outline),
-                    label: const Text('Registered customer'),
-                    enabled: state.registeredCustomers.isNotEmpty,
-                  ),
-                ],
-                selected: {state.isWalkIn},
-                onSelectionChanged: blocked != null
-                    ? null
-                    : (selection) => selection.first
-                          ? cubit.chooseWalkIn()
-                          : cubit.chooseRegistered(),
-              ),
-            ),
-            if (state.isWalkIn)
               gap(
-                AppCard(
-                  key: const Key('sales_walk_in_info'),
-                  child: Text(
-                    'Counter sale to the Walk-in Customer. No customer '
-                    'details are needed; you choose how it was paid when '
-                    'you post the sale.',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                SegmentedButton<bool>(
+                  key: const Key('sales_customer_mode'),
+                  segments: [
+                    const ButtonSegment(
+                      value: true,
+                      icon: Icon(Icons.storefront_outlined),
+                      label: Text('Walk-in'),
+                    ),
+                    ButtonSegment(
+                      value: false,
+                      icon: const Icon(Icons.person_outline),
+                      label: const Text('Registered customer'),
+                      enabled: state.registeredCustomers.isNotEmpty,
+                    ),
+                  ],
+                  selected: {state.isWalkIn},
+                  onSelectionChanged: blocked != null
+                      ? null
+                      : (selection) => selection.first
+                            ? cubit.chooseWalkIn()
+                            : cubit.chooseRegistered(),
+                ),
+              ),
+              if (state.isWalkIn)
+                gap(
+                  AppCard(
+                    key: const Key('sales_walk_in_info'),
+                    child: Text(
+                      'Counter sale to the Walk-in Customer. No customer '
+                      'details are needed; you choose how it was paid when '
+                      'you post the sale.',
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: context.appColors.textSecondary),
+                    ),
+                  ),
+                )
+              else
+                gap(
+                  DropdownButtonFormField<String>(
+                    key: const Key('sales_customer'),
+                    initialValue: state.customerId,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: 'Customer',
+                      errorText: errors['customerId'],
+                    ),
+                    items: [
+                      for (final s in state.registeredCustomers)
+                        DropdownMenuItem(value: s.id, child: Text(s.name)),
+                    ],
+                    onChanged: blocked == null
+                        ? (value) => cubit.setCustomer(value)
+                        : null,
+                  ),
+                ),
+              if (!state.isWalkIn &&
+                  cubit.supportsCreditPreview &&
+                  state.customerId != null &&
+                  state.totals != null)
+                CreditLimitHint(
+                  customerId: state.customerId!,
+                  total: state.totals!.total,
+                  preview: cubit.previewCredit,
+                ),
+              gap(
+                Row(
+                  children: [
+                    Expanded(
+                      child: _DateField(
+                        fieldKey: const Key('sales_date'),
+                        label: 'Invoice date *',
+                        value: state.invoiceDate,
+                        error: errors['invoiceDate'],
+                        onTap: blocked != null
+                            ? null
+                            : () => _pickDate(
+                                context,
+                                current: state.invoiceDate,
+                                onPicked: cubit.setInvoiceDate,
+                              ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.s16),
+                    Expanded(
+                      child: _DateField(
+                        fieldKey: const Key('sales_due_date'),
+                        label: 'Due date',
+                        value: state.dueDate,
+                        error: errors['dueDate'],
+                        onClear: state.dueDate == null || blocked != null
+                            ? null
+                            : () => cubit.setDueDate(null),
+                        onTap: blocked != null
+                            ? null
+                            : () => _pickDate(
+                                context,
+                                current: state.dueDate ?? state.invoiceDate,
+                                onPicked: cubit.setDueDate,
+                              ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              gap(
+                TextField(
+                  key: const Key('sales_reference'),
+                  controller: _reference,
+                  enabled: blocked == null,
+                  decoration: InputDecoration(
+                    labelText: 'Customer reference',
+                    errorText: errors['customerReference'],
+                  ),
+                ),
+              ),
+              gap(
+                TextField(
+                  key: const Key('sales_notes'),
+                  controller: _notes,
+                  enabled: blocked == null,
+                  maxLines: 2,
+                  decoration: InputDecoration(
+                    labelText: 'Notes',
+                    errorText: errors['notes'],
+                  ),
+                ),
+              ),
+              AppSectionHeader(
+                title: 'Items',
+                padding: const EdgeInsets.only(
+                  top: AppSpacing.s8,
+                  bottom: AppSpacing.s8,
+                ),
+                trailing: AppButton(
+                  key: const Key('add_line'),
+                  label: 'Add item',
+                  icon: Icons.add,
+                  variant: AppButtonVariant.secondary,
+                  size: AppButtonSize.small,
+                  onPressed: blocked == null
+                      ? () => _editLine(context, cubit, state)
+                      : null,
+                ),
+              ),
+              if (errors['lines'] != null)
+                gap(
+                  Text(
+                    errors['lines']!,
+                    key: const Key('lines_error'),
+                    style: TextStyle(color: context.appColors.danger.solid),
+                  ),
+                ),
+              if (state.lines.isEmpty && errors['lines'] == null)
+                gap(
+                  Text(
+                    'No items yet. Tap "Add item" to choose a product.',
+                    style: theme.textTheme.bodyMedium?.copyWith(
                       color: context.appColors.textSecondary,
                     ),
                   ),
                 ),
-              )
-            else
-              gap(
-                DropdownButtonFormField<String>(
-                  key: const Key('sales_customer'),
-                  initialValue: state.customerId,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: 'Customer',
-                    errorText: errors['customerId'],
-                  ),
-                  items: [
-                    for (final s in state.registeredCustomers)
-                      DropdownMenuItem(value: s.id, child: Text(s.name)),
-                  ],
-                  onChanged: blocked == null
-                      ? (value) => cubit.setCustomer(value)
-                      : null,
-                ),
-              ),
-            if (!state.isWalkIn &&
-                cubit.supportsCreditPreview &&
-                state.customerId != null &&
-                state.totals != null)
-              CreditLimitHint(
-                customerId: state.customerId!,
-                total: state.totals!.total,
-                preview: cubit.previewCredit,
-              ),
-            gap(
-              Row(
-                children: [
-                  Expanded(
-                    child: _DateField(
-                      fieldKey: const Key('sales_date'),
-                      label: 'Invoice date *',
-                      value: state.invoiceDate,
-                      error: errors['invoiceDate'],
-                      onTap: blocked != null
-                          ? null
-                          : () => _pickDate(
-                              context,
-                              current: state.invoiceDate,
-                              onPicked: cubit.setInvoiceDate,
-                            ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.s16),
-                  Expanded(
-                    child: _DateField(
-                      fieldKey: const Key('sales_due_date'),
-                      label: 'Due date',
-                      value: state.dueDate,
-                      error: errors['dueDate'],
-                      onClear: state.dueDate == null || blocked != null
-                          ? null
-                          : () => cubit.setDueDate(null),
-                      onTap: blocked != null
-                          ? null
-                          : () => _pickDate(
-                              context,
-                              current: state.dueDate ?? state.invoiceDate,
-                              onPicked: cubit.setDueDate,
-                            ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            gap(
-              TextField(
-                key: const Key('sales_reference'),
-                controller: _reference,
-                enabled: blocked == null,
-                decoration: InputDecoration(
-                  labelText: 'Customer reference',
-                  errorText: errors['customerReference'],
-                ),
-              ),
-            ),
-            gap(
-              TextField(
-                key: const Key('sales_notes'),
-                controller: _notes,
-                enabled: blocked == null,
-                maxLines: 2,
-                decoration: InputDecoration(
-                  labelText: 'Notes',
-                  errorText: errors['notes'],
-                ),
-              ),
-            ),
-            AppSectionHeader(
-              title: 'Items',
-              padding: const EdgeInsets.only(
-                top: AppSpacing.s8,
-                bottom: AppSpacing.s8,
-              ),
-              trailing: AppButton(
-                key: const Key('add_line'),
-                label: 'Add item',
-                icon: Icons.add,
-                variant: AppButtonVariant.secondary,
-                size: AppButtonSize.small,
-                onPressed: blocked == null
-                    ? () => _editLine(context, cubit, state)
-                    : null,
-              ),
-            ),
-            if (errors['lines'] != null)
-              gap(
-                Text(
-                  errors['lines']!,
-                  key: const Key('lines_error'),
-                  style: TextStyle(color: context.appColors.danger.solid),
-                ),
-              ),
-            if (state.lines.isEmpty && errors['lines'] == null)
-              gap(
-                Text(
-                  'No items yet. Tap "Add item" to choose a product.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: context.appColors.textSecondary,
-                  ),
-                ),
-              ),
             ];
             final foot = <Widget>[
-            const SizedBox(height: AppSpacing.s8),
-            if (state.totals != null) SalesTotalsCard(totals: state.totals!),
-            const SizedBox(height: AppSpacing.s16),
-            AppButton(
-              key: const Key('save_sale'),
-              label: 'Save draft',
-              icon: Icons.check,
-              expand: true,
-              loading: saving,
-              onPressed: blocked != null
-                  ? null
-                  : () => cubit.submit(
-                      customerReference: _reference.text,
-                      notes: _notes.text,
-                    ),
-            ),
-            const SizedBox(height: AppSpacing.s8),
-            Text(
-              'A draft does not change your stock. Post it from the sale '
-              'screen when the goods are handed over.',
-              style: theme.textTheme.bodySmall,
-            ),
+              const SizedBox(height: AppSpacing.s8),
+              if (state.totals != null) SalesTotalsCard(totals: state.totals!),
+              const SizedBox(height: AppSpacing.s16),
+              AppButton(
+                key: const Key('save_sale'),
+                label: 'Save draft',
+                icon: Icons.check,
+                expand: true,
+                loading: saving,
+                onPressed: blocked != null
+                    ? null
+                    : () => cubit.submit(
+                        customerReference: _reference.text,
+                        notes: _notes.text,
+                      ),
+              ),
+              const SizedBox(height: AppSpacing.s8),
+              Text(
+                'A draft does not change your stock. Post it from the sale '
+                'screen when the goods are handed over.',
+                style: theme.textTheme.bodySmall,
+              ),
             ];
             // Lines are built lazily (only the visible ones), so a 100-line
             // invoice scrolls and edits as smoothly as a 3-line one.

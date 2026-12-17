@@ -69,218 +69,225 @@ class _PosSettingsPageState extends State<PosSettingsPage> {
         final s = state.settings;
         return Scaffold(
           appBar: const AppAppBar(title: 'POS settings'),
-          body: ListView(
-            padding: const EdgeInsets.all(AppSpacing.s16),
-            children: [
-              SettingsGroup(
-                title: 'Billing',
-                children: [
-                  _Padded(
-                    child: AppDropdown<BillingMode>(
-                      label: 'Default billing mode',
-                      value: s.billingMode,
-                      items: [
-                        for (final m in BillingMode.values)
-                          AppDropdownItem(value: m, label: m.label),
-                      ],
-                      onChanged: (m) => cubit.change(
-                        (c) =>
-                            c.copyWith(billingMode: m ?? BillingMode.detailed),
-                      ),
-                    ),
-                  ),
-                  SwitchListTile(
-                    key: const Key('pos_set_price_edit'),
-                    title: const Text('Allow price and discount changes'),
-                    subtitle: const Text(
-                      'Edit a line\'s unit price or discount at the till',
-                    ),
-                    value: s.allowPriceEdit,
-                    onChanged: (v) =>
-                        cubit.change((c) => c.copyWith(allowPriceEdit: v)),
-                  ),
-                ],
-              ),
-              SettingsGroup(
-                title: 'Receipt',
-                children: [
-                  _Padded(
-                    child: AppDropdown<ReceiptWidth>(
-                      label: 'Paper width',
-                      value: s.receiptWidth,
-                      items: [
-                        for (final w in ReceiptWidth.values)
-                          AppDropdownItem(
-                            value: w,
-                            label: '${w.label} (${w.columns} characters)',
-                          ),
-                      ],
-                      onChanged: (w) => cubit.change(
-                        (c) => c.copyWith(receiptWidth: w ?? ReceiptWidth.mm80),
-                      ),
-                    ),
-                  ),
-                  SwitchListTile(
-                    title: const Text('Show business address'),
-                    value: s.showBusinessAddress,
-                    onChanged: (v) =>
-                        cubit.change((c) => c.copyWith(showBusinessAddress: v)),
-                  ),
-                  SwitchListTile(
-                    title: const Text('Show business phone'),
-                    value: s.showBusinessPhone,
-                    onChanged: (v) =>
-                        cubit.change((c) => c.copyWith(showBusinessPhone: v)),
-                  ),
-                  SwitchListTile(
-                    title: const Text('Show GSTIN / tax ID'),
-                    value: s.showTaxId,
-                    onChanged: (v) =>
-                        cubit.change((c) => c.copyWith(showTaxId: v)),
-                  ),
-                  _Padded(
-                    child: AppTextField(
-                      key: const Key('pos_set_footer'),
-                      controller: _footer,
-                      label: 'Footer message',
-                      maxLength: PosSettings.maxFooterLength,
-                      onSubmitted: (v) =>
-                          cubit.change((c) => c.copyWith(receiptFooter: v)),
-                    ),
-                  ),
-                  _Padded(
-                    child: AppTextField(
-                      key: const Key('pos_set_cashier'),
-                      controller: _cashier,
-                      label: 'Cashier name (printed on receipts)',
-                      maxLength: PosSettings.maxCashierLength,
-                      onSubmitted: (v) =>
-                          cubit.change((c) => c.copyWith(cashierName: v)),
-                    ),
-                  ),
-                  _Padded(
-                    child: AppButton(
-                      key: const Key('pos_set_save_text'),
-                      label: 'Save footer and cashier',
-                      variant: AppButtonVariant.secondary,
-                      onPressed: () => cubit.change(
-                        (c) => c.copyWith(
-                          receiptFooter: _footer.text,
-                          cashierName: _cashier.text,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              SettingsGroup(
-                title: 'Scanner',
-                children: [
-                  SwitchListTile(
-                    key: const Key('pos_set_auto_camera'),
-                    title: const Text('Start the camera automatically'),
-                    value: s.autoStartCamera,
-                    onChanged: (v) =>
-                        cubit.change((c) => c.copyWith(autoStartCamera: v)),
-                  ),
-                  SwitchListTile(
-                    title: const Text('Vibrate and click on each scan'),
-                    value: s.scanFeedback,
-                    onChanged: (v) =>
-                        cubit.change((c) => c.copyWith(scanFeedback: v)),
-                  ),
-                  _Padded(
-                    child: AppDropdown<int>(
-                      label: 'Ignore the same code for',
-                      value: s.sameCodeCooldownMs,
-                      items: [
-                        for (final ms in PosSettings.cooldownChoices)
-                          AppDropdownItem(
-                            value: ms,
-                            label: '${ms / 1000} seconds',
-                          ),
-                      ],
-                      onChanged: (ms) => cubit.change(
-                        (c) => c.copyWith(
-                          sameCodeCooldownMs:
-                              ms ?? PosSettings.defaultCooldownMs,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              SettingsGroup(
-                title: 'Receipt printer',
-                children: [
-                  _Padded(
-                    child: AppDropdown<PrinterKind>(
-                      label: 'Printer type',
-                      value: s.printer.kind,
-                      items: [
-                        for (final k in PrinterKind.values)
-                          AppDropdownItem(value: k, label: k.label),
-                      ],
-                      onChanged: (k) => cubit.change(
-                        (c) => c.copyWith(
-                          printer: c.printer.copyWith(
-                            kind: k ?? PrinterKind.none,
+          body: AppContentWidth(
+            child: ListView(
+              padding: const EdgeInsets.all(AppSpacing.s16),
+              children: [
+                SettingsGroup(
+                  title: 'Billing',
+                  children: [
+                    _Padded(
+                      child: AppDropdown<BillingMode>(
+                        label: 'Default billing mode',
+                        value: s.billingMode,
+                        items: [
+                          for (final m in BillingMode.values)
+                            AppDropdownItem(value: m, label: m.label),
+                        ],
+                        onChanged: (m) => cubit.change(
+                          (c) => c.copyWith(
+                            billingMode: m ?? BillingMode.detailed,
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  if (s.printer.kind == PrinterKind.bluetooth)
-                    _bluetooth(context, state),
-                  if (s.printer.kind == PrinterKind.network)
-                    _network(context, state),
-                  if (s.printer.kind == PrinterKind.system)
-                    const _Padded(
-                      child: Text(
-                        'Receipts open the system print dialog, so any printer '
-                        'the phone knows (USB, Wi-Fi, AirPrint) can be used.',
-                      ),
-                    ),
-                  if (s.printer.kind == PrinterKind.none)
-                    const _Padded(
-                      child: Text(
-                        'No printer is set up. Receipts can still be shared as '
-                        'a PDF after each sale.',
-                      ),
-                    ),
-                  if (s.printer.isDirect)
                     SwitchListTile(
-                      key: const Key('pos_set_auto_print'),
-                      title: const Text('Print automatically after each sale'),
-                      value: s.autoPrint,
-                      onChanged: (v) =>
-                          cubit.change((c) => c.copyWith(autoPrint: v)),
-                    ),
-                  if (s.printer.isDirect)
-                    SwitchListTile(
-                      title: const Text('Cut the paper after printing'),
+                      key: const Key('pos_set_price_edit'),
+                      title: const Text('Allow price and discount changes'),
                       subtitle: const Text(
-                        'Turn off if the printer has no cutter',
+                        'Edit a line\'s unit price or discount at the till',
                       ),
-                      value: s.cutPaper,
+                      value: s.allowPriceEdit,
                       onChanged: (v) =>
-                          cubit.change((c) => c.copyWith(cutPaper: v)),
+                          cubit.change((c) => c.copyWith(allowPriceEdit: v)),
                     ),
-                  if (s.printer.isConfigured)
+                  ],
+                ),
+                SettingsGroup(
+                  title: 'Receipt',
+                  children: [
+                    _Padded(
+                      child: AppDropdown<ReceiptWidth>(
+                        label: 'Paper width',
+                        value: s.receiptWidth,
+                        items: [
+                          for (final w in ReceiptWidth.values)
+                            AppDropdownItem(
+                              value: w,
+                              label: '${w.label} (${w.columns} characters)',
+                            ),
+                        ],
+                        onChanged: (w) => cubit.change(
+                          (c) =>
+                              c.copyWith(receiptWidth: w ?? ReceiptWidth.mm80),
+                        ),
+                      ),
+                    ),
+                    SwitchListTile(
+                      title: const Text('Show business address'),
+                      value: s.showBusinessAddress,
+                      onChanged: (v) => cubit.change(
+                        (c) => c.copyWith(showBusinessAddress: v),
+                      ),
+                    ),
+                    SwitchListTile(
+                      title: const Text('Show business phone'),
+                      value: s.showBusinessPhone,
+                      onChanged: (v) =>
+                          cubit.change((c) => c.copyWith(showBusinessPhone: v)),
+                    ),
+                    SwitchListTile(
+                      title: const Text('Show GSTIN / tax ID'),
+                      value: s.showTaxId,
+                      onChanged: (v) =>
+                          cubit.change((c) => c.copyWith(showTaxId: v)),
+                    ),
+                    _Padded(
+                      child: AppTextField(
+                        key: const Key('pos_set_footer'),
+                        controller: _footer,
+                        label: 'Footer message',
+                        maxLength: PosSettings.maxFooterLength,
+                        onSubmitted: (v) =>
+                            cubit.change((c) => c.copyWith(receiptFooter: v)),
+                      ),
+                    ),
+                    _Padded(
+                      child: AppTextField(
+                        key: const Key('pos_set_cashier'),
+                        controller: _cashier,
+                        label: 'Cashier name (printed on receipts)',
+                        maxLength: PosSettings.maxCashierLength,
+                        onSubmitted: (v) =>
+                            cubit.change((c) => c.copyWith(cashierName: v)),
+                      ),
+                    ),
                     _Padded(
                       child: AppButton(
-                        key: const Key('pos_set_test_print'),
-                        label: 'Print a test page',
-                        icon: Icons.print_outlined,
+                        key: const Key('pos_set_save_text'),
+                        label: 'Save footer and cashier',
                         variant: AppButtonVariant.secondary,
-                        loading: state.testing,
-                        onPressed: cubit.testPrint,
+                        onPressed: () => cubit.change(
+                          (c) => c.copyWith(
+                            receiptFooter: _footer.text,
+                            cashierName: _cashier.text,
+                          ),
+                        ),
                       ),
                     ),
-                ],
-              ),
-              AppSpacing.gap24,
-            ],
+                  ],
+                ),
+                SettingsGroup(
+                  title: 'Scanner',
+                  children: [
+                    SwitchListTile(
+                      key: const Key('pos_set_auto_camera'),
+                      title: const Text('Start the camera automatically'),
+                      value: s.autoStartCamera,
+                      onChanged: (v) =>
+                          cubit.change((c) => c.copyWith(autoStartCamera: v)),
+                    ),
+                    SwitchListTile(
+                      title: const Text('Vibrate and click on each scan'),
+                      value: s.scanFeedback,
+                      onChanged: (v) =>
+                          cubit.change((c) => c.copyWith(scanFeedback: v)),
+                    ),
+                    _Padded(
+                      child: AppDropdown<int>(
+                        label: 'Ignore the same code for',
+                        value: s.sameCodeCooldownMs,
+                        items: [
+                          for (final ms in PosSettings.cooldownChoices)
+                            AppDropdownItem(
+                              value: ms,
+                              label: '${ms / 1000} seconds',
+                            ),
+                        ],
+                        onChanged: (ms) => cubit.change(
+                          (c) => c.copyWith(
+                            sameCodeCooldownMs:
+                                ms ?? PosSettings.defaultCooldownMs,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                SettingsGroup(
+                  title: 'Receipt printer',
+                  children: [
+                    _Padded(
+                      child: AppDropdown<PrinterKind>(
+                        label: 'Printer type',
+                        value: s.printer.kind,
+                        items: [
+                          for (final k in PrinterKind.values)
+                            AppDropdownItem(value: k, label: k.label),
+                        ],
+                        onChanged: (k) => cubit.change(
+                          (c) => c.copyWith(
+                            printer: c.printer.copyWith(
+                              kind: k ?? PrinterKind.none,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (s.printer.kind == PrinterKind.bluetooth)
+                      _bluetooth(context, state),
+                    if (s.printer.kind == PrinterKind.network)
+                      _network(context, state),
+                    if (s.printer.kind == PrinterKind.system)
+                      const _Padded(
+                        child: Text(
+                          'Receipts open the system print dialog, so any printer '
+                          'the phone knows (USB, Wi-Fi, AirPrint) can be used.',
+                        ),
+                      ),
+                    if (s.printer.kind == PrinterKind.none)
+                      const _Padded(
+                        child: Text(
+                          'No printer is set up. Receipts can still be shared as '
+                          'a PDF after each sale.',
+                        ),
+                      ),
+                    if (s.printer.isDirect)
+                      SwitchListTile(
+                        key: const Key('pos_set_auto_print'),
+                        title: const Text(
+                          'Print automatically after each sale',
+                        ),
+                        value: s.autoPrint,
+                        onChanged: (v) =>
+                            cubit.change((c) => c.copyWith(autoPrint: v)),
+                      ),
+                    if (s.printer.isDirect)
+                      SwitchListTile(
+                        title: const Text('Cut the paper after printing'),
+                        subtitle: const Text(
+                          'Turn off if the printer has no cutter',
+                        ),
+                        value: s.cutPaper,
+                        onChanged: (v) =>
+                            cubit.change((c) => c.copyWith(cutPaper: v)),
+                      ),
+                    if (s.printer.isConfigured)
+                      _Padded(
+                        child: AppButton(
+                          key: const Key('pos_set_test_print'),
+                          label: 'Print a test page',
+                          icon: Icons.print_outlined,
+                          variant: AppButtonVariant.secondary,
+                          loading: state.testing,
+                          onPressed: cubit.testPrint,
+                        ),
+                      ),
+                  ],
+                ),
+                AppSpacing.gap24,
+              ],
+            ),
           ),
         );
       },

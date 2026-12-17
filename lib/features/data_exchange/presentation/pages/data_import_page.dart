@@ -4,6 +4,7 @@ import 'package:inventrix/app/router/route_paths.dart';
 import 'package:inventrix/features/data_exchange/domain/entities/import_models.dart';
 import 'package:inventrix/features/data_exchange/domain/services/dataset_registry.dart';
 import 'package:inventrix/features/data_exchange/presentation/bloc/data_import_cubit.dart';
+import 'package:inventrix/shared/presentation/widgets/app_content_width.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The guided import: file, dataset / sheet, column mapping, mode, row
@@ -31,53 +32,56 @@ class DataImportPage extends StatelessWidget {
       listenWhen: (a, b) =>
           (b.error != null && a.error != b.error) ||
           (b.message != null && a.message != b.message),
-      listener: (context, state) => ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(state.error ?? state.message!))),
+      listener: (context, state) => ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(state.error ?? state.message!))),
       builder: (context, state) {
         final cubit = context.read<DataImportCubit>();
         return Scaffold(
           appBar: AppBar(title: Text(_titles[state.step]!)),
-          body: Column(
-            children: [
-              if (state.busy) const LinearProgressIndicator(),
-              Expanded(child: _body(context, state, cubit)),
-              if (state.step != ImportStep.file &&
-                  state.step != ImportStep.result)
-                SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Row(
-                      children: [
-                        OutlinedButton(
-                          key: const Key('import_back'),
-                          onPressed: state.busy ? null : cubit.back,
-                          child: const Text('Back'),
-                        ),
-                        const Spacer(),
-                        if (state.step == ImportStep.rows)
-                          FilledButton(
-                            key: const Key('import_commit'),
-                            onPressed: state.busy || state.selectedCount == 0
-                                ? null
-                                : () => _confirm(context, state, cubit),
-                            child: Text('Import ${state.selectedCount} row(s)'),
-                          )
-                        else
-                          FilledButton(
-                            key: const Key('import_next'),
-                            onPressed: state.busy ? null : cubit.next,
-                            child: Text(
-                              state.step == ImportStep.mode
-                                  ? 'Preview changes'
-                                  : 'Next',
-                            ),
+          body: AppContentWidth(
+            child: Column(
+              children: [
+                if (state.busy) const LinearProgressIndicator(),
+                Expanded(child: _body(context, state, cubit)),
+                if (state.step != ImportStep.file &&
+                    state.step != ImportStep.result)
+                  SafeArea(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Row(
+                        children: [
+                          OutlinedButton(
+                            key: const Key('import_back'),
+                            onPressed: state.busy ? null : cubit.back,
+                            child: const Text('Back'),
                           ),
-                      ],
+                          const Spacer(),
+                          if (state.step == ImportStep.rows)
+                            FilledButton(
+                              key: const Key('import_commit'),
+                              onPressed: state.busy || state.selectedCount == 0
+                                  ? null
+                                  : () => _confirm(context, state, cubit),
+                              child: Text(
+                                'Import ${state.selectedCount} row(s)',
+                              ),
+                            )
+                          else
+                            FilledButton(
+                              key: const Key('import_next'),
+                              onPressed: state.busy ? null : cubit.next,
+                              child: Text(
+                                state.step == ImportStep.mode
+                                    ? 'Preview changes'
+                                    : 'Next',
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         );
       },
@@ -156,7 +160,10 @@ class DataImportPage extends StatelessWidget {
           children: [
             Text(file.fileName, style: Theme.of(context).textTheme.titleMedium),
             for (final w in file.sheets.expand((s) => s.warnings))
-              Text(w, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              Text(
+                w,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
             if (file.sheets.length > 1) ...[
               const SizedBox(height: 12),
               const Text('Sheets in this file (choose the one to import):'),
@@ -226,7 +233,9 @@ class DataImportPage extends StatelessWidget {
                             DropdownMenuItem<int?>(
                               value: i,
                               child: Text(
-                                headers[i].isEmpty ? 'Column ${i + 1}' : headers[i],
+                                headers[i].isEmpty
+                                    ? 'Column ${i + 1}'
+                                    : headers[i],
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
@@ -298,8 +307,14 @@ class DataImportPage extends StatelessWidget {
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 8),
-            Text('Added: ${o.inserted}', key: const Key('import_result_inserted')),
-            Text('Updated: ${o.updated}', key: const Key('import_result_updated')),
+            Text(
+              'Added: ${o.inserted}',
+              key: const Key('import_result_inserted'),
+            ),
+            Text(
+              'Updated: ${o.updated}',
+              key: const Key('import_result_updated'),
+            ),
             Text('Skipped: ${o.skipped}'),
             Text('Failed rows: ${o.failed}'),
             const SizedBox(height: 16),
@@ -451,10 +466,7 @@ class _RowTile extends StatelessWidget {
               : null,
         ),
         title: Text('Row ${row.rowNumber}: ${row.title}'),
-        subtitle: Text(
-          _label,
-          key: Key('import_action_${row.rowNumber}'),
-        ),
+        subtitle: Text(_label, key: Key('import_action_${row.rowNumber}')),
         children: [
           for (final c in row.changes)
             ListTile(
@@ -482,7 +494,9 @@ class _RowTile extends StatelessWidget {
               title: Text(
                 [
                   for (final e in row.values.entries)
-                    if (e.value.isNotEmpty && e.key != 'status' && e.key != 'currency')
+                    if (e.value.isNotEmpty &&
+                        e.key != 'status' &&
+                        e.key != 'currency')
                       '${e.key}: ${e.value}',
                 ].join(', '),
               ),

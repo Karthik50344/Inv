@@ -109,148 +109,150 @@ class PaymentDetailPage extends StatelessWidget {
         );
         return Scaffold(
           appBar: AppAppBar(title: p.number),
-          body: ListView(
-            padding: AppSpacing.page,
-            children: [
-              if (p.isReversed)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.s12),
-                  child: AppCard(
-                    key: const Key('reversed_banner'),
-                    tone: AppTone.danger,
-                    child: Text(
-                      'Reversed on ${formatDocumentDate(p.reversal!.reversedAt)}: '
-                      '${p.reversal!.reason}',
-                      style: TextStyle(color: tokens.danger.onContainer),
+          body: AppContentWidth(
+            child: ListView(
+              padding: AppSpacing.page,
+              children: [
+                if (p.isReversed)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.s12),
+                    child: AppCard(
+                      key: const Key('reversed_banner'),
+                      tone: AppTone.danger,
+                      child: Text(
+                        'Reversed on ${formatDocumentDate(p.reversal!.reversedAt)}: '
+                        '${p.reversal!.reason}',
+                        style: TextStyle(color: tokens.danger.onContainer),
+                      ),
                     ),
                   ),
-                ),
-              AppCard(
-                child: Column(
-                  children: [
-                    for (final f in facts) row(f.$1, f.$2!),
-                    Divider(height: AppSpacing.s16, color: tokens.divider),
-                    row(
-                      'Amount',
-                      '${p.isMoneyIn ? '+' : '-'} ${formatter.format(p.amount)}',
-                      bold: true,
-                    ),
-                  ],
-                ),
-              ),
-              if (p.refundOfPaymentId != null) ...[
-                AppSpacing.gap8,
-                AppCard(
-                  onTap: () => context.pushNamed(
-                    RouteNames.paymentDetail,
-                    pathParameters: {'id': p.refundOfPaymentId!},
-                  ),
-                  child: Row(
-                    children: [
-                      const Expanded(child: Text('Refund of')),
-                      Icon(Icons.chevron_right, color: tokens.textDisabled),
-                    ],
-                  ),
-                ),
-              ],
-              if (position != null) ...[
-                heading('Settlement'),
                 AppCard(
                   child: Column(
                     children: [
+                      for (final f in facts) row(f.$1, f.$2!),
+                      Divider(height: AppSpacing.s16, color: tokens.divider),
                       row(
-                        'Applied to invoices',
-                        formatter.format(position.allocatedNet),
-                      ),
-                      row(
-                        'Unallocated credit',
-                        formatter.format(position.credit),
-                        key: const Key('payment_credit'),
+                        'Amount',
+                        '${p.isMoneyIn ? '+' : '-'} ${formatter.format(p.amount)}',
                         bold: true,
                       ),
-                      if (position.refunded.isPositive)
-                        row('Refunded', formatter.format(position.refunded)),
                     ],
                   ),
                 ),
-              ],
-              if (p.allocations.isNotEmpty) ...[
-                heading('Invoices'),
-                AppCard(
-                  child: Column(
-                    children: [
-                      for (final a in p.allocations)
+                if (p.refundOfPaymentId != null) ...[
+                  AppSpacing.gap8,
+                  AppCard(
+                    onTap: () => context.pushNamed(
+                      RouteNames.paymentDetail,
+                      pathParameters: {'id': p.refundOfPaymentId!},
+                    ),
+                    child: Row(
+                      children: [
+                        const Expanded(child: Text('Refund of')),
+                        Icon(Icons.chevron_right, color: tokens.textDisabled),
+                      ],
+                    ),
+                  ),
+                ],
+                if (position != null) ...[
+                  heading('Settlement'),
+                  AppCard(
+                    child: Column(
+                      children: [
                         row(
-                          a.invoiceNumber,
-                          formatter.format(a.amount),
-                          key: Key('allocation_${a.id}'),
+                          'Applied to invoices',
+                          formatter.format(position.allocatedNet),
                         ),
-                    ],
+                        row(
+                          'Unallocated credit',
+                          formatter.format(position.credit),
+                          key: const Key('payment_credit'),
+                          bold: true,
+                        ),
+                        if (position.refunded.isPositive)
+                          row('Refunded', formatter.format(position.refunded)),
+                      ],
+                    ),
                   ),
-                ),
-              ],
-              if (state.refunds.isNotEmpty) ...[
-                heading('Refunds'),
-                for (final r in state.refunds)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.s8),
-                    child: AppCard(
-                      key: Key('refund_${r.id}'),
-                      onTap: () => context.pushNamed(
-                        RouteNames.paymentDetail,
-                        pathParameters: {'id': r.id},
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              '${r.number} · ${formatDocumentDate(r.paymentDate)}',
+                ],
+                if (p.allocations.isNotEmpty) ...[
+                  heading('Invoices'),
+                  AppCard(
+                    child: Column(
+                      children: [
+                        for (final a in p.allocations)
+                          row(
+                            a.invoiceNumber,
+                            formatter.format(a.amount),
+                            key: Key('allocation_${a.id}'),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+                if (state.refunds.isNotEmpty) ...[
+                  heading('Refunds'),
+                  for (final r in state.refunds)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+                      child: AppCard(
+                        key: Key('refund_${r.id}'),
+                        onTap: () => context.pushNamed(
+                          RouteNames.paymentDetail,
+                          pathParameters: {'id': r.id},
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '${r.number} · ${formatDocumentDate(r.paymentDate)}',
+                              ),
                             ),
-                          ),
-                          Text(
-                            formatter.format(r.amount),
-                            style: context.appText.financialSmall,
-                          ),
-                        ],
+                            Text(
+                              formatter.format(r.amount),
+                              style: context.appText.financialSmall,
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ),
-              ],
-              AppSpacing.gap16,
-              Wrap(
-                spacing: AppSpacing.s8,
-                runSpacing: AppSpacing.s8,
-                children: [
-                  if (state.canAllocate)
-                    AppButton(
-                      key: const Key('allocate_credit'),
-                      label: 'Apply credit',
-                      variant: AppButtonVariant.outlined,
-                      onPressed: state.busy
-                          ? null
-                          : () => _allocate(context, cubit, state),
-                    ),
-                  if (state.canRefund)
-                    AppButton(
-                      key: const Key('refund_payment'),
-                      label: 'Refund',
-                      variant: AppButtonVariant.outlined,
-                      onPressed: state.busy
-                          ? null
-                          : () => _refund(context, cubit, state),
-                    ),
-                  if (state.canReverse)
-                    AppButton(
-                      key: const Key('reverse_payment'),
-                      label: 'Reverse',
-                      variant: AppButtonVariant.destructive,
-                      onPressed: state.busy
-                          ? null
-                          : () => _reverse(context, cubit),
                     ),
                 ],
-              ),
-            ],
+                AppSpacing.gap16,
+                Wrap(
+                  spacing: AppSpacing.s8,
+                  runSpacing: AppSpacing.s8,
+                  children: [
+                    if (state.canAllocate)
+                      AppButton(
+                        key: const Key('allocate_credit'),
+                        label: 'Apply credit',
+                        variant: AppButtonVariant.outlined,
+                        onPressed: state.busy
+                            ? null
+                            : () => _allocate(context, cubit, state),
+                      ),
+                    if (state.canRefund)
+                      AppButton(
+                        key: const Key('refund_payment'),
+                        label: 'Refund',
+                        variant: AppButtonVariant.outlined,
+                        onPressed: state.busy
+                            ? null
+                            : () => _refund(context, cubit, state),
+                      ),
+                    if (state.canReverse)
+                      AppButton(
+                        key: const Key('reverse_payment'),
+                        label: 'Reverse',
+                        variant: AppButtonVariant.destructive,
+                        onPressed: state.busy
+                            ? null
+                            : () => _reverse(context, cubit),
+                      ),
+                  ],
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -399,7 +401,8 @@ class PaymentDetailPage extends StatelessWidget {
     PaymentDetailState state,
   ) async {
     final controllers = <String, TextEditingController>{
-      for (final OpenInvoice i in state.openInvoices) i.id: TextEditingController(),
+      for (final OpenInvoice i in state.openInvoices)
+        i.id: TextEditingController(),
     };
     final ok = await showDialog<bool>(
       context: context,

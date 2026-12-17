@@ -86,112 +86,112 @@ class _Body extends StatelessWidget {
     );
     return AppRefreshIndicator(
       onRefresh: () => context.read<StockDetailCubit>().load(item.product.id),
-      child: ListView(
-        physics: AppRefreshIndicator.physics,
-        padding: AppSpacing.page,
-        children: [
-          AppCard(
-            padding: const EdgeInsets.all(AppSpacing.s20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '${item.balance.quantityOnHand.toDecimalString()} $symbol',
-                        key: const Key('stock_quantity'),
-                        style: theme.textTheme.headlineSmall,
-                      ),
-                    ),
-                    StockStatusChip(status: item.status),
-                  ],
-                ),
-                AppSpacing.gap8,
-                fact(
-                  'Value: ${formatter.format(item.balance.inventoryValue)}',
-                  key: const Key('stock_value'),
-                ),
-                fact(
-                  'Average cost: '
-                  '${average == null ? '—' : formatter.format(average)}',
-                  key: const Key('stock_average_cost'),
-                ),
-                fact(
-                  'Reorder level: '
-                  '${item.product.reorderLevel.toDecimalString()} $symbol',
-                ),
-              ],
-            ),
-          ),
-          AppSpacing.gap16,
-          Wrap(
-            spacing: AppSpacing.s8,
-            runSpacing: AppSpacing.s8,
-            children: [
-              if (state.canRecordOpeningStock)
-                AppButton(
-                  key: const Key('opening_stock'),
-                  label: 'Opening stock',
-                  icon: Icons.playlist_add,
-                  onPressed: () => onOpen(RouteNames.stockOpening),
-                ),
-              AppButton(
-                key: const Key('stock_in'),
-                label: 'Stock in',
-                icon: Icons.add,
-                variant: AppButtonVariant.secondary,
-                onPressed: () => onOpen(RouteNames.stockIn),
-              ),
-              AppButton(
-                key: const Key('stock_out'),
-                label: 'Stock out',
-                icon: Icons.remove,
-                variant: AppButtonVariant.outlined,
-                onPressed: () => onOpen(RouteNames.stockOut),
-              ),
-            ],
-          ),
-          const AppSectionHeader(
-            title: 'Movement history',
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.s4,
-              AppSpacing.s24,
-              AppSpacing.s4,
-              AppSpacing.s8,
-            ),
-          ),
-          if (state.movements.isEmpty)
-            const AppCard(child: Text('No stock movements yet.'))
-          else
+      child: AppContentWidth(
+        child: ListView(
+          physics: AppRefreshIndicator.physics,
+          padding: AppSpacing.page,
+          children: [
             AppCard(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.s16,
-              ),
+              padding: const EdgeInsets.all(AppSpacing.s20),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (var i = 0; i < state.movements.length; i++) ...[
-                    if (i > 0) Divider(height: 1, color: tokens.divider),
-                    _MovementTile(
-                      movement: state.movements[i],
-                      symbol: symbol,
-                    ),
-                  ],
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${item.balance.quantityOnHand.toDecimalString()} $symbol',
+                          key: const Key('stock_quantity'),
+                          style: theme.textTheme.headlineSmall,
+                        ),
+                      ),
+                      StockStatusChip(status: item.status),
+                    ],
+                  ),
+                  AppSpacing.gap8,
+                  fact(
+                    'Value: ${formatter.format(item.balance.inventoryValue)}',
+                    key: const Key('stock_value'),
+                  ),
+                  fact(
+                    'Average cost: '
+                    '${average == null ? '—' : formatter.format(average)}',
+                    key: const Key('stock_average_cost'),
+                  ),
+                  fact(
+                    'Reorder level: '
+                    '${item.product.reorderLevel.toDecimalString()} $symbol',
+                  ),
                 ],
               ),
             ),
-          if (state.hasMore)
-            Center(
-              child: AppButton(
-                key: const Key('load_more_movements'),
-                label: state.loadingMore ? 'Loading…' : 'Load more',
-                variant: AppButtonVariant.text,
-                onPressed: state.loadingMore
-                    ? null
-                    : context.read<StockDetailCubit>().loadMore,
+            AppSpacing.gap16,
+            Wrap(
+              spacing: AppSpacing.s8,
+              runSpacing: AppSpacing.s8,
+              children: [
+                if (state.canRecordOpeningStock)
+                  AppButton(
+                    key: const Key('opening_stock'),
+                    label: 'Opening stock',
+                    icon: Icons.playlist_add,
+                    onPressed: () => onOpen(RouteNames.stockOpening),
+                  ),
+                AppButton(
+                  key: const Key('stock_in'),
+                  label: 'Stock in',
+                  icon: Icons.add,
+                  variant: AppButtonVariant.secondary,
+                  onPressed: () => onOpen(RouteNames.stockIn),
+                ),
+                AppButton(
+                  key: const Key('stock_out'),
+                  label: 'Stock out',
+                  icon: Icons.remove,
+                  variant: AppButtonVariant.outlined,
+                  onPressed: () => onOpen(RouteNames.stockOut),
+                ),
+              ],
+            ),
+            const AppSectionHeader(
+              title: 'Movement history',
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.s4,
+                AppSpacing.s24,
+                AppSpacing.s4,
+                AppSpacing.s8,
               ),
             ),
-        ],
+            if (state.movements.isEmpty)
+              const AppCard(child: Text('No stock movements yet.'))
+            else
+              AppCard(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+                child: Column(
+                  children: [
+                    for (var i = 0; i < state.movements.length; i++) ...[
+                      if (i > 0) Divider(height: 1, color: tokens.divider),
+                      _MovementTile(
+                        movement: state.movements[i],
+                        symbol: symbol,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            if (state.hasMore)
+              Center(
+                child: AppButton(
+                  key: const Key('load_more_movements'),
+                  label: state.loadingMore ? 'Loading…' : 'Load more',
+                  variant: AppButtonVariant.text,
+                  onPressed: state.loadingMore
+                      ? null
+                      : context.read<StockDetailCubit>().loadMore,
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -242,8 +242,10 @@ class _MovementTile extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  [if (movement.reason != null) movement.reason!, when]
-                      .join(' · '),
+                  [
+                    if (movement.reason != null) movement.reason!,
+                    when,
+                  ].join(' · '),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: context.appColors.textSecondary,
                   ),
