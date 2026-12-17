@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +11,7 @@ import 'package:inventrix/features/customers/domain/entities/customer.dart';
 import 'package:inventrix/features/pos/presentation/bloc/pos_cart_cubit.dart';
 import 'package:inventrix/features/pos/presentation/bloc/pos_checkout_cubit.dart';
 import 'package:inventrix/features/pos/presentation/bloc/pos_reprint_cubit.dart';
+import 'package:inventrix/features/pos/presentation/widgets/hardware_scanner_listener.dart';
 import 'package:inventrix/features/pos/presentation/widgets/pos_recent_sales_sheet.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
 import 'package:inventrix/features/pos/presentation/widgets/assign_barcode_sheet.dart';
@@ -276,13 +278,17 @@ class _PosBillingPageState extends State<PosBillingPage> {
               await _requestLeave(context, state);
             }
           },
-          child: Scaffold(
+          child: HardwareScannerListener(
+            enabled: defaultTargetPlatform == TargetPlatform.windows,
+            onScan: context.read<PosCartCubit>().submitCode,
+            child: Scaffold(
             appBar: _header(context, state),
             body: LayoutBuilder(
               builder: (context, box) => box.maxWidth >= _wideBreakpoint
                   ? _wide(context, state)
                   : _narrow(context, state),
             ),
+          ),
           ),
         );
       },

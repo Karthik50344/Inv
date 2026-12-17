@@ -94,27 +94,25 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                   title: isCustomer ? 'Who paid' : 'Who is being paid',
                   padding: const EdgeInsets.only(bottom: AppSpacing.s12),
                 ),
-                DropdownButtonFormField<String>(
-                  key: ValueKey(
+                AppDropdown<String>(
+key: ValueKey(
                     'party_${state.partyId}_${state.parties.length}',
                   ),
-                  initialValue: state.partyId,
-                  decoration: InputDecoration(
-                    labelText: widget.type.label,
-                    errorText: state.fieldErrors['party'],
-                  ),
-                  items: [
+value: state.partyId,
+label: widget.type.label,
+errorText: state.fieldErrors['party'],
+items: [
                     for (final p in state.parties)
-                      DropdownMenuItem(value: p.id, child: Text(p.name)),
+                      AppDropdownItem(value: p.id, label: p.name),
                   ],
-                  onChanged: state.partyLocked || saving
+onChanged: state.partyLocked || saving
                       ? null
                       : (value) {
                           if (value != null) {
                             cubit.selectParty(value);
                           }
                         },
-                ),
+),
                 const AppSectionHeader(
                   title: 'Payment',
                   padding: EdgeInsets.only(
@@ -136,25 +134,23 @@ class _PaymentFormPageState extends State<PaymentFormPage> {
                   onChanged: cubit.setAmount,
                 ),
                 const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  key: ValueKey('method_${state.methodId}'),
-                  initialValue: state.methodId,
-                  decoration: InputDecoration(
-                    labelText: 'Payment method',
-                    errorText: state.fieldErrors['method'],
-                  ),
-                  items: [
+                AppDropdown<String>(
+key: ValueKey('method_${state.methodId}'),
+value: state.methodId,
+label: 'Payment method',
+errorText: state.fieldErrors['method'],
+items: [
                     for (final m in state.methods)
-                      DropdownMenuItem(value: m.id, child: Text(m.name)),
+                      AppDropdownItem(value: m.id, label: m.name),
                   ],
-                  onChanged: saving
+onChanged: saving
                       ? null
                       : (value) {
                           if (value != null) {
                             cubit.selectMethod(value);
                           }
                         },
-                ),
+),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Date'),

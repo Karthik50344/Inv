@@ -1,3 +1,4 @@
+import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/route_paths.dart';
@@ -220,28 +221,18 @@ class DataImportPage extends StatelessWidget {
                     ),
                     Expanded(
                       flex: 4,
-                      child: DropdownButton<int?>(
-                        key: Key('import_map_${f.key}'),
-                        isExpanded: true,
-                        value: state.mapping.columns[f.key],
-                        items: [
-                          const DropdownMenuItem<int?>(
-                            value: null,
-                            child: Text('- not mapped -'),
-                          ),
+                      child: AppDropdown<int?>(
+key: Key('import_map_${f.key}'),
+value: state.mapping.columns[f.key],
+items: [
+                          const AppDropdownItem<int?>(value: null, label: '- not mapped -'),
                           for (var i = 0; i < headers.length; i++)
-                            DropdownMenuItem<int?>(
-                              value: i,
-                              child: Text(
-                                headers[i].isEmpty
+                            AppDropdownItem<int?>(value: i, label: headers[i].isEmpty
                                     ? 'Column ${i + 1}'
-                                    : headers[i],
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
+                                    : headers[i]),
                         ],
-                        onChanged: (v) => cubit.setMapping(f.key, v),
-                      ),
+onChanged: (v) => cubit.setMapping(f.key, v),
+),
                     ),
                     Icon(
                       state.mapping.has(f.key)

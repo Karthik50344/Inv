@@ -1,3 +1,4 @@
+import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
 import 'package:inventrix/app/theme/app_dimensions.dart';
 import 'package:inventrix/features/products/domain/entities/product.dart';
 import 'package:inventrix/features/products/domain/entities/unit_of_measure.dart';
@@ -191,27 +192,21 @@ class _SalesLineSheetState extends State<SalesLineSheet> {
                 ),
               ),
             gap(
-              DropdownButtonFormField<String>(
-                key: const Key('line_product'),
-                initialValue: _productId,
-                isExpanded: true,
-                decoration: InputDecoration(
-                  labelText: 'Product *',
-                  errorText: _errors['product'],
-                  helperText: _query.trim().isEmpty ||
+              AppDropdown<String>(
+key: const Key('line_product'),
+value: _productId,
+label: 'Product *',
+errorText: _errors['product'],
+helper: _query.trim().isEmpty ||
                           widget.products.length <= _searchFrom
                       ? null
                       : '${_matching.length} match(es)',
-                ),
-                items: [
+items: [
                   for (final p in _matching)
-                    DropdownMenuItem(
-                      value: p.id,
-                      child: Text('${p.name} (${p.sku})'),
-                    ),
+                    AppDropdownItem(value: p.id, label: '${p.name} (${p.sku})'),
                 ],
-                onChanged: (value) => setState(() => _productId = value),
-              ),
+onChanged: (value) => setState(() => _productId = value),
+),
             ),
             gap(
               TextField(

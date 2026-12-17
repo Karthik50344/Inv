@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/features/pos/domain/services/scan_code_resolver.dart';
@@ -139,13 +140,14 @@ class _FormState extends State<_Form> {
               onSubmitted: (_) => _save(),
             ),
             AppSpacing.gap8,
-            AppButton(
-              key: const Key('product_barcode_scan'),
-              label: 'Scan with camera',
-              icon: Icons.photo_camera_outlined,
-              variant: AppButtonVariant.outlined,
-              onPressed: () => setState(() => _camera = true),
-            ),
+            if (defaultTargetPlatform != TargetPlatform.windows)
+              AppButton(
+                key: const Key('product_barcode_scan'),
+                label: 'Scan with camera',
+                icon: Icons.photo_camera_outlined,
+                variant: AppButtonVariant.outlined,
+                onPressed: () => setState(() => _camera = true),
+              ),
             AppSpacing.gap12,
             AppButton(
               key: const Key('product_barcode_save'),

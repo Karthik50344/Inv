@@ -153,7 +153,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.tap(find.byType(AppDropdown<String>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kilograms').last);
     await tester.pumpAndSettle();

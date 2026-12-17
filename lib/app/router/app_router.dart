@@ -132,6 +132,8 @@ import 'package:inventrix/features/sales/presentation/bloc/sales_form_cubit.dart
 import 'package:inventrix/features/sales/presentation/pages/sales_detail_page.dart';
 import 'package:inventrix/features/sales/presentation/pages/sales_form_page.dart';
 import 'package:inventrix/features/sales/presentation/pages/sales_page.dart';
+import 'package:inventrix/features/settings/presentation/legal/legal_content.dart';
+import 'package:inventrix/features/settings/presentation/legal/legal_page.dart';
 import 'package:inventrix/features/settings/presentation/bloc/settings_cubit.dart';
 import 'package:inventrix/features/settings/presentation/bloc/settings_state.dart';
 import 'package:inventrix/features/settings/presentation/bloc/tax_rates_cubit.dart';
@@ -535,6 +537,22 @@ abstract final class AppRouter {
                           name: RouteNames.settingsRegional,
                           builder: (context, state) =>
                               const RegionalSettingsPage(),
+                        ),
+                        GoRoute(
+                          path: 'privacy',
+                          name: RouteNames.privacyPolicy,
+                          builder: (context, state) => const LegalPage(
+                            title: 'Privacy policy',
+                            sections: privacyPolicy,
+                          ),
+                        ),
+                        GoRoute(
+                          path: 'terms',
+                          name: RouteNames.terms,
+                          builder: (context, state) => const LegalPage(
+                            title: 'Terms and conditions',
+                            sections: termsAndConditions,
+                          ),
                         ),
                         GoRoute(
                           path: 'numbering',

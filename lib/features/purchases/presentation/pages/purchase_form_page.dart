@@ -161,20 +161,17 @@ class _PurchaseFormPageState extends State<PurchaseFormPage> {
                 padding: EdgeInsets.only(bottom: AppSpacing.s12),
               ),
               gap(
-                DropdownButtonFormField<String>(
-                  key: const Key('purchase_supplier'),
-                  initialValue: state.supplierId,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: 'Supplier *',
-                    errorText: errors['supplierId'],
-                  ),
-                  items: [
+                AppDropdown<String>(
+key: const Key('purchase_supplier'),
+value: state.supplierId,
+label: 'Supplier *',
+errorText: errors['supplierId'],
+items: [
                     for (final s in state.suppliers)
-                      DropdownMenuItem(value: s.id, child: Text(s.name)),
+                      AppDropdownItem(value: s.id, label: s.name),
                   ],
-                  onChanged: blocked == null ? cubit.setSupplier : null,
-                ),
+onChanged: blocked == null ? cubit.setSupplier : null,
+),
               ),
               gap(
                 Row(

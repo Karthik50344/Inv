@@ -152,6 +152,23 @@ class _SettingsPageState extends State<SettingsPage> {
           ],
         ),
         SettingsGroup(
+          title: 'Legal',
+          children: [
+            SettingsTile(
+              key: const Key('settings_privacy'),
+              icon: Icons.privacy_tip_outlined,
+              title: 'Privacy policy',
+              onTap: () => context.pushNamed(RouteNames.privacyPolicy),
+            ),
+            SettingsTile(
+              key: const Key('settings_terms'),
+              icon: Icons.description_outlined,
+              title: 'Terms and conditions',
+              onTap: () => context.pushNamed(RouteNames.terms),
+            ),
+          ],
+        ),
+        SettingsGroup(
           title: 'Help',
           children: [
             SettingsTile(

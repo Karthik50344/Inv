@@ -200,22 +200,19 @@ class _SalesFormPageState extends State<SalesFormPage> {
                 )
               else
                 gap(
-                  DropdownButtonFormField<String>(
-                    key: const Key('sales_customer'),
-                    initialValue: state.customerId,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: 'Customer',
-                      errorText: errors['customerId'],
-                    ),
-                    items: [
+                  AppDropdown<String>(
+key: const Key('sales_customer'),
+value: state.customerId,
+label: 'Customer',
+errorText: errors['customerId'],
+items: [
                       for (final s in state.registeredCustomers)
-                        DropdownMenuItem(value: s.id, child: Text(s.name)),
+                        AppDropdownItem(value: s.id, label: s.name),
                     ],
-                    onChanged: blocked == null
+onChanged: blocked == null
                         ? (value) => cubit.setCustomer(value)
                         : null,
-                  ),
+),
                 ),
               if (!state.isWalkIn &&
                   cubit.supportsCreditPreview &&

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/features/pos/domain/services/scan_code_resolver.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:inventrix/shared/presentation/widgets/barcode_wedge.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
@@ -232,7 +233,7 @@ class PosScannerPanelState extends State<PosScannerPanel>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cameraOn = _wanted && _problem == null && !widget.paused;
-    return Column(
+    final panel = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (defaultTargetPlatform != TargetPlatform.windows) ...[
@@ -303,7 +304,9 @@ class PosScannerPanelState extends State<PosScannerPanel>
           key: const Key('pos_code_field'),
           controller: _manual,
           focusNode: _manualFocus,
-          autofocus: widget.autofocusManual,
+          autofocus:
+              widget.autofocusManual ||
+              defaultTargetPlatform == TargetPlatform.windows,
           hint: 'Scan or type barcode / SKU',
           prefixIcon: Icons.qr_code_scanner,
           textInputAction: TextInputAction.done,
@@ -317,6 +320,8 @@ class PosScannerPanelState extends State<PosScannerPanel>
         ),
       ],
     );
+    if (defaultTargetPlatform != TargetPlatform.windows) return panel;
+    return BarcodeWedge(onCode: widget.onManualCode, child: panel);
   }
 }
 

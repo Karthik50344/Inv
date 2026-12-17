@@ -69,6 +69,12 @@ abstract final class RouteNames {
   static const String settingsPos = 'settingsPos';
   static const String settingsRegional = 'settingsRegional';
   static const String settingsNumbering = 'settingsNumbering';
+
+  /// Privacy policy.
+  static const String privacyPolicy = 'privacyPolicy';
+
+  /// Terms and conditions.
+  static const String terms = 'terms';
   static const String settingsCreditLimits = 'settingsCreditLimits';
   static const String taxRates = 'taxRates';
   static const String saleNew = 'saleNew';

@@ -308,46 +308,36 @@ class _ProductFormPageState extends State<ProductFormPage> {
               AppFormGrid(
                 children: [
                   gap(
-                    DropdownButtonFormField<String?>(
-                      key: const Key('product_category'),
-                      initialValue: _categoryId,
-                      decoration: InputDecoration(
-                        labelText: 'Category',
-                        errorText: errors['categoryId'],
-                      ),
-                      items: [
-                        const DropdownMenuItem<String?>(child: Text('None')),
+                    AppDropdown<String?>(
+key: const Key('product_category'),
+value: _categoryId,
+label: 'Category',
+errorText: errors['categoryId'],
+items: [
+                        const AppDropdownItem<String?>(value: null, label: 'None'),
                         for (final category in state.categories)
-                          DropdownMenuItem<String?>(
-                            value: category.id,
-                            child: Text(category.name),
-                          ),
+                          AppDropdownItem<String?>(value: category.id, label: category.name),
                       ],
-                      onChanged: (value) => setState(() => _categoryId = value),
-                    ),
+onChanged: (value) => setState(() => _categoryId = value),
+),
                   ),
                   gap(
-                    DropdownButtonFormField<String>(
-                      key: const Key('product_unit'),
-                      initialValue: _unitId,
-                      decoration: InputDecoration(
-                        labelText: 'Unit *',
-                        errorText: errors['unitId'],
-                        helperText: state.units.isEmpty
+                    AppDropdown<String>(
+key: const Key('product_unit'),
+value: _unitId,
+label: 'Unit *',
+errorText: errors['unitId'],
+helper: state.units.isEmpty
                             ? 'Add units first (Products > Units).'
                             : null,
-                      ),
-                      items: [
-                        for (final u in state.units)
-                          DropdownMenuItem(
-                            value: u.id,
-                            child: Text('${u.name} (${u.symbol})'),
-                          ),
-                      ],
-                      validator: (value) =>
+validator: (value) =>
                           value == null ? 'Select a unit.' : null,
-                      onChanged: (value) => setState(() => _unitId = value),
-                    ),
+items: [
+                        for (final u in state.units)
+                          AppDropdownItem(value: u.id, label: '${u.name} (${u.symbol})'),
+                      ],
+onChanged: (value) => setState(() => _unitId = value),
+),
                   ),
                 ],
               ),
@@ -404,28 +394,21 @@ class _ProductFormPageState extends State<ProductFormPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: DropdownButtonFormField<String?>(
-                        key: const Key('product_tax'),
-                        initialValue: _taxRateId,
-                        decoration: InputDecoration(
-                          labelText: 'Tax rate',
-                          errorText: errors['taxRateId'],
-                        ),
-                        items: [
-                          const DropdownMenuItem<String?>(child: Text('None')),
+                      child: AppDropdown<String?>(
+key: const Key('product_tax'),
+value: _taxRateId,
+label: 'Tax rate',
+errorText: errors['taxRateId'],
+items: [
+                          const AppDropdownItem<String?>(value: null, label: 'None'),
                           for (final rate in state.taxRates)
-                            DropdownMenuItem<String?>(
-                              value: rate.id,
-                              child: Text(
-                                rate.isExempt
+                            AppDropdownItem<String?>(value: rate.id, label: rate.isExempt
                                     ? '${rate.name} (exempt)'
-                                    : '${rate.name} (${rate.percentLabel}%)',
-                              ),
-                            ),
+                                    : '${rate.name} (${rate.percentLabel}%)'),
                         ],
-                        onChanged: (value) =>
+onChanged: (value) =>
                             setState(() => _taxRateId = value),
-                      ),
+),
                     ),
                     AppIconButton(
                       key: const Key('add_tax_rate'),

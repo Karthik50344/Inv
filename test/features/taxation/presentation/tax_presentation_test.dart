@@ -1,3 +1,4 @@
+import 'package:inventrix/shared/presentation/widgets/app_dropdown.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventrix/app/theme/app_theme.dart';
 import 'package:inventrix/core/errors/failure.dart';
@@ -346,8 +347,8 @@ void main() {
         ),
       );
       expect(find.text('Edit tax rule'), findsOneWidget);
-      final profile = tester.widget<DropdownButtonFormField<String?>>(
-        find.byType(DropdownButtonFormField<String?>).first,
+      final profile = tester.widget<AppDropdown<String?>>(
+        find.byType(AppDropdown<String?>).first,
       );
       expect(profile.onChanged, isNull);
     });
