@@ -10,6 +10,17 @@ void main() {
       expect(DocumentNumber.format('INV-', 1234567, padding: 4), 'INV-1234567');
       expect(() => DocumentNumber.format('INV-', 0), throwsArgumentError);
     });
+
+    test('puts the year between the prefix and the counter', () {
+      expect(
+        DocumentNumber.format('INV-', 1, year: 2026),
+        'INV-2026-000001',
+      );
+      expect(
+        DocumentNumber.format('PUR-', 42, padding: 4, year: 2027),
+        'PUR-2027-0042',
+      );
+    });
   });
 
   group('DocumentNumber.validatePrefix', () {

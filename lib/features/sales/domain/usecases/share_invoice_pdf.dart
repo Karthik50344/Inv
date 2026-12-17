@@ -7,6 +7,7 @@ import 'package:inventrix/features/sales/domain/services/invoice_extras.dart';
 import 'package:inventrix/features/sales/domain/services/invoice_layout.dart';
 import 'package:inventrix/features/sales/domain/services/invoice_pdf.dart';
 import 'package:inventrix/features/settings/domain/repositories/logo_storage.dart';
+import 'package:inventrix/features/settings/domain/repositories/preferences_repository.dart';
 import 'package:inventrix/features/settings/domain/repositories/settings_repository.dart';
 import 'package:inventrix/shared/domain/enums/document_status.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
@@ -26,8 +27,10 @@ final class ShareInvoicePdf {
     required String Function(Money) formatMoney,
     required String Function(DateTime) formatDate,
     LogoStorage? logos,
+    PreferencesRepository? preferences,
     InvoiceExtras extras = const InvoiceExtras(),
   }) : _logos = logos,
+       _preferences = preferences,
        _extras = extras,
        _sales = sales,
        _settings = settings,
@@ -37,6 +40,7 @@ final class ShareInvoicePdf {
        _formatDate = formatDate;
 
   final LogoStorage? _logos;
+  final PreferencesRepository? _preferences;
   final InvoiceExtras _extras;
   final SalesRepository _sales;
   final SettingsRepository _settings;
@@ -63,7 +67,9 @@ final class ShareInvoicePdf {
     if (business == null) {
       return Result.failure(profile.failureOrNull!);
     }
-    final layout = InvoiceLayout.from(
+    // Unreadable preferences fall back to the standard look.
+    final prefs = (await _preferences?.load())?.valueOrNull;
+    var layout = InvoiceLayout.from(
       invoice,
       business,
       money: _formatMoney,
@@ -71,6 +77,13 @@ final class ShareInvoicePdf {
       customer: await _extras.customerOf(invoice),
       payment: await _extras.paymentOf(invoice),
     );
+    if (prefs != null) {
+      layout = layout.withPresentation(
+        template: prefs.invoiceTemplate,
+        terms: prefs.invoiceTerms,
+        bankDetails: prefs.invoiceBankDetails,
+      );
+    }
     final logoPath = business.logoPath;
     final logoBytes = logoPath == null ? null : await _logos?.read(logoPath);
     final pdf = await _renderer.render(

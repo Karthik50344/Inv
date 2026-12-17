@@ -139,6 +139,7 @@ import 'package:inventrix/features/settings/presentation/bloc/settings_state.dar
 import 'package:inventrix/features/settings/presentation/bloc/tax_rates_cubit.dart';
 import 'package:inventrix/features/settings/presentation/pages/business_profile_page.dart';
 import 'package:inventrix/features/settings/presentation/pages/numbering_page.dart';
+import 'package:inventrix/features/settings/presentation/pages/invoice_settings_page.dart';
 import 'package:inventrix/features/settings/presentation/pages/regional_settings_page.dart';
 import 'package:inventrix/features/settings/presentation/pages/settings_page.dart';
 import 'package:inventrix/features/settings/presentation/pages/tax_rates_page.dart';
@@ -558,6 +559,12 @@ abstract final class AppRouter {
                           path: 'numbering',
                           name: RouteNames.settingsNumbering,
                           builder: (context, state) => const NumberingPage(),
+                        ),
+                        GoRoute(
+                          path: 'invoice',
+                          name: RouteNames.settingsInvoice,
+                          builder: (context, state) =>
+                              const InvoiceSettingsPage(),
                         ),
                         GoRoute(
                           path: 'credit-limits',

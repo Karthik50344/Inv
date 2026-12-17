@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:inventrix/shared/domain/value_objects/display_formats.dart';
+import 'package:inventrix/shared/domain/value_objects/invoice_template.dart';
 
 /// The owner's everyday preferences. Nothing here changes stored financial
 /// data: these settings only affect how the app looks and behaves from now on.
@@ -16,6 +17,9 @@ final class AppPreferences extends Equatable {
     this.defaultPriceIncludesTax = false,
     this.backupReminderDays = 0,
     this.introSeen = false,
+    this.invoiceTemplate = InvoiceTemplate.standard,
+    this.invoiceTerms = '',
+    this.invoiceBankDetails = '',
   });
 
   /// Values offered for [backupReminderDays] (`0` switches reminders off).
@@ -52,6 +56,15 @@ final class AppPreferences extends Equatable {
   /// Whether the first-launch introduction was completed or skipped.
   final bool introSeen;
 
+  /// Look of the printed sales invoice.
+  final InvoiceTemplate invoiceTemplate;
+
+  /// Terms and instructions printed on invoices.
+  final String invoiceTerms;
+
+  /// Bank account lines printed on invoices.
+  final String invoiceBankDetails;
+
   /// Copy with changes. Use the `clear...` flags to reset an optional id.
   AppPreferences copyWith({
     ThemePreference? theme,
@@ -66,6 +79,9 @@ final class AppPreferences extends Equatable {
     bool? defaultPriceIncludesTax,
     int? backupReminderDays,
     bool? introSeen,
+    InvoiceTemplate? invoiceTemplate,
+    String? invoiceTerms,
+    String? invoiceBankDetails,
   }) => AppPreferences(
     theme: theme ?? this.theme,
     dateStyle: dateStyle ?? this.dateStyle,
@@ -83,6 +99,9 @@ final class AppPreferences extends Equatable {
         defaultPriceIncludesTax ?? this.defaultPriceIncludesTax,
     backupReminderDays: backupReminderDays ?? this.backupReminderDays,
     introSeen: introSeen ?? this.introSeen,
+    invoiceTemplate: invoiceTemplate ?? this.invoiceTemplate,
+    invoiceTerms: invoiceTerms ?? this.invoiceTerms,
+    invoiceBankDetails: invoiceBankDetails ?? this.invoiceBankDetails,
   );
 
   @override
@@ -97,5 +116,8 @@ final class AppPreferences extends Equatable {
     defaultPriceIncludesTax,
     backupReminderDays,
     introSeen,
+    invoiceTemplate,
+    invoiceTerms,
+    invoiceBankDetails,
   ];
 }

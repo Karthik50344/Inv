@@ -69,6 +69,7 @@ abstract final class RouteNames {
   static const String settingsPos = 'settingsPos';
   static const String settingsRegional = 'settingsRegional';
   static const String settingsNumbering = 'settingsNumbering';
+  static const String settingsInvoice = 'settingsInvoice';
 
   /// Privacy policy.
   static const String privacyPolicy = 'privacyPolicy';

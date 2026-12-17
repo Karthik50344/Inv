@@ -9,7 +9,7 @@ import 'package:inventrix/features/settings/domain/repositories/numbering_reposi
 import 'package:inventrix/shared/domain/services/document_kind.dart';
 import 'package:inventrix/shared/domain/services/document_number.dart';
 
-/// Prefixes and padding live in `app_settings`; counters in
+/// Prefixes, padding and the year option live in `app_settings`; counters in
 /// `document_sequences` (written by posting, and moved forward here).
 final class DriftNumberingRepository implements NumberingRepository {
   /// Creates the repository.
@@ -31,6 +31,7 @@ final class DriftNumberingRepository implements NumberingRepository {
       }
     }
     final padding = int.tryParse(values[NumberingSettingKeys.padding] ?? '');
+    final storedYear = values[NumberingSettingKeys.includeYear];
     final counters = await _db.select(_db.documentSequences).get();
     final byKey = {for (final row in counters) row.key: row.lastValue};
     return NumberingSettings(
@@ -39,6 +40,9 @@ final class DriftNumberingRepository implements NumberingRepository {
           padding != null && DocumentNumber.validatePadding(padding) == null
           ? padding
           : DocumentNumber.width,
+      includeYear: storedYear == null
+          ? DocumentNumber.includeYearByDefault
+          : storedYear == 'true',
       lastValues: {
         for (final kind in DocumentKind.values)
           if (byKey[kind.sequenceKey] != null) kind: byKey[kind.sequenceKey]!,
@@ -54,6 +58,7 @@ final class DriftNumberingRepository implements NumberingRepository {
           for (final kind in DocumentKind.values)
             kind.prefixSettingKey: settings.prefixOf(kind),
           NumberingSettingKeys.padding: '${settings.padding}',
+          NumberingSettingKeys.includeYear: '${settings.includeYear}',
         };
         await _db.transaction(() async {
           for (final entry in entries.entries) {

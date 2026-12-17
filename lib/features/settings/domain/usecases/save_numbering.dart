@@ -11,7 +11,8 @@ import 'package:inventrix/shared/domain/audit/audit_log_repository.dart';
 import 'package:inventrix/shared/domain/services/document_kind.dart';
 import 'package:inventrix/shared/domain/services/document_number.dart';
 
-/// Validates and saves document prefixes and the counter padding.
+/// Validates and saves document prefixes, the counter padding and the
+/// year option.
 ///
 /// Numbers already issued are never rewritten: the prefix is read when a
 /// document is posted. Counters keep running across a prefix change, so a
@@ -36,12 +37,13 @@ final class SaveNumbering {
   final IdGenerator _ids;
   final Clock _clock;
 
-  /// Saves [prefixes] (raw text per kind) and [padding].
+  /// Saves [prefixes] (raw text per kind), [padding] and [includeYear].
   ///
   /// Field errors use the key `prefix.<sequenceKey>` and `padding`.
   Future<Result<NumberingSettings>> call({
     required Map<DocumentKind, String> prefixes,
     required int padding,
+    bool includeYear = DocumentNumber.includeYearByDefault,
   }) async {
     final errors = FieldErrors();
     final cleaned = <DocumentKind, String>{};
@@ -75,13 +77,16 @@ final class SaveNumbering {
       final updated = NumberingSettings(
         prefixes: cleaned,
         padding: padding,
+        includeYear: includeYear,
         lastValues: current.lastValues,
       );
       final changed = [
         for (final kind in DocumentKind.values)
           if (current.prefixOf(kind) != updated.prefixOf(kind)) kind,
       ];
-      if (changed.isEmpty && current.padding == padding) {
+      if (changed.isEmpty &&
+          current.padding == padding &&
+          current.includeYear == includeYear) {
         return current;
       }
       (await _repository.save(updated)).getOrThrow();
@@ -97,6 +102,9 @@ final class SaveNumbering {
                   '${updated.prefixOf(kind)}',
             if (current.padding != padding)
               'Digits: ${current.padding} -> $padding',
+            if (current.includeYear != includeYear)
+              'Year in number: ${current.includeYear ? 'yes' : 'no'} -> '
+                  '${includeYear ? 'yes' : 'no'}',
           ].join('; '),
           occurredAt: _clock.now(),
         ),

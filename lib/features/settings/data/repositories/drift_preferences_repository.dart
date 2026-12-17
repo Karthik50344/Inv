@@ -7,6 +7,7 @@ import 'package:inventrix/features/settings/domain/entities/app_preferences.dart
 import 'package:inventrix/features/settings/domain/entities/setting_keys.dart';
 import 'package:inventrix/features/settings/domain/repositories/preferences_repository.dart';
 import 'package:inventrix/shared/domain/value_objects/display_formats.dart';
+import 'package:inventrix/shared/domain/value_objects/invoice_template.dart';
 
 /// Stores [AppPreferences] as rows of `app_settings`.
 ///
@@ -29,6 +30,9 @@ final class DriftPreferencesRepository implements PreferencesRepository {
     SettingKeys.defaultPriceIncludesTax,
     SettingKeys.backupReminderDays,
     SettingKeys.introSeen,
+    SettingKeys.invoiceTemplate,
+    SettingKeys.invoiceTerms,
+    SettingKeys.invoiceBankDetails,
   ];
 
   @override
@@ -54,6 +58,11 @@ final class DriftPreferencesRepository implements PreferencesRepository {
           ? reminder!
           : 0,
       introSeen: values[SettingKeys.introSeen] == 'true',
+      invoiceTerms: values[SettingKeys.invoiceTerms] ?? '',
+      invoiceBankDetails: values[SettingKeys.invoiceBankDetails] ?? '',
+      invoiceTemplate: InvoiceTemplate.parse(
+        values[SettingKeys.invoiceTemplate],
+      ),
     );
   });
 
@@ -73,6 +82,9 @@ final class DriftPreferencesRepository implements PreferencesRepository {
             '${preferences.defaultPriceIncludesTax}',
         SettingKeys.backupReminderDays: '${preferences.backupReminderDays}',
         SettingKeys.introSeen: '${preferences.introSeen}',
+        SettingKeys.invoiceTemplate: preferences.invoiceTemplate.name,
+        SettingKeys.invoiceTerms: preferences.invoiceTerms,
+        SettingKeys.invoiceBankDetails: preferences.invoiceBankDetails,
       };
       await _db.transaction(() async {
         for (final entry in entries.entries) {

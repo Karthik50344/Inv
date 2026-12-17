@@ -107,6 +107,13 @@ class _SettingsPageState extends State<SettingsPage> {
               onTap: () => context.pushNamed(RouteNames.settingsNumbering),
             ),
             SettingsTile(
+              key: const Key('settings_invoice'),
+              icon: Icons.receipt_long_outlined,
+              title: 'Invoice settings',
+              subtitle: prefs.invoiceTemplate.label,
+              onTap: () => context.pushNamed(RouteNames.settingsInvoice),
+            ),
+            SettingsTile(
               key: const Key('settings_credit_limits'),
               icon: Icons.account_balance_wallet_outlined,
               title: 'Default credit limits',

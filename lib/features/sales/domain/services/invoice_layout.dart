@@ -4,6 +4,8 @@ import 'package:inventrix/features/sales/domain/entities/sales_line.dart';
 import 'package:inventrix/features/sales/domain/services/invoice_tax_summary.dart';
 import 'package:inventrix/features/settings/domain/entities/business_profile.dart';
 import 'package:inventrix/shared/domain/enums/document_status.dart';
+import 'package:inventrix/shared/domain/value_objects/amount_in_words.dart';
+import 'package:inventrix/shared/domain/value_objects/invoice_template.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
 
 /// A label / value pair of an invoice (a meta line or a total).
@@ -135,6 +137,11 @@ final class InvoiceLayout extends Equatable {
     this.invoiceNumber = '',
     this.statusNote,
     this.notes,
+    this.template = InvoiceTemplate.standard,
+    this.terms = '',
+    this.bankDetails = '',
+    this.totalInWords = '',
+    this.taxInWords = '',
   });
 
   /// Builds the layout of [invoice].
@@ -314,11 +321,49 @@ final class InvoiceLayout extends Equatable {
           ? 'VOID${voidReason == null ? '' : ': $voidReason'}'
           : null,
       notes: invoice.notes,
+      totalInWords: amountInWords(
+        invoice.totals.total.minorUnits,
+        tax.currencyCode,
+        tax.decimalPlaces,
+      ),
+      taxInWords: amountInWords(
+        tax.minorUnits,
+        tax.currencyCode,
+        tax.decimalPlaces,
+      ),
       fileName: _fileName(invoice),
     );
   }
 
   /// `18%`, `2.5%`: a rate in basis points without trailing zeros.
+  /// The same invoice with the chosen look and footer text.
+  InvoiceLayout withPresentation({
+    required InvoiceTemplate template,
+    required String terms,
+    required String bankDetails,
+  }) => InvoiceLayout(
+    title: title,
+    businessName: businessName,
+    businessLines: businessLines,
+    meta: meta,
+    columnSpecs: columnSpecs,
+    rows: rows,
+    totals: totals,
+    grandTotal: grandTotal,
+    fileName: fileName,
+    taxTable: taxTable,
+    taxNotes: taxNotes,
+    paymentLines: paymentLines,
+    invoiceNumber: invoiceNumber,
+    statusNote: statusNote,
+    notes: notes,
+    totalInWords: totalInWords,
+    taxInWords: taxInWords,
+    template: template,
+    terms: terms,
+    bankDetails: bankDetails,
+  );
+
   static String percent(int bp) {
     final whole = bp ~/ 100;
     final fraction = bp % 100;
@@ -401,6 +446,16 @@ final class InvoiceLayout extends Equatable {
   /// Suggested file name.
   final String fileName;
 
+  final InvoiceTemplate template;
+
+  final String terms;
+
+  final String bankDetails;
+
+  final String totalInWords;
+
+  final String taxInWords;
+
   @override
   List<Object?> get props => [
     title,
@@ -418,5 +473,10 @@ final class InvoiceLayout extends Equatable {
     statusNote,
     notes,
     fileName,
+    template,
+    terms,
+    bankDetails,
+    totalInWords,
+    taxInWords,
   ];
 }

@@ -2,6 +2,10 @@
 abstract final class NumberingSettingKeys {
   /// Digits the counters are padded to (`app_settings` key).
   static const String padding = 'numbering.padding';
+
+  /// Whether the year is printed in the number (`app_settings` key).
+  /// Missing means yes.
+  static const String includeYear = 'numbering.include_year';
 }
 
 /// Every kind of numbered document, with its gap-free counter and the

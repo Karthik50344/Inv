@@ -5,6 +5,7 @@ import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/core/result/result.dart';
 import 'package:inventrix/features/sales/domain/services/invoice_layout.dart';
 import 'package:inventrix/features/sales/domain/services/invoice_pdf.dart';
+import 'package:inventrix/shared/domain/value_objects/invoice_template.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
@@ -53,13 +54,20 @@ final class PdfInvoiceRenderer implements InvoicePdfRenderer {
               : _runningHeader(layout),
           footer: (context) => _footer(layout, context),
           build: (context) => [
-            _header(layout, logoImage),
-            pw.SizedBox(height: 14),
-            _meta(layout),
-            pw.SizedBox(height: 12),
-            _items(layout),
-            pw.SizedBox(height: 12),
-            _summary(layout),
+            ...switch (layout.template) {
+              InvoiceTemplate.standard => [
+                _header(layout, logoImage),
+                pw.SizedBox(height: 14),
+                _meta(layout),
+                pw.SizedBox(height: 12),
+                _items(layout),
+                pw.SizedBox(height: 12),
+                _summary(layout),
+                ..._footerText(layout),
+              ],
+              InvoiceTemplate.classicTax => _classic(layout, logoImage),
+              InvoiceTemplate.modernBlue => _modern(layout, logoImage),
+            },
             if (layout.statusNote != null) ...[
               pw.SizedBox(height: 10),
               pw.Text(
@@ -263,6 +271,7 @@ final class PdfInvoiceRenderer implements InvoicePdfRenderer {
     required bool right,
     bool bold = false,
     double size = 8,
+    PdfColor? color,
   }) => pw.Container(
     alignment: right ? pw.Alignment.topRight : pw.Alignment.topLeft,
     padding: const pw.EdgeInsets.symmetric(horizontal: 3, vertical: 3),
@@ -271,14 +280,24 @@ final class PdfInvoiceRenderer implements InvoicePdfRenderer {
       textAlign: right ? pw.TextAlign.right : pw.TextAlign.left,
       style: pw.TextStyle(
         fontSize: size,
+        color: color,
         fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
       ),
     ),
   );
 
-  pw.Widget _items(InvoiceLayout layout) {
+  pw.Widget _items(
+    InvoiceLayout layout, {
+    PdfColor? head,
+    PdfColor? headText,
+    bool grid = false,
+  }) {
     final specs = layout.columnSpecs;
+    final side = pw.BorderSide(color: PdfColors.black, width: 0.5);
     final border = pw.TableBorder(
+      left: grid ? side : pw.BorderSide.none,
+      right: grid ? side : pw.BorderSide.none,
+      verticalInside: grid ? side : pw.BorderSide.none,
       bottom: pw.BorderSide(color: _line, width: 0.5),
       top: pw.BorderSide(color: _line, width: 0.5),
       horizontalInside: pw.BorderSide(color: _line, width: 0.3),
@@ -295,10 +314,10 @@ final class PdfInvoiceRenderer implements InvoicePdfRenderer {
         // `repeat: true` prints the header again at the top of every page.
         pw.TableRow(
           repeat: true,
-          decoration: pw.BoxDecoration(color: _head),
+          decoration: pw.BoxDecoration(color: head ?? _head),
           children: [
             for (final s in specs)
-              _cell(s.label, right: s.alignRight, bold: true),
+              _cell(s.label, right: s.alignRight, bold: true, color: headText),
           ],
         ),
         for (final row in layout.rows)
@@ -422,4 +441,221 @@ final class PdfInvoiceRenderer implements InvoicePdfRenderer {
       ],
     ),
   );
+
+  static const PdfColor _blue = PdfColor.fromInt(0xff0f4c81);
+  static const PdfColor _tint = PdfColor.fromInt(0xffeef6fd);
+
+  pw.Widget _text(
+    String value, {
+    double size = _body,
+    bool bold = false,
+    PdfColor? color,
+  }) => pw.Text(
+    value,
+    style: pw.TextStyle(
+      fontSize: size,
+      color: color,
+      fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
+    ),
+  );
+
+  /// Side-by-side cells that share one height, with dividers.
+  pw.Widget _boxed(
+    List<pw.Widget> cells, {
+    PdfColor color = PdfColors.black,
+    List<double>? flex,
+  }) => pw.Table(
+    border: pw.TableBorder.all(color: color, width: 0.5),
+    columnWidths: {
+      for (var i = 0; i < cells.length; i++)
+        i: pw.FlexColumnWidth(flex?[i] ?? 1),
+    },
+    children: [
+      pw.TableRow(
+        children: [
+          for (final cell in cells)
+            pw.Padding(padding: const pw.EdgeInsets.all(6), child: cell),
+        ],
+      ),
+    ],
+  );
+
+  pw.Widget _block(String heading, List<pw.Widget> children) => pw.Column(
+    crossAxisAlignment: pw.CrossAxisAlignment.start,
+    children: [
+      _text(heading, bold: true),
+      pw.SizedBox(height: 3),
+      ...children,
+    ],
+  );
+
+  List<pw.Widget> _footerText(InvoiceLayout layout) => [
+    if (layout.bankDetails.isNotEmpty) ...[
+      pw.SizedBox(height: 10),
+      _block('Bank details', [_text(layout.bankDetails)]),
+    ],
+    if (layout.terms.isNotEmpty) ...[
+      pw.SizedBox(height: 10),
+      _block('Terms & conditions', [_text(layout.terms)]),
+    ],
+  ];
+
+  pw.Widget _signature(String label) => pw.Column(
+    children: [
+      pw.SizedBox(height: 32),
+      pw.Container(width: 140, height: 0.5, color: PdfColors.black),
+      pw.SizedBox(height: 3),
+      _text(label, bold: true),
+    ],
+  );
+
+  List<InvoiceField> _party(InvoiceLayout layout) => [
+    for (final f in layout.meta)
+      if (!_invoiceFields.contains(f.label)) f,
+  ];
+
+  List<InvoiceField> _details(InvoiceLayout layout) => [
+    for (final f in layout.meta)
+      if (_invoiceFields.contains(f.label)) f,
+  ];
+
+  List<pw.Widget> _classic(InvoiceLayout layout, pw.MemoryImage? logo) => [
+    _boxed([pw.Center(child: _text(layout.title, size: 12, bold: true))]),
+    _boxed([
+      pw.Row(
+        children: [
+          if (logo != null) pw.Image(logo, width: 52, height: 52),
+          pw.Expanded(
+            child: pw.Column(
+              children: [
+                _text(layout.businessName, size: 17, bold: true),
+                for (final line in layout.businessLines) _text(line),
+              ],
+            ),
+          ),
+          if (logo != null) pw.SizedBox(width: 52),
+        ],
+      ),
+    ]),
+    _boxed([_fields(_party(layout)), _fields(_details(layout))]),
+    _items(layout, grid: true),
+    _boxed([
+      pw.Row(
+        mainAxisAlignment: pw.MainAxisAlignment.end,
+        children: [_totals(layout)],
+      ),
+    ]),
+    _boxed([
+      _block('Amount chargeable (in words)', [_text(layout.totalInWords)]),
+    ]),
+    if (layout.taxTable != null)
+      _boxed(
+        [
+          _taxTable(layout.taxTable!),
+          _block('Tax amount (in words)', [_text(layout.taxInWords)]),
+        ],
+        flex: [2, 1],
+      ),
+    for (final note in layout.taxNotes) _text(note),
+    if (layout.bankDetails.isNotEmpty)
+      _boxed([
+        _block('Bank details', [_text(layout.bankDetails)]),
+      ]),
+    _boxed([
+      _block('Declaration', [
+        _text(
+          'We declare that this invoice shows the actual price of the goods '
+          'described and that all particulars are true and correct.',
+        ),
+      ]),
+      pw.Column(
+        children: [
+          _text('for ${layout.businessName}', bold: true),
+          _signature('Authorised Signatory'),
+        ],
+      ),
+    ], flex: [2, 1]),
+    if (layout.terms.isNotEmpty)
+      _boxed([
+        _block('Terms & conditions', [_text(layout.terms)]),
+      ]),
+    pw.Center(child: _text('This is a computer generated invoice', size: 7)),
+  ];
+
+  List<pw.Widget> _modern(InvoiceLayout layout, pw.MemoryImage? logo) => [
+    pw.Container(height: 3, color: _blue),
+    pw.SizedBox(height: 8),
+    _boxed(
+      [
+        if (logo == null)
+          _text(layout.title, size: 11, bold: true, color: _blue)
+        else
+          pw.Center(child: pw.Image(logo, width: 56, height: 56)),
+        pw.Column(
+          children: [
+            _text(layout.businessName, size: 20, bold: true, color: _blue),
+            for (final line in layout.businessLines) _text(line),
+          ],
+        ),
+        pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            _text(layout.title, bold: true, color: _blue),
+            pw.SizedBox(height: 4),
+            _text(layout.invoiceNumber, bold: true),
+          ],
+        ),
+      ],
+      color: PdfColors.blue100,
+      flex: [1, 4, 1.6],
+    ),
+    pw.SizedBox(height: 8),
+    _boxed([
+      _block('BILL TO', [_fields(_party(layout))]),
+      _block('INVOICE DETAILS', [_fields(_details(layout))]),
+      if (layout.bankDetails.isNotEmpty)
+        _block('BANK DETAILS', [_text(layout.bankDetails)]),
+    ], color: PdfColors.blue100),
+    pw.SizedBox(height: 8),
+    _items(layout, head: _blue, headText: PdfColors.white),
+    pw.SizedBox(height: 10),
+    if (layout.taxTable != null) ...[
+      _text('TAX BREAKUP', bold: true, color: _blue),
+      pw.SizedBox(height: 3),
+      _taxTable(layout.taxTable!),
+    ],
+    for (final note in layout.taxNotes) _text(note),
+    pw.SizedBox(height: 10),
+    pw.Row(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Expanded(
+          child: pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              if (layout.terms.isNotEmpty)
+                _block('TERMS & CONDITIONS', [_text(layout.terms)]),
+              pw.SizedBox(height: 10),
+              _text('For ${layout.businessName}', bold: true),
+              pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceAround,
+                children: [
+                  _signature('Authorised Signatory'),
+                  _signature('Customer Signature'),
+                ],
+              ),
+            ],
+          ),
+        ),
+        pw.SizedBox(width: 14),
+        pw.Container(
+          padding: const pw.EdgeInsets.all(8),
+          color: _tint,
+          child: _totals(layout),
+        ),
+      ],
+    ),
+    pw.SizedBox(height: 8),
+    _text('Thank you for your business!', bold: true, color: _blue),
+  ];
 }

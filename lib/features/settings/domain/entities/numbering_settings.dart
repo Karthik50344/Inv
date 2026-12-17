@@ -10,6 +10,7 @@ final class NumberingSettings extends Equatable {
   const NumberingSettings({
     this.prefixes = const {},
     this.padding = DocumentNumber.width,
+    this.includeYear = DocumentNumber.includeYearByDefault,
     this.lastValues = const {},
   });
 
@@ -18,6 +19,9 @@ final class NumberingSettings extends Equatable {
 
   /// Digits the counter is padded to.
   final int padding;
+
+  /// Whether the year is printed in the number (`INV-2026-000001`).
+  final bool includeYear;
 
   /// Last number issued per kind (`0` or missing = none yet).
   final Map<DocumentKind, int> lastValues;
@@ -31,23 +35,28 @@ final class NumberingSettings extends Equatable {
   /// Number the next document of [kind] will get.
   int nextValueOf(DocumentKind kind) => lastValueOf(kind) + 1;
 
-  /// The next number as it will be printed, e.g. `INV-000042`.
-  String preview(DocumentKind kind) => DocumentNumber.format(
+  /// The next number as it will be printed, e.g. `INV-2026-000042`.
+  ///
+  /// [now] is only for tests; it defaults to the current time.
+  String preview(DocumentKind kind, {DateTime? now}) => DocumentNumber.format(
     prefixOf(kind),
     nextValueOf(kind),
     padding: padding,
+    year: includeYear ? (now ?? DateTime.now()).year : null,
   );
 
-  /// Copy with new prefixes and/or padding (counters are not editable here).
+  /// Copy with new prefixes, padding and/or year option (counters are not editable here).
   NumberingSettings copyWith({
     Map<DocumentKind, String>? prefixes,
     int? padding,
+    bool? includeYear,
   }) => NumberingSettings(
     prefixes: prefixes ?? this.prefixes,
     padding: padding ?? this.padding,
+    includeYear: includeYear ?? this.includeYear,
     lastValues: lastValues,
   );
 
   @override
-  List<Object?> get props => [prefixes, padding, lastValues];
+  List<Object?> get props => [prefixes, padding, includeYear, lastValues];
 }

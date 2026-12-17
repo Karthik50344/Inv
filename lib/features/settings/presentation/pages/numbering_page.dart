@@ -19,12 +19,14 @@ class NumberingPage extends StatefulWidget {
 class _NumberingPageState extends State<NumberingPage> {
   final Map<DocumentKind, TextEditingController> _prefixes = {};
   late int _padding;
+  late bool _includeYear;
 
   @override
   void initState() {
     super.initState();
     final numbering = context.read<SettingsCubit>().state.numbering;
     _padding = numbering.padding;
+    _includeYear = numbering.includeYear;
     for (final kind in DocumentKind.values) {
       _prefixes[kind] = TextEditingController(text: numbering.prefixOf(kind));
     }
@@ -90,9 +92,10 @@ class _NumberingPageState extends State<NumberingPage> {
                     AppSpacing.hGap12,
                     Expanded(
                       child: Text(
-                        'Prefixes apply to documents posted from now on. '
-                        'Numbers already issued never change, and counters '
-                        'never go back.',
+                        'Prefixes and the year option apply to documents '
+                        'posted from now on. Numbers already issued never '
+                        'change, and counters never go back. The counter '
+                        'keeps counting when a new year starts.',
                         style: theme.textTheme.bodySmall,
                       ),
                     ),
@@ -152,6 +155,19 @@ class _NumberingPageState extends State<NumberingPage> {
                     AppDropdownItem(value: i, label: '$i'),
                 ],
               ),
+              AppSpacing.gap8,
+              SwitchListTile(
+                key: const Key('numbering_include_year'),
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Include year in the number'),
+                subtitle: Text(
+                  _includeYear
+                      ? 'Example: INV-${DateTime.now().year}-000001'
+                      : 'Example: INV-000001',
+                ),
+                value: _includeYear,
+                onChanged: (v) => setState(() => _includeYear = v),
+              ),
               AppSpacing.gap16,
               AppButton(
                 key: const Key('numbering_save'),
@@ -167,6 +183,7 @@ class _NumberingPageState extends State<NumberingPage> {
                             e.key: e.value.text,
                         },
                         padding: _padding,
+                        includeYear: _includeYear,
                       ),
               ),
             ],

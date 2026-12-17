@@ -675,6 +675,7 @@ void registerUseCases(GetIt g) {
             '${const MoneyFormatter().format(money, withSymbol: false)}',
         formatDate: formatDocumentDate,
         logos: g<LogoStorage>(),
+        preferences: g<PreferencesRepository>(),
         extras: InvoiceExtras(
           customers: g<CustomerRepository>(),
           settlements: g<GetOpenInvoices>(),

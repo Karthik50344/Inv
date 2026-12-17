@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:inventrix/core/database/app_database.dart';
 import 'package:inventrix/core/database/database_failure_mapper.dart';
 import 'package:inventrix/core/result/result.dart';
+import 'package:inventrix/core/services/clock.dart';
 import 'package:inventrix/shared/domain/services/document_kind.dart';
 import 'package:inventrix/shared/domain/services/document_number.dart';
 import 'package:inventrix/shared/domain/services/document_sequence_repository.dart';
@@ -12,10 +13,15 @@ import 'package:inventrix/shared/domain/services/document_sequence_repository.da
 /// counter only advances when the document that uses the number commits.
 final class DriftDocumentSequenceRepository
     implements DocumentSequenceRepository {
-  /// Creates the repository.
-  const DriftDocumentSequenceRepository(this._db);
+  /// Creates the repository. [clock] decides which year is printed in a
+  /// number; tests pass a fixed one.
+  const DriftDocumentSequenceRepository(
+    this._db, {
+    Clock clock = const SystemClock(),
+  }) : _clock = clock;
 
   final AppDatabase _db;
+  final Clock _clock;
 
   @override
   Future<Result<int>> next(String key) => guardDatabase(() async {
@@ -43,6 +49,7 @@ final class DriftDocumentSequenceRepository
                   (t) => t.key.isIn([
                     kind.prefixSettingKey,
                     NumberingSettingKeys.padding,
+                    NumberingSettingKeys.includeYear,
                   ]),
                 ))
                 .get();
@@ -61,6 +68,15 @@ final class DriftDocumentSequenceRepository
                 DocumentNumber.validatePadding(storedPadding) == null
             ? storedPadding
             : DocumentNumber.width;
-        return DocumentNumber.format(prefix, sequence, padding: padding);
+        final storedYear = values[NumberingSettingKeys.includeYear];
+        final includeYear = storedYear == null
+            ? DocumentNumber.includeYearByDefault
+            : storedYear == 'true';
+        return DocumentNumber.format(
+          prefix,
+          sequence,
+          padding: padding,
+          year: includeYear ? _clock.now().toLocal().year : null,
+        );
       });
 }

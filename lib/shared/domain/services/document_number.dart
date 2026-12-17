@@ -12,13 +12,26 @@ abstract final class DocumentNumber {
   /// Longest accepted prefix.
   static const int maxPrefixLength = 10;
 
+  /// Whether the year is part of the number unless configured otherwise.
+  static const bool includeYearByDefault = true;
+
   /// Formats [sequence] with [prefix], padded to [padding] digits; numbers
   /// beyond the padding width simply grow (`PUR-1000000`).
-  static String format(String prefix, int sequence, {int padding = width}) {
+  ///
+  /// With a [year] the number reads `INV-2026-000042`: the year and a `-`
+  /// come between the prefix and the counter. The counter is still the
+  /// trailing run of digits, so numbers stay unambiguous.
+  static String format(
+    String prefix,
+    int sequence, {
+    int padding = width,
+    int? year,
+  }) {
     if (sequence < 1) {
       throw ArgumentError.value(sequence, 'sequence', 'must be at least 1');
     }
-    return '$prefix${sequence.toString().padLeft(padding, '0')}';
+    final yearPart = year == null ? '' : '$year-';
+    return '$prefix$yearPart${sequence.toString().padLeft(padding, '0')}';
   }
 
   /// Why [prefix] cannot be used, or `null` when it is valid.

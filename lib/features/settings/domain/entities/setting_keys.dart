@@ -39,4 +39,11 @@ abstract final class SettingKeys {
 
   /// `true` once the first-launch introduction has been completed.
   static const String introSeen = 'intro_seen';
+
+  /// An [InvoiceTemplate] name.
+  static const String invoiceTemplate = 'invoice_template';
+
+  static const String invoiceTerms = 'invoice_terms';
+
+  static const String invoiceBankDetails = 'invoice_bank_details';
 }

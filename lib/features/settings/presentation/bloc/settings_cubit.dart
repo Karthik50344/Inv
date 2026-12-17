@@ -17,6 +17,7 @@ import 'package:inventrix/features/settings/domain/usecases/update_preferences.d
 import 'package:inventrix/features/settings/presentation/bloc/settings_state.dart';
 import 'package:inventrix/shared/domain/services/document_kind.dart';
 import 'package:inventrix/shared/domain/value_objects/display_formats.dart';
+import 'package:inventrix/shared/domain/value_objects/invoice_template.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 
 /// Drives the settings screens and tells the rest of the app about
@@ -178,13 +179,19 @@ class SettingsCubit extends Cubit<SettingsState> {
     return false;
   }
 
-  /// Saves document prefixes and padding. Returns whether they were saved.
+  /// Saves document prefixes, padding and the year option. Returns whether
+  /// they were saved.
   Future<bool> saveNumbering({
     required Map<DocumentKind, String> prefixes,
     required int padding,
+    bool includeYear = true,
   }) async {
     emit(state.copyWith(saving: true, fieldErrors: const {}));
-    final result = await _saveNumbering(prefixes: prefixes, padding: padding);
+    final result = await _saveNumbering(
+      prefixes: prefixes,
+      padding: padding,
+      includeYear: includeYear,
+    );
     if (isClosed) {
       return result.isSuccess;
     }
@@ -237,6 +244,21 @@ class SettingsCubit extends Cubit<SettingsState> {
   /// Chooses how numbers are written.
   Future<void> setNumberStyle(NumberStyle style) =>
       _update((p) => p.copyWith(numberStyle: style));
+
+  /// Chooses the look of the printed sales invoice.
+  Future<void> setInvoiceTemplate(InvoiceTemplate template) =>
+      _update((p) => p.copyWith(invoiceTemplate: template));
+
+  /// Saves the text printed at the foot of invoices.
+  Future<void> setInvoiceText({
+    required String terms,
+    required String bankDetails,
+  }) => _update(
+    (p) => p.copyWith(
+      invoiceTerms: terms.trim(),
+      invoiceBankDetails: bankDetails.trim(),
+    ),
+  );
 
   /// Turns the purchase approval step on or off.
   Future<void> setPurchaseApproval({required bool required}) =>
