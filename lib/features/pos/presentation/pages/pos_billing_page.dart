@@ -175,53 +175,6 @@ class _PosBillingPageState extends State<PosBillingPage> {
     );
   }
 
-  Future<void> _pickCustomer(BuildContext context) async {
-    final cart = context.read<PosCartCubit>();
-    await _withCameraPaused(
-      () => showAppBottomSheet<void>(
-        context: context,
-        title: 'Customer',
-        builder: (sheet) => Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              key: const Key('pos_customer_walk_in'),
-              leading: const Icon(Icons.person_outline),
-              title: const Text(Customer.walkInName),
-              subtitle: const Text('No details needed'),
-              selected: cart.state.customerId == null,
-              onTap: () {
-                cart.setCustomer(null);
-                Navigator.of(sheet).pop();
-              },
-            ),
-            const Divider(height: 1),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 360),
-              child: ListView(
-                shrinkWrap: true,
-                children: [
-                  for (final c in cart.state.customers)
-                    ListTile(
-                      key: Key('pos_customer_${c.id}'),
-                      leading: const Icon(Icons.person),
-                      title: Text(c.name),
-                      subtitle: c.phone == null ? null : Text(c.phone!),
-                      selected: cart.state.customerId == c.id,
-                      onTap: () {
-                        cart.setCustomer(c.id);
-                        Navigator.of(sheet).pop();
-                      },
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Future<void> _recentSales(BuildContext context, PosCartState state) async {
     final cubit = context.read<PosReprintCubit>()..load();
     final currency = state.currency;
@@ -422,14 +375,31 @@ class _PosBillingPageState extends State<PosBillingPage> {
 
   Widget _customerBar(BuildContext context, PosCartState state) => Padding(
     padding: const EdgeInsets.only(bottom: AppSpacing.s8),
-    child: Align(
-      alignment: Alignment.centerLeft,
-      child: ActionChip(
-        key: const Key('pos_customer'),
-        avatar: const Icon(Icons.person_outline, size: 18),
-        label: Text(state.customer?.name ?? Customer.walkInName),
-        onPressed: () => _pickCustomer(context),
-      ),
+    child: AppDropdown<String?>(
+      key: const Key('pos_customer'),
+      label: 'Customer',
+      prefixIcon: Icons.person_outline,
+      value: state.customerId,
+      items: [
+        const AppDropdownItem<String?>(
+          key: Key('pos_customer_walk_in'),
+          value: null,
+          label: Customer.walkInName,
+          subtitle: 'No details needed',
+        ),
+        for (final c in state.customers)
+          AppDropdownItem<String?>(
+            key: Key('pos_customer_${c.id}'),
+            value: c.id,
+            label: c.name,
+            subtitle: c.phone,
+          ),
+      ],
+      onChanged: context.read<PosCartCubit>().setCustomer,
+      // The camera rests while a customer is being chosen.
+      onOpenChanged: (open) => open
+          ? _scanner.currentState?.pauseCamera()
+          : _scanner.currentState?.resumeCamera(),
     ),
   );
 

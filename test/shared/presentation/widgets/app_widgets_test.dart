@@ -160,6 +160,39 @@ void main() {
     expect(chosen, 'kg');
   });
 
+  testWidgets('AppDropdown filters in a list attached to the field', (
+    tester,
+  ) async {
+    String? chosen;
+    await tester.pumpWidget(
+      _host(
+        AppDropdown<String>(
+          label: 'Customer',
+          items: const [
+            AppDropdownItem(value: 'a', label: 'Asha', subtitle: '98400'),
+            AppDropdownItem(value: 'r', label: 'Ravi', subtitle: '90030'),
+          ],
+          onChanged: (v) => chosen = v,
+        ),
+      ),
+    );
+    await tester.tap(find.byType(AppDropdown<String>));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
+    final field = tester.getRect(find.byType(AppDropdown<String>));
+    final menu = tester.getRect(find.byKey(const Key('dropdown_menu')));
+    expect(menu.left, field.left);
+    expect(menu.width, field.width);
+
+    await tester.enterText(find.byKey(const Key('dropdown_filter')), '900');
+    await tester.pump();
+    expect(find.text('Asha'), findsNothing);
+    await tester.tap(find.text('Ravi'));
+    await tester.pumpAndSettle();
+    expect(chosen, 'r');
+    expect(find.byKey(const Key('dropdown_menu')), findsNothing);
+  });
+
   group('AppSearchField', () {
     testWidgets('shows a clear button once there is text', (tester) async {
       final seen = <String>[];
